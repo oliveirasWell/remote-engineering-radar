@@ -6,6 +6,7 @@ import { createJobsRepository } from '@/lib/db/repositories/jobs-repository';
 import { createAtsBoardsRepository } from '@/lib/db/repositories/ats-boards-repository';
 import { JOB_RETENTION_MS } from '@/lib/jobs/constants';
 import { scoreJob } from '@/lib/scoring/score-job';
+import { GREENHOUSE_SOURCE_NAME } from '@/lib/sources/greenhouse/constants';
 import { HACKER_NEWS_SOURCE_NAME } from '@/lib/sources/hackernews/constants';
 import { createJobicyAdapter } from '@/lib/sources/jobicy/jobicy-adapter';
 import {
@@ -553,6 +554,8 @@ describe('runIngestion', () => {
         eligible: true,
         persisted: true,
         newJobs: true,
+        changedJobs: true,
+        unchangedJobs: true,
         medianAgeHours: true,
         error: true,
       },
@@ -564,6 +567,8 @@ describe('runIngestion', () => {
         eligible: 1,
         persisted: 1,
         newJobs: 1,
+        changedJobs: 1,
+        unchangedJobs: 0,
         medianAgeHours: 24,
         error: null,
       },
@@ -573,6 +578,8 @@ describe('runIngestion', () => {
         eligible: 1,
         persisted: 0,
         newJobs: 0,
+        changedJobs: 0,
+        unchangedJobs: 0,
         medianAgeHours: 24,
         error: null,
       },
@@ -582,9 +589,64 @@ describe('runIngestion', () => {
         eligible: 0,
         persisted: 0,
         newJobs: 0,
+        changedJobs: 0,
+        unchangedJobs: 0,
         medianAgeHours: null,
         error: 'Jobicy request failed: 503',
       },
+    ]);
+  });
+
+  it('treats a null content hash as changed and a repeat as unchanged', async () => {
+    const db = await createTestDb();
+    const source: JobSource = {
+      name: GREENHOUSE_SOURCE_NAME,
+      fetchJobs: async () => ({
+        complete: true,
+        jobs: [
+          makeJob({
+            source: GREENHOUSE_SOURCE_NAME,
+            sourceJobId: 'same',
+            title: 'Senior Frontend Engineer',
+            url: 'https://example.com/jobs/same',
+          }),
+        ],
+      }),
+    };
+    const completedAt = (day: string) => () => new Date(`${day}T00:00:00.000Z`);
+    await runIngestion({
+      db,
+      sources: [source],
+      completedAt: completedAt('2026-12-01'),
+    });
+    await db.job.updateMany({ data: { contentHash: null } });
+    await runIngestion({
+      db,
+      sources: [source],
+      completedAt: completedAt('2026-12-02'),
+    });
+    await runIngestion({
+      db,
+      sources: [source],
+      completedAt: completedAt('2026-12-03'),
+    });
+
+    const runs = await db.ingestionRun.findMany({
+      orderBy: { completedAt: 'asc' },
+      select: { id: true },
+    });
+    const counts = await Promise.all(
+      runs.map((run) =>
+        db.ingestionSourceRun.findFirst({
+          where: { runId: run.id },
+          select: { changedJobs: true, unchangedJobs: true },
+        }),
+      ),
+    );
+    expect(counts).toEqual([
+      { changedJobs: 1, unchangedJobs: 0 },
+      { changedJobs: 1, unchangedJobs: 0 },
+      { changedJobs: 0, unchangedJobs: 1 },
     ]);
   });
 

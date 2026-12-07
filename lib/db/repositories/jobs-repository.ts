@@ -7,6 +7,7 @@ import {
   type JobFocusSlug,
   type JobSort,
 } from '@/lib/jobs/constants';
+import { contentHash } from '@/lib/jobs/content-hash';
 import type { Job, JobCard, NewJob } from '@/lib/jobs/types';
 import type { Db } from '../client';
 import { countryFilter } from './country-filter';
@@ -234,13 +235,13 @@ const upsertJobBatch = (
     INSERT INTO jobs (
       company_id, source, source_job_id, title, url, location, remote_policy,
       description, technologies, geographies, countries, role_focus, seniority,
-      score, posted_at, first_seen_at, last_seen_at, is_active
+      score, posted_at, first_seen_at, last_seen_at, is_active, content_hash
     )
     SELECT
       company_id, source, source_job_id, title, url, location, remote_policy,
       description, technologies::jsonb, geographies::jsonb, countries::jsonb,
       role_focus::jsonb, seniority, score, posted_at, first_seen_at,
-      last_seen_at, is_active
+      last_seen_at, is_active, content_hash
     FROM unnest(
       ${column((row) => row.companyId)}::uuid[],
       ${column((row) => row.source)}::text[],
@@ -259,26 +260,37 @@ const upsertJobBatch = (
       ${column((row) => row.postedAt ?? null)}::timestamptz[],
       ${column((row) => row.firstSeenAt ?? now)}::timestamptz[],
       ${column((row) => row.lastSeenAt ?? now)}::timestamptz[],
-      ${column((row) => row.isActive ?? true)}::boolean[]
+      ${column((row) => row.isActive ?? true)}::boolean[],
+      ${column((row) =>
+        contentHash({
+          title: row.title,
+          url: row.url,
+          location: row.location,
+          description: row.description,
+          remotePolicy: row.remotePolicy,
+          countries: row.countries,
+        }),
+      )}::text[]
     ) AS t(
       company_id, source, source_job_id, title, url, location, remote_policy,
       description, technologies, geographies, countries, role_focus, seniority,
-      score, posted_at, first_seen_at, last_seen_at, is_active
+      score, posted_at, first_seen_at, last_seen_at, is_active, content_hash
     )
     ON CONFLICT (source, source_job_id) DO UPDATE SET
-      company_id = EXCLUDED.company_id,
-      title = EXCLUDED.title,
-      url = EXCLUDED.url,
-      location = EXCLUDED.location,
-      remote_policy = EXCLUDED.remote_policy,
-      description = EXCLUDED.description,
-      technologies = EXCLUDED.technologies,
-      geographies = EXCLUDED.geographies,
-      countries = EXCLUDED.countries,
-      role_focus = EXCLUDED.role_focus,
-      seniority = EXCLUDED.seniority,
-      score = EXCLUDED.score,
-      posted_at = COALESCE(EXCLUDED.posted_at, jobs.posted_at),
+      company_id = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.company_id ELSE jobs.company_id END,
+      title = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.title ELSE jobs.title END,
+      url = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.url ELSE jobs.url END,
+      location = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.location ELSE jobs.location END,
+      remote_policy = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.remote_policy ELSE jobs.remote_policy END,
+      description = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.description ELSE jobs.description END,
+      technologies = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.technologies ELSE jobs.technologies END,
+      geographies = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.geographies ELSE jobs.geographies END,
+      countries = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.countries ELSE jobs.countries END,
+      role_focus = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.role_focus ELSE jobs.role_focus END,
+      seniority = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.seniority ELSE jobs.seniority END,
+      score = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.score ELSE jobs.score END,
+      posted_at = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN COALESCE(EXCLUDED.posted_at, jobs.posted_at) ELSE jobs.posted_at END,
+      content_hash = EXCLUDED.content_hash,
       last_seen_at = EXCLUDED.last_seen_at,
       is_active = EXCLUDED.is_active,
       updated_at = ${now}
@@ -442,20 +454,20 @@ export const createJobsRepository = (db: Db) => ({
       : writeJobBatches(db, chunkRows(rows, JOB_UPSERT_BATCH_SIZE), new Date());
   },
 
-  /** Which of these source job ids are already stored, to count new jobs. */
-  findExistingSourceJobIds: async (
+  /** Stored canonical hashes. A missing id is new; a null hash counts as changed. */
+  findStoredContentHashes: async (
     source: string,
     sourceJobIds: readonly string[],
-  ): Promise<Set<string>> =>
+  ): Promise<Map<string, string | null>> =>
     sourceJobIds.length === 0
-      ? new Set()
-      : new Set(
+      ? new Map()
+      : new Map(
           (
             await db.job.findMany({
               where: { source, sourceJobId: { in: [...sourceJobIds] } },
-              select: { sourceJobId: true },
+              select: { sourceJobId: true, contentHash: true },
             })
-          ).map(({ sourceJobId }) => sourceJobId),
+          ).map((row) => [row.sourceJobId, row.contentHash]),
         ),
 
   deactivateMissingBySource: async (

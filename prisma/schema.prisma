@@ -59,6 +59,8 @@ model Job {
   lastSeenAt   DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   isActive     Boolean   @default(true) @map("is_active")
   clickCount   Int       @default(0) @map("click_count")
+  /// sha256 of the canonical listing. Null until the first upsert after the column exists.
+  contentHash  String?   @map("content_hash") @db.Text
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   company      Company   @relation(fields: [companyId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "jobs_company_id_companies_id_fk")
@@ -115,6 +117,10 @@ model IngestionSourceRun {
   persisted      Int          @default(0)
   /// First seen in this run.
   newJobs        Int          @default(0) @map("new_jobs")
+  /// Canonical content differed from the stored hash, including a null hash.
+  changedJobs    Int          @default(0) @map("changed_jobs")
+  /// Canonical content matched the stored hash, so content columns were left alone.
+  unchangedJobs  Int          @default(0) @map("unchanged_jobs")
   medianAgeHours Float?       @map("median_age_hours")
   error          String?      @db.Text
 

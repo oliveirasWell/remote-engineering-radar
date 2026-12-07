@@ -6,6 +6,7 @@ ALTER TABLE public.jobs ADD COLUMN IF NOT EXISTS geographies jsonb DEFAULT '[]':
 ALTER TABLE public.jobs ADD COLUMN IF NOT EXISTS countries jsonb DEFAULT '[]'::jsonb NOT NULL;
 ALTER TABLE public.jobs ADD COLUMN IF NOT EXISTS role_focus jsonb DEFAULT '[]'::jsonb NOT NULL;
 ALTER TABLE public.jobs ADD COLUMN IF NOT EXISTS click_count integer DEFAULT 0 NOT NULL;
+ALTER TABLE public.jobs ADD COLUMN IF NOT EXISTS content_hash text;
 ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS board_checked_at timestamptz;
 
 CREATE TABLE IF NOT EXISTS public.ats_boards (
@@ -65,6 +66,8 @@ CREATE TABLE IF NOT EXISTS public.ingestion_source_runs (
     eligible integer NOT NULL DEFAULT 0,
     persisted integer NOT NULL DEFAULT 0,
     new_jobs integer NOT NULL DEFAULT 0,
+    changed_jobs integer NOT NULL DEFAULT 0,
+    unchanged_jobs integer NOT NULL DEFAULT 0,
     median_age_hours double precision,
     error text,
     CONSTRAINT ingestion_source_runs_pkey PRIMARY KEY (id)
@@ -72,6 +75,8 @@ CREATE TABLE IF NOT EXISTS public.ingestion_source_runs (
 CREATE INDEX IF NOT EXISTS ingestion_source_runs_run_id_idx ON public.ingestion_source_runs(run_id);
 CREATE INDEX IF NOT EXISTS ingestion_source_runs_source_idx ON public.ingestion_source_runs(source);
 ALTER TABLE public.ingestion_source_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ingestion_source_runs ADD COLUMN IF NOT EXISTS changed_jobs integer NOT NULL DEFAULT 0;
+ALTER TABLE public.ingestion_source_runs ADD COLUMN IF NOT EXISTS unchanged_jobs integer NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS public.ingest_raw_pages (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     run_id uuid NOT NULL,

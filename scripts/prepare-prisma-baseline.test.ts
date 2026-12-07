@@ -99,6 +99,7 @@ describe('legacy Prisma baseline preparation SQL', () => {
         countries: [],
         role_focus: [],
         click_count: 0,
+        content_hash: null,
       },
     ]);
     await db.exec(`

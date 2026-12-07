@@ -6,6 +6,8 @@ export type IngestionSourceRunRecord = {
   eligible: number;
   persisted: number;
   newJobs: number;
+  changedJobs?: number;
+  unchangedJobs?: number;
   medianAgeHours?: number;
   error?: string;
 };
@@ -29,7 +31,12 @@ export const createIngestionRunsRepository = (db: Db) => ({
     });
     if (input.sources?.length) {
       await db.ingestionSourceRun.createMany({
-        data: input.sources.map((source) => ({ ...source, runId: run.id })),
+        data: input.sources.map((source) => ({
+          ...source,
+          runId: run.id,
+          changedJobs: source.changedJobs ?? 0,
+          unchangedJobs: source.unchangedJobs ?? 0,
+        })),
       });
     }
     return run.id;

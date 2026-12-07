@@ -37,6 +37,7 @@ import {
   REMOTE_POLICY_REMOTE,
 } from '@/lib/jobs/constants';
 import type { JobCard } from '@/lib/jobs/types';
+import { contentHash } from '@/lib/jobs/content-hash';
 import { scoreClassifiedJob } from '@/lib/scoring/score-job';
 import { discoverBoards } from '@/lib/sources/board-discovery/discover-boards';
 import {
@@ -282,6 +283,8 @@ export const runIngestion = async (options: {
 
   const persistedBySource = new Map<string, number>();
   const newJobsBySource = new Map<string, number>();
+  const changedJobsBySource = new Map<string, number>();
+  const unchangedJobsBySource = new Map<string, number>();
 
   const { persistedJobs, companiesUpdated, runId } =
     await options.db.$transaction(
@@ -304,14 +307,28 @@ export const runIngestion = async (options: {
           uniqueJobs,
           (job) => job.source,
         )) {
-          const existing = await jobsRepository.findExistingSourceJobIds(
+          const storedHashes = await jobsRepository.findStoredContentHashes(
             source,
             jobs.map((job) => job.sourceJobId),
           );
           newJobsBySource.set(
             source,
-            jobs.filter((job) => !existing.has(job.sourceJobId)).length,
+            jobs.filter((job) => !storedHashes.has(job.sourceJobId)).length,
           );
+          const changedJobs = jobs.filter(
+            (job) =>
+              storedHashes.get(job.sourceJobId) !==
+              contentHash({
+                title: job.title,
+                url: job.url,
+                location: job.location,
+                description: job.description,
+                remotePolicy: job.remotePolicy,
+                countries: job.countries,
+              }),
+          ).length;
+          changedJobsBySource.set(source, changedJobs);
+          unchangedJobsBySource.set(source, jobs.length - changedJobs);
         }
 
         const persistedJobs = await jobsRepository.upsertManyBySourceJobId(
@@ -449,6 +466,8 @@ export const runIngestion = async (options: {
               eligible: eligible.length,
               persisted: persistedBySource.get(result.name) ?? 0,
               newJobs: newJobsBySource.get(result.name) ?? 0,
+              changedJobs: changedJobsBySource.get(result.name) ?? 0,
+              unchangedJobs: unchangedJobsBySource.get(result.name) ?? 0,
               medianAgeHours: medianAgeHours(eligible, now),
               error: result.error,
             };
