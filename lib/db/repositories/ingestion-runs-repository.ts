@@ -18,7 +18,7 @@ export type IngestionRunRecord = {
 };
 
 export const createIngestionRunsRepository = (db: Db) => ({
-  record: async (input: IngestionRunRecord): Promise<void> => {
+  record: async (input: IngestionRunRecord): Promise<string> => {
     const run = await db.ingestionRun.create({
       data: {
         completedAt: input.completedAt ?? new Date(),
@@ -32,6 +32,7 @@ export const createIngestionRunsRepository = (db: Db) => ({
         data: input.sources.map((source) => ({ ...source, runId: run.id })),
       });
     }
+    return run.id;
   },
 
   getLatestCompletedAt: async (): Promise<Date | null> => {

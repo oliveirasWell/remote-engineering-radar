@@ -1,5 +1,6 @@
 import type { JobSource, NormalizedJob } from '../types';
 import { boardFailure } from '../board-failure';
+import { withRawBoard } from '../raw-fetch-context';
 import {
   discardResponse,
   fetchWithRetry,
@@ -64,7 +65,11 @@ export const createLeverAdapter = (options: LeverAdapterOptions): JobSource => {
       for (const boardSlug of options.boardSlugs) {
         try {
           jobs.push(
-            ...(await fetchBoardJobs(boardSlug, fetchImpl)).map((job) => ({
+            ...(
+              await withRawBoard(boardSlug, () =>
+                fetchBoardJobs(boardSlug, fetchImpl),
+              )
+            ).map((job) => ({
               ...job,
               company: {
                 ...job.company,

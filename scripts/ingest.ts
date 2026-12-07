@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/node';
 import { createDb, disconnectDb } from '../lib/db/client';
 import { createAtsBoardsRepository } from '../lib/db/repositories/ats-boards-repository';
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from '../lib/ingestion/constants';
+import { readRawRetentionDays } from '../lib/ingestion/raw-pages/constants';
 import { runIngestion } from '../lib/ingestion/run-ingestion';
 import { createAshbyAdapter } from '../lib/sources/ashby/ashby-adapter';
 import { ASHBY_BOARD_NAMES } from '../lib/sources/ashby/constants';
@@ -159,7 +160,11 @@ const main = async () => {
       // other source wins over Himalayas, which only fills the gaps.
       createHimalayasAdapter(),
     ];
-    const result = await runIngestion({ db, sources });
+    const result = await runIngestion({
+      db,
+      sources,
+      rawRetentionDays: readRawRetentionDays(process.env),
+    });
     console.log(JSON.stringify(result, null, 2));
 
     const failedSources = result.sources.flatMap((source) =>

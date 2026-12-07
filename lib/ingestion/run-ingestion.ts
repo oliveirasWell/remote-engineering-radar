@@ -16,6 +16,11 @@ import { normalizeCompanyName } from '@/lib/deduplication/normalize';
 import { deduplicateJobs } from '@/lib/deduplication/deduplicate-jobs';
 import { detectHiringSignals } from '@/lib/hiring-signals/detect-hiring-signals';
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from '@/lib/ingestion/constants';
+import { INGEST_RAW_RETENTION_DAYS } from '@/lib/ingestion/raw-pages/constants';
+import {
+  saveRawPages,
+  type SaveRawPagesInput,
+} from '@/lib/ingestion/raw-pages/save-raw-pages';
 import { median } from '@/lib/ingestion/median/median';
 import {
   defaultWorkModel,
@@ -30,6 +35,10 @@ import {
 import type { JobCard } from '@/lib/jobs/types';
 import { scoreClassifiedJob } from '@/lib/scoring/score-job';
 import { discoverBoards } from '@/lib/sources/board-discovery/discover-boards';
+import {
+  withRawSource,
+  type RawPageCapture,
+} from '@/lib/sources/raw-fetch-context';
 import type {
   BoardFailure,
   JobSource,
@@ -154,26 +163,26 @@ const removeMissingVerifiedBoards = async (
   }
 };
 
-export const runIngestion = async (options: {
-  db: RootDb;
-  sources: JobSource[];
-  logger?: IngestionLogger;
-  completedAt?: () => Date;
-  now?: () => Date;
-}): Promise<IngestionResult> => {
-  const logger = options.logger ?? {
-    info: (message: string) => console.info(message),
-    error: (message: string) => console.error(message),
-  };
-  const now = options.now?.() ?? new Date();
-
+const fetchSources = async (
+  sources: readonly JobSource[],
+  collect: (page: RawPageCapture) => void,
+  logger: IngestionLogger,
+): Promise<{
+  sourceResults: IngestionSourceResult[];
+  fetchedJobs: NormalizedJob[];
+  completeSources: ReadonlySet<string>;
+}> => {
   const sourceResults: IngestionSourceResult[] = [];
   const fetchedJobs: NormalizedJob[] = [];
   const completeSources = new Set<string>();
 
-  for (const source of options.sources) {
+  for (const source of sources) {
     try {
-      const { jobs, complete, failedBoards } = await source.fetchJobs();
+      const { jobs, complete, failedBoards } = await withRawSource(
+        source.name,
+        collect,
+        () => source.fetchJobs(),
+      );
       fetchedJobs.push(...jobs);
       if (complete) {
         completeSources.add(source.name);
@@ -196,6 +205,33 @@ export const runIngestion = async (options: {
       logger.error(`Source ${source.name} failed: ${message}`);
     }
   }
+
+  return { sourceResults, fetchedJobs, completeSources };
+};
+
+export const runIngestion = async (options: {
+  db: RootDb;
+  sources: JobSource[];
+  logger?: IngestionLogger;
+  completedAt?: () => Date;
+  now?: () => Date;
+  rawRetentionDays?: number;
+  saveRawPages?: (db: RootDb, input: SaveRawPagesInput) => Promise<void>;
+}): Promise<IngestionResult> => {
+  const logger = options.logger ?? {
+    info: (message: string) => console.info(message),
+    error: (message: string) => console.error(message),
+  };
+  const now = options.now?.() ?? new Date();
+
+  const captures: RawPageCapture[] = [];
+  const { sourceResults, fetchedJobs, completeSources } = await fetchSources(
+    options.sources,
+    (page) => {
+      captures.push(page);
+    },
+    logger,
+  );
 
   const enriched = fetchedJobs
     .filter((job) => isSafeExternalUrl(job.url))
@@ -220,179 +256,182 @@ export const runIngestion = async (options: {
   const persistedBySource = new Map<string, number>();
   const newJobsBySource = new Map<string, number>();
 
-  const { persistedJobs, companiesUpdated } = await options.db.$transaction(
-    async (tx) => {
-      const companiesRepository = createCompaniesRepository(tx);
-      const jobsRepository = createJobsRepository(tx);
-      const hiringSignalsRepository = createHiringSignalsRepository(tx);
-      const ingestionRunsRepository = createIngestionRunsRepository(tx);
-      const companyIds = new Set<string>();
-      const companyIdsBySlug = new Map<string, string>();
+  const { persistedJobs, companiesUpdated, runId } =
+    await options.db.$transaction(
+      async (tx) => {
+        const companiesRepository = createCompaniesRepository(tx);
+        const jobsRepository = createJobsRepository(tx);
+        const hiringSignalsRepository = createHiringSignalsRepository(tx);
+        const ingestionRunsRepository = createIngestionRunsRepository(tx);
+        const companyIds = new Set<string>();
+        const companyIdsBySlug = new Map<string, string>();
 
-      for (const { id, slug } of await companiesRepository.upsertManyBySlug([
-        ...companyInputsBySlug.values(),
-      ])) {
-        companyIdsBySlug.set(slug, id);
-        companyIds.add(id);
-      }
-
-      for (const [source, jobs] of Map.groupBy(
-        uniqueJobs,
-        (job) => job.source,
-      )) {
-        const existing = await jobsRepository.findExistingSourceJobIds(
-          source,
-          jobs.map((job) => job.sourceJobId),
-        );
-        newJobsBySource.set(
-          source,
-          jobs.filter((job) => !existing.has(job.sourceJobId)).length,
-        );
-      }
-
-      const persistedJobs = await jobsRepository.upsertManyBySourceJobId(
-        uniqueJobs.map((job) => {
-          const scoredJob = job as EnrichedJob;
-          return {
-            companyId: companyIdsBySlug.get(toSlug(job.company.name))!,
-            source: job.source,
-            sourceJobId: job.sourceJobId,
-            title: job.title,
-            url: job.url,
-            location: job.location,
-            remotePolicy: job.remotePolicy,
-            description: job.description,
-            technologies: job.technologies,
-            geographies: scoredJob.geographies,
-            countries: scoredJob.countries,
-            roleFocus: scoredJob.roleFocus,
-            seniority: job.seniority,
-            score: scoredJob.score,
-            postedAt: job.postedAt,
-            isActive: true,
-          };
-        }),
-      );
-      uniqueJobs.forEach((job) => {
-        persistedBySource.set(
-          job.source,
-          (persistedBySource.get(job.source) ?? 0) + 1,
-        );
-      });
-
-      for (const sourceResult of sourceResults) {
-        if (sourceResult.error !== undefined) {
-          continue;
+        for (const { id, slug } of await companiesRepository.upsertManyBySlug([
+          ...companyInputsBySlug.values(),
+        ])) {
+          companyIdsBySlug.set(slug, id);
+          companyIds.add(id);
         }
 
-        const sourceJobIds = new Set(
-          uniqueJobs
-            .filter((job) => job.source === sourceResult.name)
-            .map((job) => job.sourceJobId),
-        );
-        // Partial feeds can retire observed ineligible jobs and duplicates,
-        // but only complete snapshots can retire jobs that were not observed.
-        const deactivatedJobs = completeSources.has(sourceResult.name)
-          ? await jobsRepository.deactivateMissingBySource(sourceResult.name, [
-              ...sourceJobIds,
-            ])
-          : await jobsRepository.deactivateBySourceJobIds(
-              sourceResult.name,
-              fetchedJobs
-                .filter(
-                  (job) =>
-                    job.source === sourceResult.name &&
-                    !sourceJobIds.has(job.sourceJobId),
-                )
-                .map((job) => job.sourceJobId),
-            );
-        deactivatedJobs.forEach((job) => companyIds.add(job.companyId));
-      }
-
-      const agedOut = await jobsRepository.deactivateOlderThan(
-        JOB_MAX_AGE_MS,
-        now,
-      );
-      agedOut.forEach((job) => companyIds.add(job.companyId));
-
-      const aggregatorTwins = await jobsRepository.deactivateAggregatorTwins();
-      aggregatorTwins.forEach((job) => companyIds.add(job.companyId));
-
-      const himalayasTwins = await jobsRepository.deactivateHimalayasTwins();
-      himalayasTwins.forEach((job) => companyIds.add(job.companyId));
-
-      await jobsRepository.deleteInactiveOlderThan(JOB_RETENTION_MS, now);
-
-      // One batched read instead of one query per touched company, and
-      // without the description column, which signal detection never reads.
-      const jobsByCompany = new Map<string, JobCard[]>();
-      // Hiring signals and the companies to watch describe remote hiring.
-      for (const job of (
-        await jobsRepository.listCardsByCompanyIds([...companyIds])
-      ).filter((card) => card.remotePolicy === REMOTE_POLICY_REMOTE)) {
-        const existing = jobsByCompany.get(job.companyId);
-        if (existing) {
-          existing.push(job);
-        } else {
-          jobsByCompany.set(job.companyId, [job]);
+        for (const [source, jobs] of Map.groupBy(
+          uniqueJobs,
+          (job) => job.source,
+        )) {
+          const existing = await jobsRepository.findExistingSourceJobIds(
+            source,
+            jobs.map((job) => job.sourceJobId),
+          );
+          newJobsBySource.set(
+            source,
+            jobs.filter((job) => !existing.has(job.sourceJobId)).length,
+          );
         }
-      }
 
-      const detected = [...companyIds].map((companyId) => {
-        const companyJobs = jobsByCompany.get(companyId) ?? [];
-        const detection = detectHiringSignals({
-          companyName: companyId,
-          jobs: companyJobs.map((job) => ({
-            title: job.title,
-            technologies: job.technologies,
-            postedAt: job.postedAt,
-            firstSeenAt: job.firstSeenAt,
-            isActive: job.isActive,
-            sourceUrl: isSafeExternalUrl(job.url) ? job.url : undefined,
-          })),
-          now,
+        const persistedJobs = await jobsRepository.upsertManyBySourceJobId(
+          uniqueJobs.map((job) => {
+            const scoredJob = job as EnrichedJob;
+            return {
+              companyId: companyIdsBySlug.get(toSlug(job.company.name))!,
+              source: job.source,
+              sourceJobId: job.sourceJobId,
+              title: job.title,
+              url: job.url,
+              location: job.location,
+              remotePolicy: job.remotePolicy,
+              description: job.description,
+              technologies: job.technologies,
+              geographies: scoredJob.geographies,
+              countries: scoredJob.countries,
+              roleFocus: scoredJob.roleFocus,
+              seniority: job.seniority,
+              score: scoredJob.score,
+              postedAt: job.postedAt,
+              isActive: true,
+            };
+          }),
+        );
+        uniqueJobs.forEach((job) => {
+          persistedBySource.set(
+            job.source,
+            (persistedBySource.get(job.source) ?? 0) + 1,
+          );
         });
 
-        return {
-          companyId,
-          hiringScore: detection.hiringScore,
-          signals: detection.signals.map((signal) => ({
-            companyId,
-            type: signal.type,
-            description: signal.description,
-            sourceUrl: signal.sourceUrl,
-            score: signal.score,
-          })),
-        };
-      });
+        for (const sourceResult of sourceResults) {
+          if (sourceResult.error !== undefined) {
+            continue;
+          }
 
-      await hiringSignalsRepository.replaceForCompanies(detected);
-      const companiesUpdated = detected.length;
-
-      await ingestionRunsRepository.record({
-        completedAt: options.completedAt?.(),
-        persistedJobs,
-        companiesUpdated,
-        sources: sourceResults.map((result) => {
-          const eligible = persistable.filter(
-            (job) => job.source === result.name,
+          const sourceJobIds = new Set(
+            uniqueJobs
+              .filter((job) => job.source === sourceResult.name)
+              .map((job) => job.sourceJobId),
           );
-          return {
-            source: result.name,
-            fetched: result.fetched,
-            eligible: eligible.length,
-            persisted: persistedBySource.get(result.name) ?? 0,
-            newJobs: newJobsBySource.get(result.name) ?? 0,
-            medianAgeHours: medianAgeHours(eligible, now),
-            error: result.error,
-          };
-        }),
-      });
+          // Partial feeds can retire observed ineligible jobs and duplicates,
+          // but only complete snapshots can retire jobs that were not observed.
+          const deactivatedJobs = completeSources.has(sourceResult.name)
+            ? await jobsRepository.deactivateMissingBySource(
+                sourceResult.name,
+                [...sourceJobIds],
+              )
+            : await jobsRepository.deactivateBySourceJobIds(
+                sourceResult.name,
+                fetchedJobs
+                  .filter(
+                    (job) =>
+                      job.source === sourceResult.name &&
+                      !sourceJobIds.has(job.sourceJobId),
+                  )
+                  .map((job) => job.sourceJobId),
+              );
+          deactivatedJobs.forEach((job) => companyIds.add(job.companyId));
+        }
 
-      return { persistedJobs, companiesUpdated };
-    },
-    { timeout: INGESTION_TRANSACTION_TIMEOUT_MS },
-  );
+        const agedOut = await jobsRepository.deactivateOlderThan(
+          JOB_MAX_AGE_MS,
+          now,
+        );
+        agedOut.forEach((job) => companyIds.add(job.companyId));
+
+        const aggregatorTwins =
+          await jobsRepository.deactivateAggregatorTwins();
+        aggregatorTwins.forEach((job) => companyIds.add(job.companyId));
+
+        const himalayasTwins = await jobsRepository.deactivateHimalayasTwins();
+        himalayasTwins.forEach((job) => companyIds.add(job.companyId));
+
+        await jobsRepository.deleteInactiveOlderThan(JOB_RETENTION_MS, now);
+
+        // One batched read instead of one query per touched company, and
+        // without the description column, which signal detection never reads.
+        const jobsByCompany = new Map<string, JobCard[]>();
+        // Hiring signals and the companies to watch describe remote hiring.
+        for (const job of (
+          await jobsRepository.listCardsByCompanyIds([...companyIds])
+        ).filter((card) => card.remotePolicy === REMOTE_POLICY_REMOTE)) {
+          const existing = jobsByCompany.get(job.companyId);
+          if (existing) {
+            existing.push(job);
+          } else {
+            jobsByCompany.set(job.companyId, [job]);
+          }
+        }
+
+        const detected = [...companyIds].map((companyId) => {
+          const companyJobs = jobsByCompany.get(companyId) ?? [];
+          const detection = detectHiringSignals({
+            companyName: companyId,
+            jobs: companyJobs.map((job) => ({
+              title: job.title,
+              technologies: job.technologies,
+              postedAt: job.postedAt,
+              firstSeenAt: job.firstSeenAt,
+              isActive: job.isActive,
+              sourceUrl: isSafeExternalUrl(job.url) ? job.url : undefined,
+            })),
+            now,
+          });
+
+          return {
+            companyId,
+            hiringScore: detection.hiringScore,
+            signals: detection.signals.map((signal) => ({
+              companyId,
+              type: signal.type,
+              description: signal.description,
+              sourceUrl: signal.sourceUrl,
+              score: signal.score,
+            })),
+          };
+        });
+
+        await hiringSignalsRepository.replaceForCompanies(detected);
+        const companiesUpdated = detected.length;
+
+        const runId = await ingestionRunsRepository.record({
+          completedAt: options.completedAt?.(),
+          persistedJobs,
+          companiesUpdated,
+          sources: sourceResults.map((result) => {
+            const eligible = persistable.filter(
+              (job) => job.source === result.name,
+            );
+            return {
+              source: result.name,
+              fetched: result.fetched,
+              eligible: eligible.length,
+              persisted: persistedBySource.get(result.name) ?? 0,
+              newJobs: newJobsBySource.get(result.name) ?? 0,
+              medianAgeHours: medianAgeHours(eligible, now),
+              error: result.error,
+            };
+          }),
+        });
+
+        return { persistedJobs, companiesUpdated, runId };
+      },
+      { timeout: INGESTION_TRANSACTION_TIMEOUT_MS },
+    );
 
   const sources = sourceResults.map((source) => ({
     ...source,
@@ -402,6 +441,20 @@ export const runIngestion = async (options: {
   logger.info(
     `Ingestion complete: ${persistedJobs} jobs across ${companiesUpdated} companies`,
   );
+
+  const storeRawPages = options.saveRawPages ?? saveRawPages;
+  try {
+    await storeRawPages(options.db, {
+      runId,
+      pages: captures,
+      retentionDays: options.rawRetentionDays ?? INGEST_RAW_RETENTION_DAYS,
+      now,
+    });
+  } catch (error) {
+    logger.error(
+      `Raw page store failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 
   await removeMissingVerifiedBoards(options.db, sourceResults, logger);
 

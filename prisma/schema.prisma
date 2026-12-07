@@ -123,6 +123,23 @@ model IngestionSourceRun {
   @@map("ingestion_source_runs")
 }
 
+/// One raw adapter response. `runId` has no foreign key: storing a page must
+/// not roll back the catalog write, and a missing run row must not block it.
+model IngestRawPage {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runId      String   @map("run_id") @db.Uuid
+  source     String   @db.Text
+  board      String?  @db.Text
+  url        String   @db.Text
+  httpStatus Int      @map("http_status")
+  fetchedAt  DateTime @map("fetched_at") @db.Timestamptz(6)
+  body       Json     @db.JsonB
+
+  @@index([runId], map: "ingest_raw_pages_run_id_idx")
+  @@index([source, fetchedAt], map: "ingest_raw_pages_source_fetched_at_idx")
+  @@map("ingest_raw_pages")
+}
+
 model NewsletterSubscription {
   email              String    @id @db.Text
   focus              String?   @db.Text

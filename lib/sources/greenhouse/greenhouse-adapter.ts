@@ -1,5 +1,6 @@
 import type { JobSource, NormalizedJob } from '../types';
 import { boardFailure } from '../board-failure';
+import { withRawBoard } from '../raw-fetch-context';
 import {
   discardResponse,
   fetchWithRetry,
@@ -163,17 +164,18 @@ export const createGreenhouseAdapter = (
       for (const boardToken of options.boardTokens) {
         try {
           jobs.push(
-            ...(await fetchBoardJobs(boardToken, jobsPerPage, fetchImpl)).map(
-              (job) => ({
-                ...job,
-                company: {
-                  ...job.company,
-                  name:
-                    options.companyNamesByBoard?.[boardToken] ??
-                    job.company.name,
-                },
-              }),
-            ),
+            ...(
+              await withRawBoard(boardToken, () =>
+                fetchBoardJobs(boardToken, jobsPerPage, fetchImpl),
+              )
+            ).map((job) => ({
+              ...job,
+              company: {
+                ...job.company,
+                name:
+                  options.companyNamesByBoard?.[boardToken] ?? job.company.name,
+              },
+            })),
           );
         } catch (error) {
           const failure = boardFailure(boardToken, error);

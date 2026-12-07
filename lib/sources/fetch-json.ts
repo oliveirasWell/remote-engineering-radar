@@ -1,3 +1,5 @@
+import { collectRawResponse, isRawCaptureActive } from './raw-fetch-context';
+
 export const SOURCE_REQUEST_TIMEOUT_MS = 15_000;
 export const SOURCE_MAX_RESPONSE_BYTES = 5_000_000;
 const SOURCE_MAX_ATTEMPTS = 3;
@@ -10,6 +12,14 @@ type ResponseDeadline = {
 };
 
 const responseDeadlines = new WeakMap<Response, ResponseDeadline>();
+const requestUrls = new WeakMap<Response, string>();
+
+const requestUrl = (input: RequestInfo | URL): string => {
+  if (typeof input === 'string') {
+    return input;
+  }
+  return input instanceof URL ? input.toString() : input.url;
+};
 
 const isRateLimited = (response: Response): boolean =>
   response.status === 403 &&
@@ -152,15 +162,10 @@ export const fetchWithRetry = async (
   input: RequestInfo | URL,
   fetchImpl: typeof fetch,
   init?: RequestInit,
-): Promise<Response> => attemptFetch(input, fetchImpl, init, 0);
-
-export const discardResponse = async (response: Response): Promise<void> => {
-  const deadline = responseDeadlines.get(response);
-  if (deadline) {
-    clearTimeout(deadline.timeout);
-    responseDeadlines.delete(response);
-  }
-  await response.body?.cancel().catch(() => {});
+): Promise<Response> => {
+  const response = await attemptFetch(input, fetchImpl, init, 0);
+  requestUrls.set(response, requestUrl(input));
+  return response;
 };
 
 /** One chunk per call, carrying the text and byte count read so far. */
@@ -205,7 +210,15 @@ export const readTextResponse = async (response: Response): Promise<string> => {
       throw new Error('Source response exceeded the size limit');
     }
 
-    return await (reader ? readBody(reader, deadline, new TextDecoder()) : '');
+    const text = await (reader
+      ? readBody(reader, deadline, new TextDecoder())
+      : '');
+    collectRawResponse(
+      response,
+      requestUrls.get(response) ?? response.url,
+      text,
+    );
+    return text;
   } finally {
     if (deadline) {
       clearTimeout(deadline.timeout);
@@ -217,3 +230,22 @@ export const readTextResponse = async (response: Response): Promise<string> => {
 
 export const readJsonResponse = async <T>(response: Response): Promise<T> =>
   JSON.parse(await readTextResponse(response)) as T;
+
+export const discardResponse = async (response: Response): Promise<void> => {
+  // A captured error page is part of the bronze log. Reading it must not
+  // replace the adapter's HTTP error.
+  if (isRawCaptureActive()) {
+    try {
+      await readTextResponse(response);
+      return;
+    } catch {
+      // Fall through and cancel the unread remainder.
+    }
+  }
+  const deadline = responseDeadlines.get(response);
+  if (deadline) {
+    clearTimeout(deadline.timeout);
+    responseDeadlines.delete(response);
+  }
+  await response.body?.cancel().catch(() => {});
+};

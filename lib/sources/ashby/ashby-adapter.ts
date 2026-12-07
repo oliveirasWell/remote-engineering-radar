@@ -1,5 +1,6 @@
 import type { JobSource, NormalizedJob } from '../types';
 import { boardFailure } from '../board-failure';
+import { withRawBoard } from '../raw-fetch-context';
 import {
   discardResponse,
   fetchWithRetry,
@@ -128,7 +129,11 @@ export const createAshbyAdapter = (options: AshbyAdapterOptions): JobSource => {
       for (const boardName of options.boardNames) {
         try {
           jobs.push(
-            ...(await fetchBoardJobs(boardName, fetchImpl)).map((job) => ({
+            ...(
+              await withRawBoard(boardName, () =>
+                fetchBoardJobs(boardName, fetchImpl),
+              )
+            ).map((job) => ({
               ...job,
               company: {
                 ...job.company,
