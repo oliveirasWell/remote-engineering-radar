@@ -4,7 +4,7 @@ Use const arrow functions instead of function declarations. Prefer named exports
 
 All source code, tests, comments, commit messages, and documentation must be written in English.
 
-Use a RED-GREEN-REFACTOR workflow for behavioral changes. RED must fail on an assertion for the intended behavior, GREEN must be the minimum implementation, and REFACTOR must keep the suite green.
+Use a RED-GREEN-REFACTOR workflow for behavioral changes. RED must fail on an assertion for the intended behavior, GREEN must be the minimum implementation, and REFACTOR must keep the suite green. Report both runs with their real counts: the failing assertion before, the passing suite after. A change that alters no behavior still runs its test first, where passing before and after is the correct result.
 
 Destructure consumed component props. Prefix a parameter with an underscore only when it is intentionally unused.
 
