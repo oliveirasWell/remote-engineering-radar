@@ -94,6 +94,9 @@ jobs:
         env:
           JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INGEST_RAW_RETENTION_DAYS: ${{ vars.INGEST_RAW_RETENTION_DAYS }}
+          INGEST_SOURCE_CONCURRENCY: ${{ vars.INGEST_SOURCE_CONCURRENCY }}
+          INGEST_BOARD_CONCURRENCY: ${{ vars.INGEST_BOARD_CONCURRENCY }}
           GITHUB_TOKEN: ${{ github.token }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           NODE_ENV: production
@@ -110,6 +113,9 @@ jobs:
           INGEST_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           INGEST_EVENT_NAME: ${{ github.event_name }}
           INGEST_SHA: ${{ github.sha }}
+          INGEST_QUALITY_LOOKBACK_DAYS: ${{ vars.INGEST_QUALITY_LOOKBACK_DAYS }}
+          INGEST_QUALITY_MIN_RUNS: ${{ vars.INGEST_QUALITY_MIN_RUNS }}
+          INGEST_QUALITY_ELIGIBLE_DROP_RATIO: ${{ vars.INGEST_QUALITY_ELIGIBLE_DROP_RATIO }}
           NODE_ENV: production
       - id: metrics
         name: Report source metrics
