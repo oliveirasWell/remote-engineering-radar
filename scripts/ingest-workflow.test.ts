@@ -30,4 +30,23 @@ describe('ingest workflow quality gate', () => {
     expect(digest).toContain('(success() || failure())');
     expect(digest).toContain("github.event_name == 'schedule'");
   });
+
+  it('keeps digest and metrics from failing the run and reports their outcomes', () => {
+    const metrics = steps.find((step) =>
+      step.includes('pnpm --silent metrics:sources'),
+    );
+    const digest = steps.find((step) => step.includes('pnpm newsletter:send'));
+    const alert = steps.find((step) =>
+      step.includes('scripts/ingest-step-alert.ts'),
+    );
+
+    expect(metrics).toContain('continue-on-error: true');
+    expect(digest).toContain('continue-on-error: true');
+    expect(digest).toContain('TODO(SPEC-040)');
+    expect(alert).toContain("steps.metrics.outcome == 'failure'");
+    expect(alert).toContain("steps.digest.outcome == 'failure'");
+    expect(alert).toContain('METRICS_OUTCOME:');
+    expect(alert).toContain('DIGEST_OUTCOME:');
+    expect(alert).not.toContain('continue-on-error');
+  });
 });
