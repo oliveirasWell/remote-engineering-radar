@@ -1,5 +1,6 @@
+import { INGEST_BOARD_CONCURRENCY } from '@/lib/concurrency/constants';
 import type { JobSource, NormalizedJob } from '../types';
-import { boardFailure } from '../board-failure';
+import { fetchBoards } from '../fetch-boards';
 import { withRawBoard } from '../raw-fetch-context';
 import {
   discardResponse,
@@ -14,6 +15,7 @@ export type LeverAdapterOptions = {
   companyNamesByBoard?: Readonly<Record<string, string>>;
   logFailures?: boolean;
   fetch?: typeof fetch;
+  boardConcurrency?: number;
 };
 
 const isJobRecord = (value: unknown): value is LeverJobRecord =>
@@ -59,39 +61,28 @@ export const createLeverAdapter = (options: LeverAdapterOptions): JobSource => {
   return {
     name: LEVER_SOURCE_NAME,
     fetchJobs: async () => {
-      const jobs: NormalizedJob[] = [];
-      const failedBoards = [];
-
-      for (const boardSlug of options.boardSlugs) {
-        try {
-          jobs.push(
-            ...(
-              await withRawBoard(boardSlug, () =>
-                fetchBoardJobs(boardSlug, fetchImpl),
-              )
-            ).map((job) => ({
-              ...job,
-              company: {
-                ...job.company,
-                name:
-                  options.companyNamesByBoard?.[boardSlug] ?? job.company.name,
-              },
-            })),
+      const { jobs, complete, failedBoards } = await fetchBoards(
+        options.boardSlugs,
+        options.boardConcurrency ?? INGEST_BOARD_CONCURRENCY,
+        async (boardSlug) => {
+          const boardJobs = await withRawBoard(boardSlug, () =>
+            fetchBoardJobs(boardSlug, fetchImpl),
           );
-        } catch (error) {
-          const failure = boardFailure(boardSlug, error);
-          failedBoards.push(failure);
-          if (options.logFailures !== false) {
-            console.error(
-              `Source ${LEVER_SOURCE_NAME} board ${boardSlug} failed: ${failure.status ?? failure.error}`,
-            );
-          }
-        }
-      }
+          return boardJobs.map((job) => ({
+            ...job,
+            company: {
+              ...job.company,
+              name:
+                options.companyNamesByBoard?.[boardSlug] ?? job.company.name,
+            },
+          }));
+        },
+        { sourceName: LEVER_SOURCE_NAME, logFailures: options.logFailures },
+      );
 
       return {
         jobs,
-        complete: failedBoards.length === 0,
+        complete,
         ...(failedBoards.length > 0 ? { failedBoards } : {}),
       };
     },

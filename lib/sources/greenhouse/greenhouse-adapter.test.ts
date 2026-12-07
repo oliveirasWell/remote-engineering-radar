@@ -217,18 +217,49 @@ describe('createGreenhouseAdapter', () => {
     });
   });
 
-  it('returns healthy boards and identifies a failed board without completing the snapshot', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse({ jobs: page1.jobs }))
-      .mockResolvedValueOnce(jsonResponse({}, 400))
-      .mockResolvedValueOnce(jsonResponse({ jobs: page2.jobs }));
+  it('keeps board order when a later board returns first', async () => {
+    const slowBoard = `${BOARD_TOKEN}-slow`;
+    const fastBoard = `${BOARD_TOKEN}-fast`;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes(`/${slowBoard}/`)) {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 30);
+        });
+        return jsonResponse({ jobs: page1.jobs, meta: { total: 2 } });
+      }
+      return jsonResponse({ jobs: page2.jobs, meta: { total: 1 } });
+    });
     const adapter = createGreenhouseAdapter({
-      boardTokens: [
-        BOARD_TOKEN,
-        `${BOARD_TOKEN}-other`,
-        `${BOARD_TOKEN}-third`,
-      ],
+      boardTokens: [slowBoard, fastBoard],
+      boardConcurrency: 2,
+      fetch: asFetch(fetchMock),
+    });
+
+    const result = await adapter.fetchJobs();
+
+    expect(result.complete).toBe(true);
+    expect(result.jobs.map((job) => job.sourceJobId)).toEqual([
+      '4001',
+      '4002',
+      '5001',
+    ]);
+  });
+
+  it('returns healthy boards and identifies a failed board without completing the snapshot', async () => {
+    const otherBoard = `${BOARD_TOKEN}-other`;
+    const thirdBoard = `${BOARD_TOKEN}-third`;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes(`/${otherBoard}/`)) {
+        return jsonResponse({}, 400);
+      }
+      return url.includes(`/${thirdBoard}/`)
+        ? jsonResponse({ jobs: page2.jobs, meta: { total: 1 } })
+        : jsonResponse({ jobs: page1.jobs, meta: { total: 2 } });
+    });
+    const adapter = createGreenhouseAdapter({
+      boardTokens: [BOARD_TOKEN, otherBoard, thirdBoard],
       fetch: asFetch(fetchMock),
     });
 

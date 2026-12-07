@@ -15,7 +15,11 @@ import { createJobsRepository } from '@/lib/db/repositories/jobs-repository';
 import { normalizeCompanyName } from '@/lib/deduplication/normalize';
 import { deduplicateJobs } from '@/lib/deduplication/deduplicate-jobs';
 import { detectHiringSignals } from '@/lib/hiring-signals/detect-hiring-signals';
+import { INGEST_SOURCE_CONCURRENCY } from '@/lib/concurrency/constants';
+import { createAsyncLock } from '@/lib/concurrency/create-async-lock';
+import { mapWithConcurrency } from '@/lib/concurrency/map-with-concurrency';
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from '@/lib/ingestion/constants';
+import { isRateLimitedSource } from '@/lib/ingestion/rate-limited-sources';
 import { INGEST_RAW_RETENTION_DAYS } from '@/lib/ingestion/raw-pages/constants';
 import {
   saveRawPages,
@@ -163,50 +167,71 @@ const removeMissingVerifiedBoards = async (
   }
 };
 
+const fetchOneSource = async (
+  source: JobSource,
+  collect: (page: RawPageCapture) => void,
+  logger: IngestionLogger,
+): Promise<{
+  result: IngestionSourceResult;
+  jobs: NormalizedJob[];
+  complete: boolean;
+}> => {
+  try {
+    const { jobs, complete, failedBoards } = await withRawSource(
+      source.name,
+      collect,
+      () => source.fetchJobs(),
+    );
+    logger.info(`Source ${source.name}: fetched ${jobs.length} jobs`);
+    return {
+      jobs,
+      complete,
+      result: {
+        name: source.name,
+        fetched: jobs.length,
+        persisted: 0,
+        ...(failedBoards?.length ? { failedBoards } : {}),
+      },
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error(`Source ${source.name} failed: ${message}`);
+    return {
+      jobs: [],
+      complete: false,
+      result: {
+        name: source.name,
+        fetched: 0,
+        persisted: 0,
+        error: message,
+      },
+    };
+  }
+};
+
 const fetchSources = async (
   sources: readonly JobSource[],
   collect: (page: RawPageCapture) => void,
   logger: IngestionLogger,
+  concurrency: number,
 ): Promise<{
   sourceResults: IngestionSourceResult[];
   fetchedJobs: NormalizedJob[];
   completeSources: ReadonlySet<string>;
 }> => {
-  const sourceResults: IngestionSourceResult[] = [];
-  const fetchedJobs: NormalizedJob[] = [];
-  const completeSources = new Set<string>();
+  const rateLock = createAsyncLock();
+  const fetched = await mapWithConcurrency(sources, concurrency, (source) => {
+    const run = () => fetchOneSource(source, collect, logger);
+    return isRateLimitedSource(source.name) ? rateLock(run) : run();
+  });
 
-  for (const source of sources) {
-    try {
-      const { jobs, complete, failedBoards } = await withRawSource(
-        source.name,
-        collect,
-        () => source.fetchJobs(),
-      );
-      fetchedJobs.push(...jobs);
-      if (complete) {
-        completeSources.add(source.name);
-      }
-      sourceResults.push({
-        name: source.name,
-        fetched: jobs.length,
-        persisted: 0,
-        ...(failedBoards?.length ? { failedBoards } : {}),
-      });
-      logger.info(`Source ${source.name}: fetched ${jobs.length} jobs`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      sourceResults.push({
-        name: source.name,
-        fetched: 0,
-        persisted: 0,
-        error: message,
-      });
-      logger.error(`Source ${source.name} failed: ${message}`);
-    }
-  }
-
-  return { sourceResults, fetchedJobs, completeSources };
+  return {
+    sourceResults: fetched.map((row) => row.result),
+    fetchedJobs: fetched.flatMap((row) => row.jobs),
+    completeSources: new Set(
+      fetched.flatMap((row) => (row.complete ? [row.result.name] : [])),
+    ),
+  };
 };
 
 export const runIngestion = async (options: {
@@ -217,6 +242,7 @@ export const runIngestion = async (options: {
   now?: () => Date;
   rawRetentionDays?: number;
   saveRawPages?: (db: RootDb, input: SaveRawPagesInput) => Promise<void>;
+  sourceConcurrency?: number;
 }): Promise<IngestionResult> => {
   const logger = options.logger ?? {
     info: (message: string) => console.info(message),
@@ -231,6 +257,7 @@ export const runIngestion = async (options: {
       captures.push(page);
     },
     logger,
+    options.sourceConcurrency ?? INGEST_SOURCE_CONCURRENCY,
   );
 
   const enriched = fetchedJobs
