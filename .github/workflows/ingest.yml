@@ -97,8 +97,22 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           NODE_ENV: production
-      - name: Report source metrics
+      # A quality drop is a warning. The catalog from the ingest step stays.
+      # This step fails so the run is red; metrics and the digest still run.
+      - id: quality
+        name: Check ingest quality
         if: steps.ingest.outcome == 'success'
+        run: pnpm ingest:quality
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          INGEST_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          INGEST_EVENT_NAME: ${{ github.event_name }}
+          INGEST_SHA: ${{ github.sha }}
+          NODE_ENV: production
+      - name: Report source metrics
+        if: (success() || failure()) && steps.ingest.outcome == 'success'
         # Reporting only: a failure here must not skip the digest below.
         continue-on-error: true
         # Also in the log, which `gh run view --log` can read; the summary is UI-only.
@@ -108,7 +122,7 @@ jobs:
           NODE_ENV: production
       - name: Send morning lane digest
         # Scheduled cron only. Push and workflow_dispatch do not send the digest.
-        if: github.event_name == 'schedule' && steps.ingest.outcome == 'success'
+        if: (success() || failure()) && github.event_name == 'schedule' && steps.ingest.outcome == 'success'
         # TODO(SPEC-040): remove continue-on-error after the first successful
         # scheduled cron once mail.remote-engineering-radar.me is verified.
         # Until then a missing RESEND_FROM or a refused broadcast must not
