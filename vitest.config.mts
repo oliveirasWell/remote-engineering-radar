@@ -21,6 +21,11 @@ const vitestConfig = defineConfig({
       'packages/*/src/**/*.test.{ts,tsx}',
     ],
     alias: {
+      // Vite resolves graphql's `development` build, Node (which loads
+      // graphql-yoga) the plain one; two realms break schema instanceof checks.
+      graphql: fileURLToPath(
+        new URL('./node_modules/graphql/index.mjs', import.meta.url),
+      ),
       'server-only': fileURLToPath(
         new URL('./test/server-only-stub.ts', import.meta.url),
       ),
