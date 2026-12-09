@@ -1,7 +1,16 @@
-import { createYoga } from 'graphql-yoga';
+import { NoSchemaIntrospectionCustomRule } from 'graphql';
+import { createYoga, type Plugin } from 'graphql-yoga';
 import { GRAPHQL_ENDPOINT } from './constants';
 import { isAuthorizedRequest } from '@/lib/api/is-authorized-request';
 import { radarSchema } from './schema';
+
+const disableIntrospectionInProduction: Plugin = {
+  onValidate({ addValidationRule }) {
+    if (process.env.NODE_ENV === 'production') {
+      addValidationRule(NoSchemaIntrospectionCustomRule);
+    }
+  },
+};
 
 const yoga = createYoga({
   schema: radarSchema,
@@ -10,6 +19,7 @@ const yoga = createYoga({
   landingPage: false,
   cors: false,
   fetchAPI: { Response },
+  plugins: [disableIntrospectionInProduction],
 });
 
 const UNAUTHORIZED_HEADERS = { 'WWW-Authenticate': 'Bearer' };
