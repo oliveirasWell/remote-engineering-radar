@@ -59,6 +59,8 @@ model Job {
   lastSeenAt   DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   isActive     Boolean   @default(true) @map("is_active")
   clickCount   Int       @default(0) @map("click_count")
+  /// sha256 of the canonical listing. Null until the first upsert after the column exists.
+  contentHash  String?   @map("content_hash") @db.Text
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   company      Company   @relation(fields: [companyId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "jobs_company_id_companies_id_fk")
@@ -115,12 +117,33 @@ model IngestionSourceRun {
   persisted      Int          @default(0)
   /// First seen in this run.
   newJobs        Int          @default(0) @map("new_jobs")
+  /// Canonical content differed from the stored hash, including a null hash.
+  changedJobs    Int          @default(0) @map("changed_jobs")
+  /// Canonical content matched the stored hash, so content columns were left alone.
+  unchangedJobs  Int          @default(0) @map("unchanged_jobs")
   medianAgeHours Float?       @map("median_age_hours")
   error          String?      @db.Text
 
   @@index([runId], map: "ingestion_source_runs_run_id_idx")
   @@index([source], map: "ingestion_source_runs_source_idx")
   @@map("ingestion_source_runs")
+}
+
+/// One raw adapter response. `runId` has no foreign key: storing a page must
+/// not roll back the catalog write, and a missing run row must not block it.
+model IngestRawPage {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  runId      String   @map("run_id") @db.Uuid
+  source     String   @db.Text
+  board      String?  @db.Text
+  url        String   @db.Text
+  httpStatus Int      @map("http_status")
+  fetchedAt  DateTime @map("fetched_at") @db.Timestamptz(6)
+  body       Json     @db.JsonB
+
+  @@index([runId], map: "ingest_raw_pages_run_id_idx")
+  @@index([source, fetchedAt], map: "ingest_raw_pages_source_fetched_at_idx")
+  @@map("ingest_raw_pages")
 }
 
 model NewsletterSubscription {

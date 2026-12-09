@@ -59,13 +59,16 @@ describe('createLeverAdapter', () => {
   });
 
   it('returns healthy boards and identifies a failed board without completing the snapshot', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(page1))
-      .mockResolvedValueOnce(jsonResponse({}, 400))
-      .mockResolvedValueOnce(jsonResponse(page1));
+    const otherBoard = `${BOARD_SLUG}-other`;
+    const thirdBoard = `${BOARD_SLUG}-third`;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      return url.includes(`/${otherBoard}`)
+        ? jsonResponse({}, 400)
+        : jsonResponse(page1);
+    });
     const adapter = createLeverAdapter({
-      boardSlugs: [BOARD_SLUG, `${BOARD_SLUG}-other`, `${BOARD_SLUG}-third`],
+      boardSlugs: [BOARD_SLUG, otherBoard, thirdBoard],
       fetch: asFetch(fetchMock),
     });
 

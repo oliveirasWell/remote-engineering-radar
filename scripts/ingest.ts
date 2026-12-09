@@ -2,7 +2,15 @@ import { pathToFileURL } from 'node:url';
 import * as Sentry from '@sentry/node';
 import { createDb, disconnectDb } from '../lib/db/client';
 import { createAtsBoardsRepository } from '../lib/db/repositories/ats-boards-repository';
+import {
+  INGEST_BOARD_CONCURRENCY,
+  INGEST_BOARD_CONCURRENCY_ENV,
+  INGEST_SOURCE_CONCURRENCY,
+  INGEST_SOURCE_CONCURRENCY_ENV,
+  readConcurrencyLimit,
+} from '../lib/concurrency/constants';
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from '../lib/ingestion/constants';
+import { readRawRetentionDays } from '../lib/ingestion/raw-pages/constants';
 import { runIngestion } from '../lib/ingestion/run-ingestion';
 import { createAshbyAdapter } from '../lib/sources/ashby/ashby-adapter';
 import { ASHBY_BOARD_NAMES } from '../lib/sources/ashby/constants';
@@ -120,12 +128,17 @@ const main = async () => {
       verified,
       MAX_CONFIGURED_BOARDS,
     );
+    const boardConcurrency = readConcurrencyLimit(
+      process.env[INGEST_BOARD_CONCURRENCY_ENV],
+      INGEST_BOARD_CONCURRENCY,
+    );
     const sources = [
       ...(greenhouseBoards.length > 0
         ? [
             createGreenhouseAdapter({
               boardTokens: greenhouseBoards.map(({ slug }) => slug),
               companyNamesByBoard: companyNamesByBoard(greenhouseBoards),
+              boardConcurrency,
             }),
           ]
         : []),
@@ -134,6 +147,7 @@ const main = async () => {
             createAshbyAdapter({
               boardNames: ashbyBoards.map(({ slug }) => slug),
               companyNamesByBoard: companyNamesByBoard(ashbyBoards),
+              boardConcurrency,
             }),
           ]
         : []),
@@ -142,6 +156,7 @@ const main = async () => {
             createLeverAdapter({
               boardSlugs: leverBoards.map(({ slug }) => slug),
               companyNamesByBoard: companyNamesByBoard(leverBoards),
+              boardConcurrency,
             }),
           ]
         : []),
@@ -159,7 +174,15 @@ const main = async () => {
       // other source wins over Himalayas, which only fills the gaps.
       createHimalayasAdapter(),
     ];
-    const result = await runIngestion({ db, sources });
+    const result = await runIngestion({
+      db,
+      sources,
+      rawRetentionDays: readRawRetentionDays(process.env),
+      sourceConcurrency: readConcurrencyLimit(
+        process.env[INGEST_SOURCE_CONCURRENCY_ENV],
+        INGEST_SOURCE_CONCURRENCY,
+      ),
+    });
     console.log(JSON.stringify(result, null, 2));
 
     const failedSources = result.sources.flatMap((source) =>

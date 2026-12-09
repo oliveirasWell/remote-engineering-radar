@@ -94,11 +94,32 @@ jobs:
         env:
           JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INGEST_RAW_RETENTION_DAYS: ${{ vars.INGEST_RAW_RETENTION_DAYS }}
+          INGEST_SOURCE_CONCURRENCY: ${{ vars.INGEST_SOURCE_CONCURRENCY }}
+          INGEST_BOARD_CONCURRENCY: ${{ vars.INGEST_BOARD_CONCURRENCY }}
           GITHUB_TOKEN: ${{ github.token }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           NODE_ENV: production
-      - name: Report source metrics
+      # A quality drop is a warning. The catalog from the ingest step stays.
+      # This step fails so the run is red; metrics and the digest still run.
+      - id: quality
+        name: Check ingest quality
         if: steps.ingest.outcome == 'success'
+        run: pnpm ingest:quality
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          INGEST_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          INGEST_EVENT_NAME: ${{ github.event_name }}
+          INGEST_SHA: ${{ github.sha }}
+          INGEST_QUALITY_LOOKBACK_DAYS: ${{ vars.INGEST_QUALITY_LOOKBACK_DAYS }}
+          INGEST_QUALITY_MIN_RUNS: ${{ vars.INGEST_QUALITY_MIN_RUNS }}
+          INGEST_QUALITY_ELIGIBLE_DROP_RATIO: ${{ vars.INGEST_QUALITY_ELIGIBLE_DROP_RATIO }}
+          NODE_ENV: production
+      - id: metrics
+        name: Report source metrics
+        if: (success() || failure()) && steps.ingest.outcome == 'success'
         # Reporting only: a failure here must not skip the digest below.
         continue-on-error: true
         # Also in the log, which `gh run view --log` can read; the summary is UI-only.
@@ -106,13 +127,14 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NODE_ENV: production
-      - name: Send morning lane digest
+      - id: digest
+        name: Send morning lane digest
         # Scheduled cron only. Push and workflow_dispatch do not send the digest.
-        if: github.event_name == 'schedule' && steps.ingest.outcome == 'success'
+        if: (success() || failure()) && github.event_name == 'schedule' && steps.ingest.outcome == 'success'
         # TODO(SPEC-040): remove continue-on-error after the first successful
         # scheduled cron once mail.remote-engineering-radar.me is verified.
         # Until then a missing RESEND_FROM or a refused broadcast must not
-        # fail the ingest. The step still fails on its own.
+        # fail the ingest. The alert step below records the failure.
         continue-on-error: true
         run: pnpm newsletter:send
         env:
@@ -123,6 +145,19 @@ jobs:
           RESEND_SEGMENT_ID_PT_BR: ${{ vars.RESEND_SEGMENT_ID_PT_BR }}
           SITE_URL: ${{ vars.SITE_URL }}
           NODE_ENV: production
+      # continue-on-error keeps the job green, so failure() would not see
+      # these steps. Check their outcomes and leave the catalog run green.
+      - name: Alert that digest or metrics failed
+        if: (success() || failure()) && (steps.metrics.outcome == 'failure' || steps.digest.outcome == 'failure')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          INGEST_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          INGEST_EVENT_NAME: ${{ github.event_name }}
+          INGEST_SHA: ${{ github.sha }}
+          METRICS_OUTCOME: ${{ steps.metrics.outcome }}
+          DIGEST_OUTCOME: ${{ steps.digest.outcome }}
+        run: pnpm exec tsx scripts/ingest-step-alert.ts
       - name: Alert that production ingest failed
         if: failure() && steps.ingest.outcome == 'failure'
         env:

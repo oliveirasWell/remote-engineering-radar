@@ -1000,6 +1000,76 @@ describe('createJobsRepository', () => {
     ).resolves.toMatchObject({ postedAt });
   });
 
+  it('refreshes last seen without rewriting content when the hash matches', async () => {
+    const db = await createTestDb();
+    const companiesRepository = createCompaniesRepository(db);
+    const jobsRepository = createJobsRepository(db);
+    const company = await companiesRepository.create(TEST_COMPANY);
+    const created = await jobsRepository.create({
+      ...TEST_JOB,
+      companyId: company.id,
+      technologies: [...TEST_JOB.technologies],
+      score: 10,
+    });
+    await expect(
+      db.job.findUnique({
+        where: { id: created.id },
+        select: { contentHash: true },
+      }),
+    ).resolves.toEqual({ contentHash: null });
+
+    const changedAt = new Date('2026-12-01T00:00:00.000Z');
+    await jobsRepository.upsertManyBySourceJobId([
+      {
+        ...TEST_JOB,
+        companyId: company.id,
+        technologies: ['GraphQL'],
+        score: 40,
+        lastSeenAt: changedAt,
+      },
+    ]);
+    await expect(jobsRepository.findById(created.id)).resolves.toMatchObject({
+      score: 40,
+      technologies: ['GraphQL'],
+      lastSeenAt: changedAt,
+    });
+
+    const seenAt = new Date('2026-12-02T00:00:00.000Z');
+    await jobsRepository.upsertManyBySourceJobId([
+      {
+        ...TEST_JOB,
+        companyId: company.id,
+        technologies: ['Rust'],
+        score: 99,
+        lastSeenAt: seenAt,
+      },
+    ]);
+    await expect(jobsRepository.findById(created.id)).resolves.toMatchObject({
+      title: TEST_JOB.title,
+      score: 40,
+      technologies: ['GraphQL'],
+      lastSeenAt: seenAt,
+    });
+
+    const retitledAt = new Date('2026-12-03T00:00:00.000Z');
+    await jobsRepository.upsertManyBySourceJobId([
+      {
+        ...TEST_JOB,
+        companyId: company.id,
+        title: 'Staff Frontend Engineer',
+        technologies: [...TEST_JOB.technologies],
+        score: 70,
+        lastSeenAt: retitledAt,
+      },
+    ]);
+    await expect(jobsRepository.findById(created.id)).resolves.toMatchObject({
+      title: 'Staff Frontend Engineer',
+      score: 70,
+      technologies: [...TEST_JOB.technologies],
+      lastSeenAt: retitledAt,
+    });
+  });
+
   it('upserts no jobs without touching the database', async () => {
     const db = await createTestDb();
     const jobsRepository = createJobsRepository(db);

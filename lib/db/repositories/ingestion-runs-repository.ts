@@ -6,6 +6,8 @@ export type IngestionSourceRunRecord = {
   eligible: number;
   persisted: number;
   newJobs: number;
+  changedJobs?: number;
+  unchangedJobs?: number;
   medianAgeHours?: number;
   error?: string;
 };
@@ -18,7 +20,7 @@ export type IngestionRunRecord = {
 };
 
 export const createIngestionRunsRepository = (db: Db) => ({
-  record: async (input: IngestionRunRecord): Promise<void> => {
+  record: async (input: IngestionRunRecord): Promise<string> => {
     const run = await db.ingestionRun.create({
       data: {
         completedAt: input.completedAt ?? new Date(),
@@ -29,9 +31,15 @@ export const createIngestionRunsRepository = (db: Db) => ({
     });
     if (input.sources?.length) {
       await db.ingestionSourceRun.createMany({
-        data: input.sources.map((source) => ({ ...source, runId: run.id })),
+        data: input.sources.map((source) => ({
+          ...source,
+          runId: run.id,
+          changedJobs: source.changedJobs ?? 0,
+          unchangedJobs: source.unchangedJobs ?? 0,
+        })),
       });
     }
+    return run.id;
   },
 
   getLatestCompletedAt: async (): Promise<Date | null> => {

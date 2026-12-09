@@ -62,6 +62,7 @@ Open:
 - [SPEC-038](038-remove-adsense.md) — remove Google AdSense (supersedes 028)
 - [SPEC-039](039-jooble-brazil-recruiting.md) — Jooble partner API for Brazilian recruiting roles
 - [SPEC-040](040-email-sending-domain.md) — verified sending domain for the daily job email
+- [SPEC-041](041-ingest-raw-pages.md) — raw ingest pages and dry-run replay
 
 ---
 

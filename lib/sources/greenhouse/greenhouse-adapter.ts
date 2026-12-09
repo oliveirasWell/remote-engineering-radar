@@ -1,5 +1,7 @@
+import { INGEST_BOARD_CONCURRENCY } from '@/lib/concurrency/constants';
 import type { JobSource, NormalizedJob } from '../types';
-import { boardFailure } from '../board-failure';
+import { fetchBoards } from '../fetch-boards';
+import { withRawBoard } from '../raw-fetch-context';
 import {
   discardResponse,
   fetchWithRetry,
@@ -22,6 +24,7 @@ export type GreenhouseAdapterOptions = {
   logFailures?: boolean;
   fetch?: typeof fetch;
   jobsPerPage?: number;
+  boardConcurrency?: number;
 };
 
 const isJobRecord = (value: unknown): value is GreenhouseJobRecord => {
@@ -157,38 +160,31 @@ export const createGreenhouseAdapter = (
   return {
     name: GREENHOUSE_SOURCE_NAME,
     fetchJobs: async () => {
-      const jobs: NormalizedJob[] = [];
-      const failedBoards = [];
-
-      for (const boardToken of options.boardTokens) {
-        try {
-          jobs.push(
-            ...(await fetchBoardJobs(boardToken, jobsPerPage, fetchImpl)).map(
-              (job) => ({
-                ...job,
-                company: {
-                  ...job.company,
-                  name:
-                    options.companyNamesByBoard?.[boardToken] ??
-                    job.company.name,
-                },
-              }),
-            ),
+      const { jobs, complete, failedBoards } = await fetchBoards(
+        options.boardTokens,
+        options.boardConcurrency ?? INGEST_BOARD_CONCURRENCY,
+        async (boardToken) => {
+          const boardJobs = await withRawBoard(boardToken, () =>
+            fetchBoardJobs(boardToken, jobsPerPage, fetchImpl),
           );
-        } catch (error) {
-          const failure = boardFailure(boardToken, error);
-          failedBoards.push(failure);
-          if (options.logFailures !== false) {
-            console.error(
-              `Source ${GREENHOUSE_SOURCE_NAME} board ${boardToken} failed: ${failure.status ?? failure.error}`,
-            );
-          }
-        }
-      }
+          return boardJobs.map((job) => ({
+            ...job,
+            company: {
+              ...job.company,
+              name:
+                options.companyNamesByBoard?.[boardToken] ?? job.company.name,
+            },
+          }));
+        },
+        {
+          sourceName: GREENHOUSE_SOURCE_NAME,
+          logFailures: options.logFailures,
+        },
+      );
 
       return {
         jobs,
-        complete: failedBoards.length === 0,
+        complete,
         ...(failedBoards.length > 0 ? { failedBoards } : {}),
       };
     },

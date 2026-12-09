@@ -208,13 +208,16 @@ describe('createAshbyAdapter', () => {
   });
 
   it('returns healthy boards and identifies a failed board without completing the snapshot', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(jsonResponse(page2))
-      .mockResolvedValueOnce(jsonResponse({}, 400))
-      .mockResolvedValueOnce(jsonResponse(page2));
+    const otherBoard = `${BOARD_NAME}-other`;
+    const thirdBoard = `${BOARD_NAME}-third`;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      return url.includes(`/${otherBoard}`)
+        ? jsonResponse({}, 400)
+        : jsonResponse(page2);
+    });
     const adapter = createAshbyAdapter({
-      boardNames: [BOARD_NAME, `${BOARD_NAME}-other`, `${BOARD_NAME}-third`],
+      boardNames: [BOARD_NAME, otherBoard, thirdBoard],
       fetch: asFetch(fetchMock),
     });
 

@@ -1,5 +1,7 @@
+import { INGEST_BOARD_CONCURRENCY } from '@/lib/concurrency/constants';
 import type { JobSource, NormalizedJob } from '../types';
-import { boardFailure } from '../board-failure';
+import { fetchBoards } from '../fetch-boards';
+import { withRawBoard } from '../raw-fetch-context';
 import {
   discardResponse,
   fetchWithRetry,
@@ -17,6 +19,7 @@ export type AshbyAdapterOptions = {
   companyNamesByBoard?: Readonly<Record<string, string>>;
   logFailures?: boolean;
   fetch?: typeof fetch;
+  boardConcurrency?: number;
 };
 
 const isJobRecord = (value: unknown): value is AshbyJobRecord => {
@@ -122,35 +125,28 @@ export const createAshbyAdapter = (options: AshbyAdapterOptions): JobSource => {
   return {
     name: ASHBY_SOURCE_NAME,
     fetchJobs: async () => {
-      const jobs: NormalizedJob[] = [];
-      const failedBoards = [];
-
-      for (const boardName of options.boardNames) {
-        try {
-          jobs.push(
-            ...(await fetchBoardJobs(boardName, fetchImpl)).map((job) => ({
-              ...job,
-              company: {
-                ...job.company,
-                name:
-                  options.companyNamesByBoard?.[boardName] ?? job.company.name,
-              },
-            })),
+      const { jobs, complete, failedBoards } = await fetchBoards(
+        options.boardNames,
+        options.boardConcurrency ?? INGEST_BOARD_CONCURRENCY,
+        async (boardName) => {
+          const boardJobs = await withRawBoard(boardName, () =>
+            fetchBoardJobs(boardName, fetchImpl),
           );
-        } catch (error) {
-          const failure = boardFailure(boardName, error);
-          failedBoards.push(failure);
-          if (options.logFailures !== false) {
-            console.error(
-              `Source ${ASHBY_SOURCE_NAME} board ${boardName} failed: ${failure.status ?? failure.error}`,
-            );
-          }
-        }
-      }
+          return boardJobs.map((job) => ({
+            ...job,
+            company: {
+              ...job.company,
+              name:
+                options.companyNamesByBoard?.[boardName] ?? job.company.name,
+            },
+          }));
+        },
+        { sourceName: ASHBY_SOURCE_NAME, logFailures: options.logFailures },
+      );
 
       return {
         jobs,
-        complete: failedBoards.length === 0,
+        complete,
         ...(failedBoards.length > 0 ? { failedBoards } : {}),
       };
     },
