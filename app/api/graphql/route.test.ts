@@ -218,3 +218,25 @@ describe('POST /api/graphql', () => {
     expect(getJobDetailData).not.toHaveBeenCalled();
   });
 });
+
+describe('POST /api/graphql introspection', () => {
+  const INTROSPECTION_QUERY = '{ __schema { queryType { name } } }';
+
+  it('is rejected in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+
+    const response = await postGraphql({ query: INTROSPECTION_QUERY });
+    const body = await response.json();
+
+    expect(body.data).toBeUndefined();
+    expect(body.errors[0].message).toMatch(/introspection/i);
+  });
+
+  it('is allowed outside production', async () => {
+    const response = await postGraphql({ query: INTROSPECTION_QUERY });
+
+    await expect(response.json()).resolves.toStrictEqual({
+      data: { __schema: { queryType: { name: 'Query' } } },
+    });
+  });
+});
