@@ -2,6 +2,10 @@
 @import '../theme.css';
 @source '../src';
 
+:root {
+  --font-inter: 'Inter Variable';
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
