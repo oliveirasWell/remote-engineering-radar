@@ -9,10 +9,10 @@ afterEach(cleanup);
 
 describe('Form controls', () => {
   it.each([
-    ['textbox', Input],
-    ['combobox', Select],
-    ['textbox', Textarea],
-  ] as const)('names a %s through its label', (role, Control) => {
+    ['textbox', Input, 'min-h-touch'],
+    ['combobox', Select, 'min-h-touch'],
+    ['textbox', Textarea, 'min-h-28'],
+  ] as const)('names a %s through its label', (role, Control, height) => {
     render(
       <FormField>
         <Label htmlFor={FIELD_ID}>{LABEL}</Label>
@@ -21,7 +21,7 @@ describe('Form controls', () => {
     );
 
     expect(screen.getByRole(role, { name: LABEL })).toHaveClass(
-      'min-h-touch',
+      height,
       'text-control',
       'w-full',
     );
