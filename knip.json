@@ -23,7 +23,8 @@
     },
     "packages/design-system": {
       "entry": ["src/index.ts"],
-      "project": ["src/**/*.{ts,tsx}"]
+      "project": ["src/**/*.{ts,tsx}"],
+      "ignoreDependencies": ["tailwindcss"]
     }
   }
 }

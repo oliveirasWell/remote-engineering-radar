@@ -13,3 +13,13 @@ import { cn, PageTitle } from '@oliveiraswell/ds';
 ```
 
 The theme reads `--font-inter` for `font-sans`; load Inter with `next/font` under that variable.
+
+## Storybook
+
+```sh
+pnpm --filter @oliveiraswell/ds storybook
+```
+
+## License
+
+MIT, unlike the rest of this repository. See [LICENSE](./LICENSE).
