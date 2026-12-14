@@ -81,8 +81,10 @@ ESLint lints the files that exist. A small script checks that the entry is prese
      `pnpm changeset` command;
    - the label `no-release` skips it for internal refactors (for example, renaming a
      test helper under `src/`);
-   - it also runs `changeset status --since=origin/main` so Changesets' own parser
-     agrees.
+   - it does not gate on `changeset status --since`, which flags any file in the
+     package (stories, tests) and would contradict the published-files rule. If
+     Changesets' `changedFilePatterns` config (UNVERIFIED) covers the filter,
+     use it and keep only the label skip in the script.
    - The CI checkout for this job needs `fetch-depth: 0`.
 3. The hand-edited `CHANGELOG.md` from PR #125 stays. Changesets prepends new versions
    above it.
@@ -130,7 +132,7 @@ dist-tag.
      builds before publishing. **Default.**
   2. A fine-grained PAT or a GitHub App token in secret **`RELEASE_PR_TOKEN`**
      (contents + pull-requests write on this repo) so CI runs on the Version PR.
-     Wellington decides (Open question 2).
+     Wellington decides; still open.
 - No paid service: npm public packages, GitHub Actions on a public repo and
   Changesets are free.
 
@@ -188,9 +190,6 @@ Before this pipeline is implemented, the existing design-system work is merged i
   social-media-poster `specs/013-shared-eslint-automation.md`, which exists to plan
   exactly this reuse) would live in `packages/` and get releases from the same
   workflow and lint rule with no change.
-- **Other repos** (social-media-poster, if it ever publishes a package) can copy
-  `.changeset/config.json`, `release.yml` and the local rule. A reusable
-  `workflow_call` is not worth it until a third repo publishes.
 
 ## Acceptance criteria
 
