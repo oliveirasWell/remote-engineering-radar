@@ -63,6 +63,9 @@ Open:
 - [SPEC-039](039-jooble-brazil-recruiting.md) — Jooble partner API for Brazilian recruiting roles
 - [SPEC-040](040-email-sending-domain.md) — verified sending domain for the daily job email
 - [SPEC-041](041-ingest-raw-pages.md) — raw ingest pages and dry-run replay
+- [SPEC-043](043-social-distribution-instagram-linkedin.md) — social distribution:
+  Instagram auto-publishing (dry run → approval → auto), own link-in-bio page,
+  first-party UTM attribution, LinkedIn manual kit (API only if approved)
 
 ---
 
