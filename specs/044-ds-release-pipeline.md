@@ -1,6 +1,6 @@
 # Design-system release pipeline
 
-Status: open · Depends on: SPEC-042 (open PR #125 for the 1.1.0 content) · Target repo:
+Status: open · Depends on: step zero below (merge the DS stack #120–#125, SPEC-042) · Target repo:
 this one (remote-engineering-radar)
 
 Automates the release of `@oliveiraswell/ds` (`packages/design-system`, SPEC-029,
@@ -12,10 +12,11 @@ merge to `main` versions, writes the changelog and publishes to npm. No one runs
 
 - SPEC-029 publishes by hand (`cd packages/design-system && npm publish`) and leaves "a
   tagged publish workflow (with npm provenance)" as follow-up work.
-- On npm (UNVERIFIED from here; check `npm view @oliveiraswell/ds versions`), the
-  package has `0.0.0-stage` and `0.1.0`. PR #125 (SPEC-042, branch
+- On npm (checked 14 Dec 2026 with `npm view @oliveiraswell/ds versions`), the
+  package is published with `0.0.0-stage` and `0.1.0`. PR #125 (SPEC-042, branch
   `feat/ds-5-release`) bumps the package to `1.1.0` and writes `CHANGELOG.md` by
-  hand. Nothing checks that the version, the changelog and the contents agree.
+  hand; `1.1.0` is not on npm yet. Nothing checks that the version, the changelog
+  and the contents agree.
 - The root app depends on `"@oliveiraswell/ds": "workspace:0.1.0"`, so a version bump
   also has to update that range and the lockfile.
 - gym-coach and social-media-poster consume the package from npm with exact pins. A
@@ -121,9 +122,8 @@ dist-tag.
   `permissions: id-token: write, contents: write, pull-requests: write`, and there is
   no long-lived npm token. Provenance is attached automatically. It needs npm CLI ≥
   11.5.1 and the trusted publisher set on npmjs.com for this repo + `release.yml`
-  (UNVERIFIED; docs.npmjs.com/trusted-publishers). Fallback if OIDC is not available:
-  a granular automation token in secret **`NPM_TOKEN`**, scoped to `@oliveiraswell/ds`,
-  publish only.
+  (UNVERIFIED; docs.npmjs.com/trusted-publishers). **Decided (Wellington, 14 Dec
+  2026): Trusted Publishing only.** No `NPM_TOKEN` is created or used.
 - **GitHub token:** `GITHUB_TOKEN` opens the Version PR. PRs opened by `GITHUB_TOKEN`
   do **not** trigger `ci.yml`, so the Version PR shows no checks. Options:
   1. Accept it; the Version PR changes only versions and the changelog, and `release.yml`
@@ -148,12 +148,36 @@ dist-tag.
 - `AGENTS.md` adds one line: "A change to `packages/design-system` published files
   needs a `pnpm changeset` entry."
 
-## Order with the open DS PRs
+## Step zero: land the existing DS work first
 
-PR #120–#125 (SPEC-042) land first. If `1.1.0` is still unpublished when this spec
-merges, the first `release.yml` run publishes it: `changeset publish` publishes any
-workspace package whose version is missing on npm. That also ends the manual step for
-1.1.0. Changes after that need entries.
+Before this pipeline is implemented, the existing design-system work is merged into
+`main`. It is a stack of open PRs, each based on the previous one:
+
+| PR | Branch | Base |
+| --- | --- | --- |
+| #120 | `feat/design-system-storybook` (Storybook, MIT license, SPEC-042 spec) | `main` |
+| #121 | `feat/ds-1-theme` | `feat/design-system-storybook` |
+| #122 | `feat/ds-2-button` | `feat/ds-1-theme` |
+| #123 | `feat/ds-3-forms` | `feat/ds-2-button` |
+| #124 | `feat/ds-4-overlays` | `feat/ds-3-forms` |
+| #125 | `feat/ds-5-release` (DS 1.1.0) | `feat/ds-4-overlays` |
+
+- The baseline for this spec is `feat/ds-5-release` (PR #125).
+- Merge bottom-up: merge each base branch into the next, resolving conflicts at each
+  step. Never rebase the stack.
+- Wellington merges it himself or gives his OK first. Agents do not merge it.
+- **License: MIT.** `packages/design-system/LICENSE` is the MIT license
+  ("Copyright (c) 2026 Wellington Oliveira") and `package.json` has
+  `"license": "MIT"` on `feat/ds-5-release`. The root `LICENSE` of the radar repo is
+  AGPL-3.0 and does not apply to the package. If the published tarball should carry
+  the license file, add `LICENSE` to `files` in `packages/design-system/package.json`
+  (today: `dist`, `theme.css`, `CHANGELOG.md`); that is implementation work.
+- After the stack lands, if `1.1.0` is still unpublished when this spec is
+  implemented, the first `release.yml` run publishes it: `changeset publish`
+  publishes any workspace package whose version is missing on npm. Changes after
+  that need entries.
+- This spec's branch (`docs/ds-release-pipeline-spec`) is based on `main` before the
+  stack; rebase-free update: merge `main` into it after step zero if it conflicts.
 
 ## Reuse
 
@@ -186,7 +210,10 @@ workspace package whose version is missing on npm. That also ends the manual ste
    `@oliveiraswell/ds@<version>` and creates a GitHub Release. Re-running the
    workflow publishes nothing.
 7. The root app is never versioned, tagged or published.
-8. No secret value is in the repo; workflows reference secrets by name only.
+8. No secret value is in the repo; workflows reference secrets by name only, and
+   publishing uses OIDC with no `NPM_TOKEN`.
+9. The DS stack (#120–#125) is merged into `main` before this spec is implemented,
+   and the package keeps `"license": "MIT"`.
 
 ## Test plan (RED → GREEN)
 
@@ -223,10 +250,12 @@ workspace package whose version is missing on npm. That also ends the manual ste
 
 ## Manual setup (Wellington only)
 
-- On npmjs.com, set Trusted Publishing for `@oliveiraswell/ds` to this repo and
-  `release.yml` (UNVERIFIED UI path; docs.npmjs.com/trusted-publishers). Fallback only:
-  create a granular automation token scoped to the package and add it as secret
-  `NPM_TOKEN`.
+- Step zero first (see above): merge the DS stack #120–#125 into `main`.
+- On npmjs.com, set Trusted Publishing for `@oliveiraswell/ds`: package page →
+  Settings → Trusted Publisher → GitHub Actions; organization/user `oliveirasWell`,
+  repository `remote-engineering-radar`, workflow filename `release.yml`, environment
+  blank unless the workflow uses one (UNVERIFIED UI path;
+  docs.npmjs.com/trusted-publishers). No `NPM_TOKEN` is used.
 - In this GitHub repo, enable "Allow GitHub Actions to create and approve pull
   requests" so `GITHUB_TOKEN` can open the Version Packages PR. Optional: add a
   fine-grained PAT as `RELEASE_PR_TOKEN` (contents + pull-requests write) if CI should
