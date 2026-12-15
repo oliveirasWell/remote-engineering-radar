@@ -24,11 +24,11 @@ merge to `main` versions, writes the changelog and publishes to npm. No one runs
 
 ## Decision: Changesets
 
-| Tool                                                 | How the version is chosen                                                       | Fit here                                                                                                                                                                                                                                                                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Changesets** (`@changesets/cli`, `changesets/action`) | A `.changeset/*.md` file per PR names the package, the bump and the release note | pnpm-workspace native; ignores the private root app; the change entry is a file CI can lint; a "Version Packages" PR shows the bump and changelog before anything is published. **Chosen.**                                                                                                     |
-| release-please                                       | Conventional-commit messages on `main`                                          | Works for monorepos with a manifest, but release notes come from squash-commit titles. The radar's titles are not conventional-commit-strict (`Harden ingest quality, … (#115)`), and nothing per-PR can be linted before merge. Rejected.                                                         |
-| semantic-release                                     | Conventional commits, publish on every merge                                    | Single-package by design; monorepo needs community plugins; no review step before publishing. Rejected.                                                                                                                                                                                         |
+| Tool                                                    | How the version is chosen                                                        | Fit here                                                                                                                                                                                                                                   |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Changesets** (`@changesets/cli`, `changesets/action`) | A `.changeset/*.md` file per PR names the package, the bump and the release note | pnpm-workspace native; ignores the private root app; the change entry is a file CI can lint; a "Version Packages" PR shows the bump and changelog before anything is published. **Chosen.**                                                |
+| release-please                                          | Conventional-commit messages on `main`                                           | Works for monorepos with a manifest, but release notes come from squash-commit titles. The radar's titles are not conventional-commit-strict (`Harden ingest quality, … (#115)`), and nothing per-PR can be linted before merge. Rejected. |
+| semantic-release                                        | Conventional commits, publish on every merge                                     | Single-package by design; monorepo needs community plugins; no review step before publishing. Rejected.                                                                                                                                    |
 
 The trade-off: authors write one small file per DS change. That file is the "change
 entry" Wellington asked to lint, so it is the point rather than the cost.
@@ -110,9 +110,10 @@ bypasses branch protection, and it hides the bump from review. The Version PR is
 "creates, updates and commits the new version" step, with review.
 
 The bump comes from the entries: the highest bump among pending entries wins (`major`
+
 > `minor` > `patch`). Prereleases for consumer testing (SPEC-042's prerelease before
-phase 3) use `changeset pre enter next` / `pre exit` and publish under the `next`
-dist-tag.
+> phase 3) use `changeset pre enter next` / `pre exit` and publish under the `next`
+> dist-tag.
 
 ### Registry and credentials
 
@@ -155,14 +156,14 @@ dist-tag.
 Before this pipeline is implemented, the existing design-system work is merged into
 `main`. It is a stack of open PRs, each based on the previous one:
 
-| PR | Branch | Base |
-| --- | --- | --- |
-| #120 | `feat/design-system-storybook` (Storybook, MIT license, SPEC-042 spec) | `main` |
-| #121 | `feat/ds-1-theme` | `feat/design-system-storybook` |
-| #122 | `feat/ds-2-button` | `feat/ds-1-theme` |
-| #123 | `feat/ds-3-forms` | `feat/ds-2-button` |
-| #124 | `feat/ds-4-overlays` | `feat/ds-3-forms` |
-| #125 | `feat/ds-5-release` (DS 1.1.0) | `feat/ds-4-overlays` |
+| PR   | Branch                                                                 | Base                           |
+| ---- | ---------------------------------------------------------------------- | ------------------------------ |
+| #120 | `feat/design-system-storybook` (Storybook, MIT license, SPEC-042 spec) | `main`                         |
+| #121 | `feat/ds-1-theme`                                                      | `feat/design-system-storybook` |
+| #122 | `feat/ds-2-button`                                                     | `feat/ds-1-theme`              |
+| #123 | `feat/ds-3-forms`                                                      | `feat/ds-2-button`             |
+| #124 | `feat/ds-4-overlays`                                                   | `feat/ds-3-forms`              |
+| #125 | `feat/ds-5-release` (DS 1.1.0)                                         | `feat/ds-4-overlays`           |
 
 - The baseline for this spec is `feat/ds-5-release` (PR #125).
 - Merge bottom-up: merge each base branch into the next, resolving conflicts at each
