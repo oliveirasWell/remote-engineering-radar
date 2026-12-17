@@ -2,3 +2,4 @@
 @import '@oliveiraswell/ds/theme.css';
 @source '../packages/design-system/src';
 @source not '../packages/design-system/src/**/*.test.tsx';
+@source not '../packages/design-system/src/**/*.stories.tsx';

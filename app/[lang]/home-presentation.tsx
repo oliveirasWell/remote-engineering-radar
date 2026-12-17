@@ -15,6 +15,7 @@ import type { CompaniesPageData } from '@/lib/report/get-companies-page-data';
 import { GUIDE_PATH } from '@/lib/seo/constants';
 import { COMPANY_SORTS, type CompanySort } from './home-constants';
 import Link from 'next/link';
+import { Button, Input } from '@oliveiraswell/ds';
 
 const ACTIVE_TAB =
   'inline-flex min-h-[44px] items-center font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]';
@@ -106,24 +107,19 @@ const SubscribeLane = ({
       >
         <label className="flex flex-1 flex-col gap-1 text-sm">
           {messages.newsletter.email}
-          <input
+          <Input
             name="email"
             type="email"
             required
             maxLength={254}
             autoComplete="email"
-            className="rounded border border-border bg-background px-3 py-2"
           />
         </label>
-        <button
-          type="submit"
-          disabled={status === 'sending'}
-          className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-        >
+        <Button type="submit" disabled={status === 'sending'} variant="primary">
           {status === 'sending'
             ? messages.newsletter.sending
             : messages.newsletter.submit}
-        </button>
+        </Button>
       </form>
       <p aria-live="polite" className="mt-2 text-sm">
         {statusMessages[status] ?? null}
