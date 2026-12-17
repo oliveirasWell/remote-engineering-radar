@@ -63,6 +63,7 @@ Open:
 - [SPEC-039](039-jooble-brazil-recruiting.md) — Jooble partner API for Brazilian recruiting roles
 - [SPEC-040](040-email-sending-domain.md) — verified sending domain for the daily job email
 - [SPEC-041](041-ingest-raw-pages.md) — raw ingest pages and dry-run replay
+- [SPEC-044](044-ds-release-pipeline.md) — design-system release pipeline (Changesets change entries, release-note lint, Version Packages PR, npm publish on merge to `main`)
 
 ---
 
