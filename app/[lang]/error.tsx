@@ -3,6 +3,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
+import { Button } from '@oliveiraswell/ds';
 
 const PageError = ({
   error,
@@ -22,13 +23,9 @@ const PageError = ({
       <p className="text-muted-foreground" role="alert">
         {messages.globalError.description}
       </p>
-      <button
-        type="button"
-        onClick={retry}
-        className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-      >
+      <Button type="button" onClick={retry} variant="primary">
         {messages.globalError.retry}
-      </button>
+      </Button>
     </main>
   );
 };

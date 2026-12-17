@@ -45,7 +45,7 @@
     "postinstall": "prisma generate"
   },
   "dependencies": {
-    "@oliveiraswell/ds": "workspace:0.1.0",
+    "@oliveiraswell/ds": "workspace:1.1.0",
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
     "@sentry/nextjs": "10.75.2",

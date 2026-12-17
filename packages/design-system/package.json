@@ -1,7 +1,7 @@
 {
   "name": "@oliveiraswell/ds",
-  "version": "0.1.0",
-  "description": "Design tokens and primitives shared by Remote Engineering Radar applications.",
+  "version": "1.1.0",
+  "description": "Black-and-white design tokens and React components for Tailwind CSS.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/oliveirasWell/remote-engineering-radar.git",
@@ -20,7 +20,8 @@
   },
   "files": [
     "dist",
-    "theme.css"
+    "theme.css",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

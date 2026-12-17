@@ -3,7 +3,7 @@
 import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
 import { localizedPath } from '@/lib/i18n/localized-path/localized-path';
 import { JobCard } from '@/components/report/JobCard/JobCard';
-import { PageTitle } from '@oliveiraswell/ds';
+import { Button, PageTitle } from '@oliveiraswell/ds';
 import type { JobFilters, JobsPageData } from '@/lib/report/get-jobs-page-data';
 import { TECHNOLOGY_NAMES } from '@/lib/classification/constants';
 import {
@@ -135,12 +135,9 @@ export const JobsReport = ({
             />
           </label>
           <div className="flex items-end">
-            <button
-              type="submit"
-              className="rounded bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-            >
+            <Button type="submit" variant="primary">
               {messages.jobs.apply}
-            </button>
+            </Button>
           </div>
         </form>
       </section>

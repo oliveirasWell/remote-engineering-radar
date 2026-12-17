@@ -3,6 +3,7 @@ import '@fontsource-variable/inter';
 import './preview.css';
 
 const preview: Preview = {
+  tags: ['autodocs'],
   globalTypes: {
     theme: {
       description: 'Color theme',
