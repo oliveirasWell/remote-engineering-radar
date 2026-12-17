@@ -10,6 +10,7 @@ import {
   type Ats,
 } from '@/lib/db/repositories/ats-boards-repository';
 import { createHiringSignalsRepository } from '@/lib/db/repositories/hiring-signals-repository';
+import { createIngestRawPagesRepository } from '@/lib/db/repositories/ingest-raw-pages-repository';
 import { createIngestionRunsRepository } from '@/lib/db/repositories/ingestion-runs-repository';
 import { createJobsRepository } from '@/lib/db/repositories/jobs-repository';
 import { normalizeCompanyName } from '@/lib/deduplication/normalize';
@@ -242,6 +243,7 @@ export const runIngestion = async (options: {
   completedAt?: () => Date;
   now?: () => Date;
   rawRetentionDays?: number;
+  keepRawPages?: boolean;
   saveRawPages?: (db: RootDb, input: SaveRawPagesInput) => Promise<void>;
   sourceConcurrency?: number;
 }): Promise<IngestionResult> => {
@@ -489,13 +491,20 @@ export const runIngestion = async (options: {
   );
 
   const storeRawPages = options.saveRawPages ?? saveRawPages;
+  // A failed source keeps its pages so the run can be replayed; the next
+  // clean run clears them.
+  const keepRawPages =
+    options.keepRawPages === true ||
+    sourceResults.some((source) => source.error !== undefined);
   try {
-    await storeRawPages(options.db, {
-      runId,
-      pages: captures,
-      retentionDays: options.rawRetentionDays ?? INGEST_RAW_RETENTION_DAYS,
-      now,
-    });
+    await (keepRawPages
+      ? storeRawPages(options.db, {
+          runId,
+          pages: captures,
+          retentionDays: options.rawRetentionDays ?? INGEST_RAW_RETENTION_DAYS,
+          now,
+        })
+      : createIngestRawPagesRepository(options.db).truncate());
   } catch (error) {
     logger.error(
       `Raw page store failed: ${error instanceof Error ? error.message : String(error)}`,
