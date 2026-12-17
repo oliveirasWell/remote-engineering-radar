@@ -17,7 +17,8 @@
         "components/report/**/*.{ts,tsx}",
         "lib/ingestion/**/*.ts",
         "scripts/replay-classification.ts",
-        "scripts/reclassify-active-jobs.ts"
+        "scripts/reclassify-active-jobs.ts",
+        "scripts/check-changeset.ts"
       ],
       "project": ["{app,components,lib,scripts}/**/*.{ts,tsx,css}"]
     },

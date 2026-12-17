@@ -19,6 +19,7 @@ const vitestConfig = defineConfig({
     include: [
       '{app,components,lib,scripts}/**/*.test.{ts,tsx}',
       'packages/*/src/**/*.test.{ts,tsx}',
+      'eslint/**/*.test.mjs',
     ],
     alias: {
       // Vite resolves graphql's `development` build, Node (which loads
