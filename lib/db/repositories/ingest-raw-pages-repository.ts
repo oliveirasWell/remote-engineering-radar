@@ -85,6 +85,12 @@ export const createIngestRawPagesRepository = (db: Db) => ({
       })
     ).count,
 
+  // TRUNCATE returns the table's disk space at once; DELETE leaves dead
+  // tuples that only VACUUM FULL gives back to the 500 MB plan quota.
+  truncate: async (): Promise<void> => {
+    await db.$executeRaw`TRUNCATE TABLE "ingest_raw_pages"`;
+  },
+
   listByRunSource: async (
     runId: string,
     source: string,

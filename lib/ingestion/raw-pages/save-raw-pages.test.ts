@@ -4,7 +4,9 @@ import { createJobsRepository } from '@/lib/db/repositories/jobs-repository';
 import { TEST_COMPANY } from '@/lib/db/repositories/test-fixtures';
 import { createTestDb } from '@/lib/db/test/create-test-db';
 import {
+  INGEST_KEEP_RAW_PAGES_ENV,
   INGEST_RAW_RETENTION_DAYS,
+  readKeepRawPages,
   readRawRetentionDays,
   INGEST_RAW_RETENTION_DAYS_ENV,
 } from './constants';
@@ -25,6 +27,7 @@ const PAGE_TITLE = 'Senior Frontend Engineer';
 const JOB_URL = 'https://boards.greenhouse.io/acme/jobs/4001';
 const NOW = new Date('2026-12-07T11:00:00.000Z');
 const DAY_MS = 86_400_000;
+const FAILING_SOURCE = 'failing-source';
 
 const pageBody = {
   jobs: [
@@ -49,6 +52,12 @@ const rawPage = (fetchedAt: Date, bodyText = JSON.stringify(pageBody)) => ({
   bodyText,
 });
 
+const greenhouseSource = () =>
+  createGreenhouseAdapter({
+    boardTokens: [BOARD],
+    fetch: asFetch(async () => jsonResponse(pageBody)),
+  });
+
 describe('readRawRetentionDays', () => {
   it('keeps the default unless a positive integer is set', () => {
     expect(readRawRetentionDays({})).toBe(INGEST_RAW_RETENTION_DAYS);
@@ -57,6 +66,18 @@ describe('readRawRetentionDays', () => {
     ).toBe(14);
     expect(readRawRetentionDays({ [INGEST_RAW_RETENTION_DAYS_ENV]: '0' })).toBe(
       INGEST_RAW_RETENTION_DAYS,
+    );
+  });
+});
+
+describe('readKeepRawPages', () => {
+  it('keeps raw pages only when the env var is true', () => {
+    expect(readKeepRawPages({})).toBe(false);
+    expect(readKeepRawPages({ [INGEST_KEEP_RAW_PAGES_ENV]: 'true' })).toBe(
+      true,
+    );
+    expect(readKeepRawPages({ [INGEST_KEEP_RAW_PAGES_ENV]: 'false' })).toBe(
+      false,
     );
   });
 });
@@ -109,17 +130,13 @@ describe('saveRawPages', () => {
 });
 
 describe('runIngestion raw pages', () => {
-  it('stores the greenhouse page after the catalog transaction', async () => {
+  it('stores the greenhouse page after the catalog transaction when asked to keep raw pages', async () => {
     const db = await createTestDb();
     const result = await runIngestion({
       db,
-      sources: [
-        createGreenhouseAdapter({
-          boardTokens: [BOARD],
-          fetch: asFetch(async () => jsonResponse(pageBody)),
-        }),
-      ],
+      sources: [greenhouseSource()],
       now: () => NOW,
+      keepRawPages: true,
     });
 
     expect(result.persistedJobs).toBeGreaterThan(0);
@@ -132,6 +149,42 @@ describe('runIngestion raw pages', () => {
         body: pageBody,
       }),
     ]);
+  });
+
+  it('clears every raw page, including older runs, when all sources succeed', async () => {
+    const db = await createTestDb();
+    await createIngestRawPagesRepository(db).insertMany(OTHER_RUN_ID, [
+      rawPage(new Date(NOW.getTime() - 2 * DAY_MS)),
+    ]);
+
+    await runIngestion({
+      db,
+      sources: [greenhouseSource()],
+      now: () => NOW,
+    });
+
+    await expect(db.ingestRawPage.count()).resolves.toBe(0);
+  });
+
+  it('keeps the run pages for replay when a source fails', async () => {
+    const db = await createTestDb();
+
+    await runIngestion({
+      db,
+      sources: [
+        greenhouseSource(),
+        {
+          name: FAILING_SOURCE,
+          fetchJobs: async () => {
+            throw new Error(FAILING_SOURCE);
+          },
+        },
+      ],
+      now: () => NOW,
+      logger: { info: () => {}, error: () => {} },
+    });
+
+    await expect(db.ingestRawPage.count()).resolves.toBe(1);
   });
 
   it('keeps the catalog when storing raw pages fails', async () => {
@@ -157,6 +210,7 @@ describe('runIngestion raw pages', () => {
           fetchJobs: async () => ({ jobs: [job], complete: true }),
         },
       ],
+      keepRawPages: true,
       saveRawPages: async () => {
         throw new Error('disk full');
       },

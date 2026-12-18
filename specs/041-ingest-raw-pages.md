@@ -20,9 +20,16 @@ because the raw responses are discarded.
 - The Jooble partner key is the last segment of the request URL. The stored
   URL is `https://br.jooble.org/api/` with that segment removed.
 - Pages are inserted in batches after the catalog transaction commits. A
-  failure to insert or to enforce retention is logged and does not roll back
-  or fail the ingest.
-- Each run deletes pages whose `fetched_at` is older than
+  failure to insert, truncate, or enforce retention is logged and does not
+  roll back or fail the ingest.
+- A run where every source succeeds stores no pages and truncates
+  `ingest_raw_pages`, so each run's pages (about 85 MB) do not pile up against
+  the Supabase Free 500 MB limit. `TRUNCATE` frees the table's files at once;
+  `DELETE` would leave dead tuples that only `VACUUM FULL` returns to the
+  plan.
+- A run with a failed source keeps its pages for replay, and the next clean
+  run clears them. `INGEST_KEEP_RAW_PAGES=true` keeps pages on every run.
+- A run that keeps pages deletes pages whose `fetched_at` is older than
   `INGEST_RAW_RETENTION_DAYS` (default 30).
 - `pnpm replay:raw --run-id <uuid> --source <name>` re-reads that run's pages
   and passes them through the current source normalizers. It prints page,
