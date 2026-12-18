@@ -81,6 +81,10 @@ No shadcn component is copied and Radix is not used.
 
 ## Storybook
 
+Browse every component at https://oliveiraswell.github.io/remote-engineering-radar/.
+
+To run it locally:
+
 ```sh
 pnpm --filter @oliveiraswell/ds storybook
 ```

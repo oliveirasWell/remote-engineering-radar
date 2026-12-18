@@ -55,5 +55,6 @@
   "publishConfig": {
     "access": "public"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://oliveiraswell.github.io/remote-engineering-radar/"
 }
