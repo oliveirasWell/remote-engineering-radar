@@ -1,9 +1,12 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import markdown from '@eslint/markdown';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 import functional from 'eslint-plugin-functional';
 import sonarjs from 'eslint-plugin-sonarjs';
 import unicorn from 'eslint-plugin-unicorn';
+import changesetEntry from './eslint/rules/changeset-entry.mjs';
 
 /**
  * Imperative control flow we do not want back. A bounded `for (let page = 1;
@@ -46,11 +49,18 @@ const NO_DATA_LOOPS = {
     'Use map/filter/reduce/flatMap/forEach for a data loop. Keep for...of for sequential awaits.',
 };
 
+const SOURCE_FILES = ['**/*.{js,mjs,cjs,ts,tsx,mts}'];
+
+const readManifest = (dir) =>
+  JSON.parse(readFileSync(`packages/${dir}/package.json`, 'utf8'));
+const workspaceManifests = readdirSync('packages').map(readManifest);
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  sonarjs.configs.recommended,
+  { ...sonarjs.configs.recommended, files: SOURCE_FILES },
   {
+    files: SOURCE_FILES,
     settings: {
       'import/resolver': { typescript: { project: './tsconfig.json' } },
     },
@@ -171,6 +181,16 @@ const eslintConfig = defineConfig([
     rules: { 'sonarjs/super-linear-regex': 'off' },
   },
   {
+    // RuleTester registers its cases at runtime, so the Sonar scan sees none.
+    files: ['eslint/**/*.test.mjs'],
+    rules: { 'sonarjs/no-empty-test-file': 'off' },
+  },
+  {
+    // A dev and CI tool that runs the trusted `git` of its own environment.
+    files: ['scripts/check-changeset.ts'],
+    rules: { 'sonarjs/no-os-command-from-path': 'off' },
+  },
+  {
     // Scripts are CLIs: their output is the product.
     files: ['scripts/**/*.ts'],
     rules: { 'no-console': 'off' },
@@ -191,6 +211,28 @@ const eslintConfig = defineConfig([
       'max-nested-callbacks': 'off',
       'max-statements': 'off',
       'no-restricted-syntax': ['error', ...BANNED_CONTROL_FLOW],
+    },
+  },
+  {
+    files: ['.changeset/*.md', 'packages/design-system/CHANGELOG.md'],
+    ignores: ['.changeset/README.md'],
+    plugins: {
+      markdown,
+      'ds-release': { rules: { 'changeset-entry': changesetEntry } },
+    },
+    language: 'markdown/commonmark',
+    languageOptions: { frontmatter: 'yaml' },
+    rules: {
+      'ds-release/changeset-entry': [
+        'error',
+        {
+          packages: workspaceManifests.map(({ name }) => name),
+          version: readManifest('design-system').version,
+        },
+      ],
+      'markdown/no-empty-links': 'error',
+      'markdown/heading-increment': 'error',
+      'markdown/no-duplicate-headings': ['error', { checkSiblingsOnly: true }],
     },
   },
   globalIgnores([
