@@ -10,6 +10,7 @@ import {
 import { contentHash } from '@/lib/jobs/content-hash';
 import type { Job, JobCard, NewJob } from '@/lib/jobs/types';
 import type { Db } from '../client';
+import { runInTransaction } from '../run-in-transaction';
 import { countryFilter } from './country-filter';
 import { focusFilter } from './focus-filter';
 import { coalescedPostedAtFilter } from './posted-at-filter';
@@ -415,14 +416,25 @@ export const createJobsRepository = (db: Db) => ({
   countActive: async (options?: ActiveJobsOptions): Promise<number> =>
     db.job.count({ where: activeJobsWhere(options) }),
 
-  incrementClickCount: async (id: string): Promise<number | null> => {
-    const [row] = await db.job.updateManyAndReturn({
-      where: { id },
-      data: { clickCount: { increment: 1 } },
-      select: { clickCount: true },
-    });
-    return row?.clickCount ?? null;
-  },
+  incrementClickCount: (id: string): Promise<number | null> =>
+    runInTransaction(db, async (tx) => {
+      const [row] = await tx.job.updateManyAndReturn({
+        where: { id },
+        data: { clickCount: { increment: 1 } },
+        select: { clickCount: true },
+      });
+      if (!row) {
+        return null;
+      }
+
+      await tx.$executeRaw(Prisma.sql`
+        INSERT INTO job_daily_clicks (job_id, day, click_count)
+        VALUES (${id}::uuid, (now() AT TIME ZONE 'UTC')::date, 1)
+        ON CONFLICT (job_id, day)
+        DO UPDATE SET click_count = job_daily_clicks.click_count + 1
+      `);
+      return row.clickCount;
+    }),
 
   updateScore: async (id: string, score: number): Promise<Job | null> => {
     const [row] = await db.job.updateManyAndReturn({
