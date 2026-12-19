@@ -3,7 +3,8 @@ import {
   type HiringSignal as PrismaHiringSignal,
 } from '@prisma/client';
 import type { HiringSignal, NewHiringSignal } from '@/lib/hiring-signals/types';
-import type { Db, RootDb } from '../client';
+import type { Db } from '../client';
+import { runInTransaction } from '../run-in-transaction';
 
 const toHiringSignal = (row: PrismaHiringSignal): HiringSignal => ({
   id: row.id,
@@ -15,11 +16,6 @@ const toHiringSignal = (row: PrismaHiringSignal): HiringSignal => ({
   detectedAt: row.detectedAt,
   createdAt: row.createdAt,
 });
-
-type TransactionCapableDb = Db & Pick<RootDb, '$transaction'>;
-
-const canStartTransaction = (db: Db): db is TransactionCapableDb =>
-  '$transaction' in db && typeof db.$transaction === 'function';
 
 export type CompanyHiringSignals = {
   companyId: string;
@@ -112,12 +108,7 @@ export const createHiringSignalsRepository = (db: Db) => ({
     if (entries.length === 0) {
       return;
     }
-    if (canStartTransaction(db)) {
-      await db.$transaction((tx) => replaceMany(tx, entries));
-      return;
-    }
-
-    await replaceMany(db, entries);
+    await runInTransaction(db, (tx) => replaceMany(tx, entries));
   },
 
   deleteById: async (id: string): Promise<boolean> =>

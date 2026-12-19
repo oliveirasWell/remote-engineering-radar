@@ -6,7 +6,9 @@ const preparationSql = readFileSync(
   'utf8',
 );
 const LEGACY_COMPANY_ID = '00000000-0000-4000-8000-000000000001';
+const LEGACY_JOB_ID = '00000000-0000-4000-8000-000000000002';
 const NEW_COMPANY_ID = '00000000-0000-4000-8000-000000000005';
+const NEW_JOB_ID = '00000000-0000-4000-8000-000000000006';
 
 describe('legacy Prisma baseline preparation SQL', () => {
   let db: PGlite;
@@ -16,7 +18,7 @@ describe('legacy Prisma baseline preparation SQL', () => {
     await db.exec(`
       CREATE TABLE companies (id uuid PRIMARY KEY, name text NOT NULL);
       CREATE TABLE jobs (
-        id integer PRIMARY KEY,
+        id uuid PRIMARY KEY,
         company_id uuid NOT NULL REFERENCES companies(id),
         title text NOT NULL,
         technologies jsonb NOT NULL DEFAULT '[]'::jsonb
@@ -25,7 +27,7 @@ describe('legacy Prisma baseline preparation SQL', () => {
       CREATE SCHEMA drizzle;
       CREATE TABLE drizzle.__drizzle_migrations (id integer PRIMARY KEY, hash text);
       INSERT INTO companies VALUES ('${LEGACY_COMPANY_ID}', 'Legacy company');
-      INSERT INTO jobs VALUES (2, '${LEGACY_COMPANY_ID}', 'Existing role', '["React"]');
+      INSERT INTO jobs VALUES ('${LEGACY_JOB_ID}', '${LEGACY_COMPANY_ID}', 'Existing role', '["React"]');
       INSERT INTO hiring_signals VALUES (3, 'Keep this signal');
       INSERT INTO drizzle.__drizzle_migrations VALUES (4, 'historical-hash');
     `);
@@ -51,6 +53,13 @@ describe('legacy Prisma baseline preparation SQL', () => {
         data_type: 'text',
         is_nullable: 'NO',
         column_default: "'product'::text",
+      },
+      {
+        table_name: 'job_daily_clicks',
+        column_name: 'click_count',
+        data_type: 'integer',
+        is_nullable: 'NO',
+        column_default: '0',
       },
       {
         table_name: 'jobs',
@@ -91,7 +100,7 @@ describe('legacy Prisma baseline preparation SQL', () => {
     ]);
     expect((await db.query('SELECT * FROM jobs')).rows).toEqual([
       {
-        id: 2,
+        id: LEGACY_JOB_ID,
         company_id: LEGACY_COMPANY_ID,
         title: 'Existing role',
         technologies: ['React'],
@@ -104,12 +113,17 @@ describe('legacy Prisma baseline preparation SQL', () => {
     ]);
     await db.exec(`
       INSERT INTO companies (id, name) VALUES ('${NEW_COMPANY_ID}', 'New company');
-      INSERT INTO jobs (id, company_id, title) VALUES (6, '${NEW_COMPANY_ID}', 'New role');
+      INSERT INTO jobs (id, company_id, title) VALUES ('${NEW_JOB_ID}', '${NEW_COMPANY_ID}', 'New role');
     `);
     expect(
-      (await db.query("SELECT to_regclass('public.ats_boards') AS board_table"))
-        .rows,
-    ).toEqual([{ board_table: 'ats_boards' }]);
+      (
+        await db.query(
+          "SELECT to_regclass('public.ats_boards') AS board_table, to_regclass('public.job_daily_clicks') AS clicks_table",
+        )
+      ).rows,
+    ).toEqual([
+      { board_table: 'ats_boards', clicks_table: 'job_daily_clicks' },
+    ]);
     expect(
       (
         await db.query(
@@ -120,7 +134,7 @@ describe('legacy Prisma baseline preparation SQL', () => {
     expect(
       (
         await db.query(
-          'SELECT geographies, countries, role_focus FROM jobs WHERE id = 6',
+          `SELECT geographies, countries, role_focus FROM jobs WHERE id = '${NEW_JOB_ID}'`,
         )
       ).rows,
     ).toEqual([{ geographies: [], countries: [], role_focus: [] }]);

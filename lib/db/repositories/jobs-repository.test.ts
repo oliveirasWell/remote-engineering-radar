@@ -25,6 +25,8 @@ import { createJobsRepository } from './jobs-repository';
 import { createTestDb } from '../test/create-test-db';
 import { TEST_COMPANY, TEST_JOB } from './test-fixtures';
 
+const MISSING_JOB_ID = '00000000-0000-4000-8000-000000000000';
+
 describe('createJobsRepository', () => {
   it('supports create, read, update, deactivate, and delete', async () => {
     const db = await createTestDb();
@@ -79,7 +81,6 @@ describe('createJobsRepository', () => {
       companyId: company.id,
       technologies: [...TEST_JOB.technologies],
     });
-    const missingJobId = '00000000-0000-4000-8000-000000000000';
     const updatedTitle = 'Staff Frontend Engineer';
 
     expect(created.clickCount).toBe(0);
@@ -103,8 +104,68 @@ describe('createJobsRepository', () => {
       title: updatedTitle,
     });
     await expect(
-      jobsRepository.incrementClickCount(missingJobId),
+      jobsRepository.incrementClickCount(MISSING_JOB_ID),
     ).resolves.toBeNull();
+  });
+
+  describe('daily clicks', () => {
+    const setUpJob = async () => {
+      const db = await createTestDb();
+      const company = await createCompaniesRepository(db).create(TEST_COMPANY);
+      const jobsRepository = createJobsRepository(db);
+      const job = await jobsRepository.create({
+        ...TEST_JOB,
+        companyId: company.id,
+        technologies: [...TEST_JOB.technologies],
+      });
+      return { db, jobsRepository, job };
+    };
+
+    it('creates the UTC daily row on the first click and increments it on the next', async () => {
+      const { db, jobsRepository, job } = await setUpJob();
+      const day = new Date(new Date().toISOString().slice(0, 10));
+
+      await jobsRepository.incrementClickCount(job.id);
+      await expect(db.jobDailyClick.findMany()).resolves.toEqual([
+        { jobId: job.id, day, clickCount: 1 },
+      ]);
+
+      await jobsRepository.incrementClickCount(job.id);
+      await expect(db.jobDailyClick.findMany()).resolves.toEqual([
+        { jobId: job.id, day, clickCount: 2 },
+      ]);
+    });
+
+    it('creates no daily row for a missing job', async () => {
+      const { db, jobsRepository } = await setUpJob();
+
+      await expect(
+        jobsRepository.incrementClickCount(MISSING_JOB_ID),
+      ).resolves.toBeNull();
+      await expect(db.jobDailyClick.count()).resolves.toBe(0);
+    });
+
+    it('rolls back the total when the daily write fails', async () => {
+      const { db, jobsRepository, job } = await setUpJob();
+      await db.$executeRaw`DROP TABLE job_daily_clicks`;
+
+      await expect(
+        jobsRepository.incrementClickCount(job.id),
+      ).rejects.toThrow();
+      await expect(jobsRepository.findById(job.id)).resolves.toMatchObject({
+        clickCount: 0,
+      });
+    });
+
+    it('removes daily rows when the job is deleted', async () => {
+      const { db, jobsRepository, job } = await setUpJob();
+      await jobsRepository.incrementClickCount(job.id);
+      await expect(db.jobDailyClick.count()).resolves.toBe(1);
+
+      await jobsRepository.deleteById(job.id);
+
+      await expect(db.jobDailyClick.count()).resolves.toBe(0);
+    });
   });
 
   it('rejects duplicate source + sourceJobId pairs', async () => {
