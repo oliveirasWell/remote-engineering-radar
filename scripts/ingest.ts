@@ -10,7 +10,10 @@ import {
   readConcurrencyLimit,
 } from '../lib/concurrency/constants';
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from '../lib/ingestion/constants';
-import { readRawRetentionDays } from '../lib/ingestion/raw-pages/constants';
+import {
+  readKeepRawPages,
+  readRawRetentionDays,
+} from '../lib/ingestion/raw-pages/constants';
 import { runIngestion } from '../lib/ingestion/run-ingestion';
 import { createAshbyAdapter } from '../lib/sources/ashby/ashby-adapter';
 import { ASHBY_BOARD_NAMES } from '../lib/sources/ashby/constants';
@@ -178,6 +181,7 @@ const main = async () => {
       db,
       sources,
       rawRetentionDays: readRawRetentionDays(process.env),
+      keepRawPages: readKeepRawPages(process.env),
       sourceConcurrency: readConcurrencyLimit(
         process.env[INGEST_SOURCE_CONCURRENCY_ENV],
         INGEST_SOURCE_CONCURRENCY,

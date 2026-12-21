@@ -95,6 +95,7 @@ jobs:
           JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           INGEST_RAW_RETENTION_DAYS: ${{ vars.INGEST_RAW_RETENTION_DAYS }}
+          INGEST_KEEP_RAW_PAGES: ${{ vars.INGEST_KEEP_RAW_PAGES }}
           INGEST_SOURCE_CONCURRENCY: ${{ vars.INGEST_SOURCE_CONCURRENCY }}
           INGEST_BOARD_CONCURRENCY: ${{ vars.INGEST_BOARD_CONCURRENCY }}
           GITHUB_TOKEN: ${{ github.token }}
