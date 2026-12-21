@@ -91,18 +91,28 @@ CREATE TABLE IF NOT EXISTS public.ingest_raw_pages (
 CREATE INDEX IF NOT EXISTS ingest_raw_pages_run_id_idx ON public.ingest_raw_pages(run_id);
 CREATE INDEX IF NOT EXISTS ingest_raw_pages_source_fetched_at_idx ON public.ingest_raw_pages(source, fetched_at);
 ALTER TABLE public.ingest_raw_pages ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS public.job_daily_clicks (
+    job_id uuid NOT NULL,
+    day date NOT NULL,
+    click_count integer NOT NULL DEFAULT 0,
+    CONSTRAINT job_daily_clicks_pkey PRIMARY KEY (job_id, day),
+    CONSTRAINT job_daily_clicks_job_id_jobs_id_fk FOREIGN KEY (job_id)
+        REFERENCES public.jobs(id) ON DELETE CASCADE ON UPDATE NO ACTION
+);
+CREATE INDEX IF NOT EXISTS job_daily_clicks_day_click_count_idx ON public.job_daily_clicks(day, click_count DESC);
+ALTER TABLE public.job_daily_clicks ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-        REVOKE ALL PRIVILEGES ON TABLE public.companies, public.jobs, public.data_migrations, public.ats_boards, public.newsletter_subscriptions, public.newsletter_dispatches, public.ingestion_source_runs, public.ingest_raw_pages FROM anon;
+        REVOKE ALL PRIVILEGES ON TABLE public.companies, public.jobs, public.data_migrations, public.ats_boards, public.newsletter_subscriptions, public.newsletter_dispatches, public.ingestion_source_runs, public.ingest_raw_pages, public.job_daily_clicks FROM anon;
         IF current_user = 'postgres' OR pg_has_role(current_user, 'postgres', 'MEMBER') THEN
             ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON TABLES FROM anon;
             ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
         END IF;
     END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-        REVOKE ALL PRIVILEGES ON TABLE public.companies, public.jobs, public.data_migrations, public.ats_boards, public.newsletter_subscriptions, public.newsletter_dispatches, public.ingestion_source_runs, public.ingest_raw_pages FROM authenticated;
+        REVOKE ALL PRIVILEGES ON TABLE public.companies, public.jobs, public.data_migrations, public.ats_boards, public.newsletter_subscriptions, public.newsletter_dispatches, public.ingestion_source_runs, public.ingest_raw_pages, public.job_daily_clicks FROM authenticated;
         IF current_user = 'postgres' OR pg_has_role(current_user, 'postgres', 'MEMBER') THEN
             ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON TABLES FROM authenticated;
             ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM authenticated;
