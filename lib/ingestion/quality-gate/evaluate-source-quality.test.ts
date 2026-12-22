@@ -14,6 +14,7 @@ import {
   readIngestQualityOptions,
 } from './constants';
 import {
+  evaluateIngestQuality,
   evaluateSourceQuality,
   type SourceQualitySample,
 } from './evaluate-source-quality';
@@ -77,6 +78,40 @@ describe('readIngestQualityOptions', () => {
         [INGEST_QUALITY_ELIGIBLE_DROP_RATIO_ENV]: '0.5',
       }),
     ).toEqual({ lookbackDays: 14, minRuns: 5, eligibleDropRatio: 0.5 });
+  });
+});
+
+describe('evaluateIngestQuality', () => {
+  const failed = current({
+    source: GREENHOUSE_SOURCE_NAME,
+    fetched: 0,
+    eligible: 0,
+    persisted: 0,
+    error: 'Greenhouse request failed: 403',
+  });
+
+  it.each([
+    { scenario: 'a healthy history', history: healthyHistory(failed.source) },
+    { scenario: 'no history', history: [] },
+  ])(
+    'separates a failed source with $scenario from quality drops',
+    ({ history }) => {
+      expect(evaluateIngestQuality([failed], history, options)).toEqual({
+        alerts: [],
+        failedSources: [failed],
+      });
+    },
+  );
+
+  it('still flags a drop in a source that did not fail', () => {
+    const { alerts, failedSources } = evaluateIngestQuality(
+      [failed, current({ source: ASHBY_SOURCE_NAME, fetched: 0 })],
+      [...healthyHistory(failed.source), ...healthyHistory(ASHBY_SOURCE_NAME)],
+      options,
+    );
+
+    expect(alerts.map(({ source }) => source)).toEqual([ASHBY_SOURCE_NAME]);
+    expect(failedSources).toEqual([failed]);
   });
 });
 

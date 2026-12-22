@@ -102,6 +102,25 @@ describe('publishQualityAlertIfNeeded', () => {
     );
   });
 
+  it('reports a failed source when no other source dropped', async () => {
+    const { github, createIssue } = client();
+    const error = 'Ashby request failed: 403';
+
+    await expect(
+      publishQualityAlertIfNeeded(
+        github,
+        DETAILS,
+        [],
+        [{ source: ASHBY_SOURCE_NAME, error }],
+      ),
+    ).resolves.toBe('created');
+
+    expect(createIssue).toHaveBeenCalledWith(
+      INGEST_QUALITY_ISSUE_TITLE,
+      expect.stringContaining(`- ${ASHBY_SOURCE_NAME}: failed: ${error}`),
+    );
+  });
+
   it('comments on the open warning issue instead of opening another one', async () => {
     const { github, listOpenIssues, createIssue, commentOnIssue } = client();
     listOpenIssues.mockResolvedValueOnce([

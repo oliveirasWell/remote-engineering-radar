@@ -5,6 +5,7 @@ export const SOURCE_MAX_RESPONSE_BYTES = 5_000_000;
 const SOURCE_MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 250;
 const MAX_RETRY_DELAY_MS = 5_000;
+const FORBIDDEN_RETRY_DELAYS_MS = [2_000, 5_000] as const;
 
 type ResponseDeadline = {
   controller: AbortController;
@@ -27,10 +28,10 @@ const isRateLimited = (response: Response): boolean =>
     response.headers.get('x-ratelimit-remaining')?.trim() === '0');
 
 const isRetryableResponse = (response: Response): boolean =>
+  response.status === 403 ||
   response.status === 408 ||
   response.status === 429 ||
-  response.status >= 500 ||
-  isRateLimited(response);
+  response.status >= 500;
 
 const retryAfterDelay = (value: string | null): number | undefined => {
   if (value === null) {
@@ -69,7 +70,11 @@ const retryDelay = (
     return headerDelay <= MAX_RETRY_DELAY_MS ? headerDelay : undefined;
   }
 
-  return Math.min(RETRY_BASE_DELAY_MS * 2 ** attempt, MAX_RETRY_DELAY_MS);
+  // GetOnBrd intermittently answers 403 without rate-limit headers. It gives no
+  // hint of when to come back, so wait longer than for a transient error.
+  return response.status === 403 && !isRateLimited(response)
+    ? FORBIDDEN_RETRY_DELAYS_MS[attempt]
+    : Math.min(RETRY_BASE_DELAY_MS * 2 ** attempt, MAX_RETRY_DELAY_MS);
 };
 
 const wait = async (milliseconds: number): Promise<void> =>
