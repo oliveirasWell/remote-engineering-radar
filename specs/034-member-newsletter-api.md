@@ -18,17 +18,17 @@ magic-link sign-in, so there is no confirmation email.
   `confirmedAt`.
 - Contact operations need `RESEND_API_KEY`, `RESEND_SEGMENT_ID` (English), and
   `RESEND_SEGMENT_ID_PT_BR` when the locale is `pt-BR`. `RESEND_FROM` is needed
-  only to send (public confirmation emails and the daily broadcast). Leaving
+  only to send (public confirmation emails and the daily digest). Leaving
   `RESEND_FROM` unset in Vercel keeps the public signup form hidden while
   members can still subscribe.
 
 ## Known debt
 
-- `GET` reads the database only; a reader who unsubscribed through the
-  broadcast's Resend link still shows as subscribed until they toggle it in the
-  area.
+- `GET` reads the database only. The digest's unsubscribe link clears
+  `confirmedAt` (SPEC-047), but a reader who used the Resend link of an older
+  broadcast still shows as subscribed until they toggle it in the area.
 - The digest sender is `RESEND_FROM` on `mail.remote-engineering-radar.me`
-  (SPEC-040). Until that domain accepts mail, broadcasts are refused.
+  (SPEC-040). Until that domain accepts mail, sends are refused.
 
 ## Verification
 

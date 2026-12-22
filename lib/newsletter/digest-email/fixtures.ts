@@ -12,7 +12,13 @@ export const DIGEST_EMAIL = 'one@example.com';
 
 export const DIGEST_EMAIL_SECOND = 'two@example.com';
 
+export const DIGEST_CONTACT_ID = 'e169aa45-1ecf-4183-9955-b1499d5701d3';
+
+export const DIGEST_CONTACT_ID_SECOND = '479e3145-dd38-476b-932c-529ceb705947';
+
 export const DIGEST_TEMPLATE_TITLE = '{{{contact.email}}}';
+
+export const DIGEST_MARKUP_TITLE = '<img src=x onerror="alert(1)">';
 
 export const DIGEST_SEGMENT_EN = 'segment-en';
 

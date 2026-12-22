@@ -38,10 +38,17 @@ export const EN_MESSAGES = {
       subject: "Today's remote jobs",
       preview: 'New remote jobs for your saved lane.',
       intro: 'Jobs for your saved lane',
-      empty: 'No new jobs today.',
       seeAll: 'See all jobs in this lane',
       home: 'Home',
       unsubscribe: 'Unsubscribe',
+    },
+    unsubscribePage: {
+      title: 'Unsubscribe from the daily job email?',
+      submit: 'Unsubscribe',
+      done: 'You are unsubscribed. No more daily job emails will be sent.',
+      invalid:
+        'This unsubscribe link is not valid. Use the link in your most recent email.',
+      unavailable: 'Could not unsubscribe right now. Please try again later.',
     },
   },
   home: {
@@ -372,10 +379,18 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
       subject: 'Vagas remotas de hoje',
       preview: 'Vagas remotas novas da sua lane.',
       intro: 'Vagas da sua lane',
-      empty: 'Sem vagas novas hoje.',
       seeAll: 'Ver todas as vagas desta lane',
       home: 'Início',
       unsubscribe: 'Descadastrar',
+    },
+    unsubscribePage: {
+      title: 'Cancelar o e-mail diário de vagas?',
+      submit: 'Descadastrar',
+      done: 'Descadastro feito. Você não receberá mais o e-mail diário de vagas.',
+      invalid:
+        'Este link de descadastro não é válido. Use o link do e-mail mais recente.',
+      unavailable:
+        'Não foi possível descadastrar agora. Tente novamente mais tarde.',
     },
   },
   home: {

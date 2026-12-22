@@ -1,18 +1,13 @@
 import { messagesFor, type Locale } from '@/lib/i18n/messages';
 import { localizedPath } from '@/lib/i18n/localized-path/localized-path';
 import {
-  contactPropertyPlaceholder,
   DIGEST_COLOR,
   DIGEST_FIELD_MAX_LENGTH,
   DIGEST_FONT_FAMILY,
-  DIGEST_JOBS_HTML_PROPERTY,
-  DIGEST_JOBS_TEXT_PROPERTY,
-  DIGEST_LANE_URL_PROPERTY,
   DIGEST_WIDTH_PX,
-  RESEND_UNSUBSCRIBE_PLACEHOLDER,
 } from './constants';
 
-export type DigestJob = {
+type DigestJob = {
   id: string;
   title: string;
   companyName: string;
@@ -48,7 +43,7 @@ const digestDateStamp = (sentAt: Date) => sentAt.toISOString().slice(0, 10);
 const digestHomeUrl = (locale: Locale, origin: URL) =>
   new URL(localizedPath(locale, '/'), origin).toString();
 
-export const digestLaneUrl = ({
+const digestLaneUrl = ({
   locale,
   origin,
   focus,
@@ -78,72 +73,55 @@ const darkModeStyle = `
 :root { color-scheme: light dark; }
 @media (prefers-color-scheme: dark) {
   .digest-bg { background-color: ${DIGEST_COLOR.backgroundDark} !important; }
-  .digest-card { background-color: ${DIGEST_COLOR.cardDark} !important; border-color: ${DIGEST_COLOR.borderDark} !important; }
   .digest-text, .digest-link { color: ${DIGEST_COLOR.foregroundDark} !important; }
   .digest-muted { color: ${DIGEST_COLOR.mutedDark} !important; }
   .digest-rule { border-color: ${DIGEST_COLOR.borderDark} !important; }
 }
 `.trim();
 
-const jobCard = (locale: Locale, origin: URL, job: DigestJob) => {
-  const title = escapeHtml(sanitizeDigestField(job.title));
-  const company = escapeHtml(sanitizeDigestField(job.companyName));
-  const href = escapeHtml(digestJobUrl(locale, origin, job.id));
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px">
-  <tr>
-    <td class="digest-card" style="padding:16px 18px;background:${DIGEST_COLOR.card};border:1px solid ${DIGEST_COLOR.border}">
-      <a class="digest-link" href="${href}" style="color:${DIGEST_COLOR.foreground};font-size:16px;line-height:1.35;font-weight:700;text-decoration:underline">${title}</a>
-      <p class="digest-muted" style="margin:6px 0 0;color:${DIGEST_COLOR.muted};font-size:14px;line-height:1.4">${company}</p>
-    </td>
-  </tr>
-</table>`;
-};
-
-export const renderDigestJobs = ({
-  locale,
-  origin,
-  jobs,
-}: {
-  locale: Locale;
-  origin: URL;
-  jobs: readonly DigestJob[];
-}) => {
-  const { digest } = messagesFor(locale).newsletter;
-  if (jobs.length === 0) {
-    return {
-      html: `<p class="digest-muted" style="margin:0;color:${DIGEST_COLOR.muted};font-size:15px;line-height:1.5">${escapeHtml(digest.empty)}</p>`,
-      text: digest.empty,
-    };
-  }
+const renderJobs = (
+  locale: Locale,
+  origin: URL,
+  jobs: readonly DigestJob[],
+) => {
+  const items = jobs.map((job) => ({
+    title: sanitizeDigestField(job.title),
+    company: sanitizeDigestField(job.companyName),
+    url: digestJobUrl(locale, origin, job.id),
+  }));
+  const rows = items.map(
+    ({ title, company, url }) =>
+      `<li style="margin:0 0 8px"><a class="digest-link" href="${escapeHtml(url)}" style="color:${DIGEST_COLOR.foreground}">${escapeHtml(title)}</a> — ${escapeHtml(company)}</li>`,
+  );
   return {
-    html: jobs.map((job) => jobCard(locale, origin, job)).join('\n'),
-    text: jobs
-      .map((job) => {
-        const title = sanitizeDigestField(job.title);
-        const company = sanitizeDigestField(job.companyName);
-        return `${title} — ${company}\n${digestJobUrl(locale, origin, job.id)}`;
-      })
+    html: `<ul class="digest-muted" style="margin:0 0 20px;padding:0 0 0 20px;color:${DIGEST_COLOR.muted};font-size:15px;line-height:1.4">
+${rows.join('\n')}
+</ul>`,
+    text: items
+      .map(({ title, company, url }) => `${title} — ${company}\n${url}`)
       .join('\n\n'),
   };
 };
 
-const renderDigestEmail = ({
+export const renderSubscriberDigest = ({
   locale,
   origin,
   sentAt,
-  jobsHtml,
-  jobsText,
-  laneUrl,
+  jobs,
+  focus,
+  country,
   unsubscribeUrl,
 }: {
   locale: Locale;
   origin: URL;
   sentAt: Date;
-  jobsHtml: string;
-  jobsText: string;
-  laneUrl: string;
+  jobs: readonly DigestJob[];
+  focus: string | null;
+  country: string | null;
   unsubscribeUrl: string;
 }): DigestEmail => {
+  const list = renderJobs(locale, origin, jobs);
+  const laneUrl = digestLaneUrl({ locale, origin, focus, country });
   const messages = messagesFor(locale);
   const { digest } = messages.newsletter;
   const homeUrl = digestHomeUrl(locale, origin);
@@ -176,7 +154,7 @@ const renderDigestEmail = ({
           <tr>
             <td>
               <h1 class="digest-text" style="margin:24px 0 16px;font-size:20px;line-height:1.3;font-weight:700;color:${DIGEST_COLOR.foreground}">${escapeHtml(digest.intro)}</h1>
-              ${jobsHtml}
+              ${list.html}
               <p style="margin:8px 0 28px;font-size:14px;line-height:1.5">
                 <a class="digest-link" href="${escapeHtml(laneUrl)}" style="color:${DIGEST_COLOR.foreground};text-decoration:underline">${escapeHtml(digest.seeAll)}</a>
               </p>
@@ -202,7 +180,7 @@ const renderDigestEmail = ({
   const text = [
     digest.intro,
     '',
-    jobsText,
+    list.text,
     '',
     `${digest.seeAll}: ${laneUrl}`,
     '',
@@ -213,52 +191,3 @@ const renderDigestEmail = ({
   ].join('\n');
   return { subject: digest.subject, html, text };
 };
-
-export const renderSubscriberDigest = ({
-  locale,
-  origin,
-  sentAt,
-  jobs,
-  focus,
-  country,
-  unsubscribeUrl,
-}: {
-  locale: Locale;
-  origin: URL;
-  sentAt: Date;
-  jobs: readonly DigestJob[];
-  focus: string;
-  country: string | null;
-  unsubscribeUrl: string;
-}): DigestEmail => {
-  const rendered = renderDigestJobs({ locale, origin, jobs });
-  return renderDigestEmail({
-    locale,
-    origin,
-    sentAt,
-    jobsHtml: rendered.html,
-    jobsText: rendered.text,
-    laneUrl: digestLaneUrl({ locale, origin, focus, country }),
-    unsubscribeUrl,
-  });
-};
-
-/** Broadcast shell. Job rows and the lane link are contact properties. */
-export const renderDigestBroadcast = ({
-  locale,
-  origin,
-  sentAt,
-}: {
-  locale: Locale;
-  origin: URL;
-  sentAt: Date;
-}): DigestEmail =>
-  renderDigestEmail({
-    locale,
-    origin,
-    sentAt,
-    jobsHtml: contactPropertyPlaceholder(DIGEST_JOBS_HTML_PROPERTY),
-    jobsText: contactPropertyPlaceholder(DIGEST_JOBS_TEXT_PROPERTY),
-    laneUrl: contactPropertyPlaceholder(DIGEST_LANE_URL_PROPERTY),
-    unsubscribeUrl: RESEND_UNSUBSCRIBE_PLACEHOLDER,
-  });

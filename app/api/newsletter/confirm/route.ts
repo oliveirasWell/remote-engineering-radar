@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { getDb } from '@/lib/db/client';
+import { PRIVATE_PAGE_HEADERS } from '@/lib/newsletter/constants';
 import { optInContact } from '@/lib/newsletter/opt-in-contact';
 import { resendConfig } from '@/lib/newsletter/resend';
 import { digestLocale } from '@/lib/newsletter/segment-for-locale/segment-for-locale';
@@ -7,26 +8,20 @@ import { digestLocale } from '@/lib/newsletter/segment-for-locale/segment-for-lo
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const tokenHash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
-const privateHeaders = {
-  'Cache-Control': 'no-store',
-  'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy':
-    "default-src 'none'; form-action 'self'; base-uri 'none'",
-};
 
 export const GET = async (request: Request) => {
   const token = new URL(request.url).searchParams.get('token');
   if (!token || !tokenPattern.test(token)) {
     return new Response('Invalid confirmation link', {
       status: 400,
-      headers: privateHeaders,
+      headers: PRIVATE_PAGE_HEADERS,
     });
   }
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Confirm job alert</title><main><h1>Confirm your job alert / Confirme seu alerta de vagas</h1><form method="post"><input type="hidden" name="token" value="${token}"><button type="submit">Confirmar / Confirm</button></form></main></html>`,
     {
       headers: {
-        ...privateHeaders,
+        ...PRIVATE_PAGE_HEADERS,
         'Content-Type': 'text/html; charset=utf-8',
       },
     },
@@ -39,7 +34,7 @@ export const POST = async (request: Request) => {
   if (typeof token !== 'string' || !tokenPattern.test(token)) {
     return new Response('Invalid confirmation link', {
       status: 400,
-      headers: privateHeaders,
+      headers: PRIVATE_PAGE_HEADERS,
     });
   }
   const db = getDb();
@@ -53,7 +48,7 @@ export const POST = async (request: Request) => {
   ) {
     return new Response('Expired confirmation link', {
       status: 400,
-      headers: privateHeaders,
+      headers: PRIVATE_PAGE_HEADERS,
     });
   }
   try {
@@ -77,7 +72,7 @@ export const POST = async (request: Request) => {
       },
     });
     return new Response('Subscribed! / Inscrição confirmada!', {
-      headers: privateHeaders,
+      headers: PRIVATE_PAGE_HEADERS,
     });
   } catch (error) {
     console.error(
@@ -86,7 +81,7 @@ export const POST = async (request: Request) => {
     );
     return new Response('Confirmation unavailable. Try again later.', {
       status: 503,
-      headers: privateHeaders,
+      headers: PRIVATE_PAGE_HEADERS,
     });
   }
 };

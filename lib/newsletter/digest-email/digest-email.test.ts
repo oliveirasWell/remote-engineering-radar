@@ -1,27 +1,19 @@
 import { LOCALES, messagesFor, type Locale } from '@/lib/i18n/messages';
 import { localizedPath } from '@/lib/i18n/localized-path/localized-path';
-import {
-  contactPropertyPlaceholder,
-  DIGEST_JOBS_HTML_PROPERTY,
-  DIGEST_JOBS_TEXT_PROPERTY,
-  DIGEST_LANE_URL_PROPERTY,
-  RESEND_UNSUBSCRIBE_PLACEHOLDER,
-} from './constants';
-import {
-  renderDigestBroadcast,
-  renderSubscriberDigest,
-  sanitizeDigestField,
-} from './digest-email';
+import { DIGEST_JOB_LIMIT } from '../constants';
+import { renderSubscriberDigest, sanitizeDigestField } from './digest-email';
 import {
   DIGEST_COUNTRY,
   DIGEST_FOCUS,
   DIGEST_JOBS,
+  DIGEST_MARKUP_TITLE,
   DIGEST_ORIGIN,
   DIGEST_SENT_AT,
   DIGEST_TEMPLATE_TITLE,
   DIGEST_UNSUBSCRIBE_URL,
 } from './fixtures';
 
+const GMAIL_CLIP_BYTES = 102_000;
 const origin = new URL(DIGEST_ORIGIN);
 const sentAt = new Date(DIGEST_SENT_AT);
 const otherLocale = (locale: Locale): Locale =>
@@ -74,11 +66,12 @@ describe.each(LOCALES)('daily digest email in %s', (locale) => {
     expect(email.text).not.toContain(other.unsubscribe);
   });
 
-  it('keeps each job in its own block instead of one line', () => {
+  it('lists each job as its own compact link', () => {
     const firstAt = email.html.indexOf(first.title);
     const secondAt = email.html.indexOf(second.title);
     expect(firstAt).toBeGreaterThan(-1);
-    expect(email.html.slice(firstAt, secondAt)).toContain('</table>');
+    expect(email.html.slice(firstAt, secondAt)).toContain('</li>');
+    expect(email.html.match(/<li /g)).toHaveLength(DIGEST_JOBS.length);
     expect(email.html.split('\n').length).toBeGreaterThan(8);
     expect(email.html).toContain('<h1');
     expect(email.html).toContain(`href="${jobUrl}"`);
@@ -108,24 +101,6 @@ describe.each(LOCALES)('daily digest email in %s', (locale) => {
   });
 });
 
-it('renders an empty lane without dropping the text alternative', () => {
-  const email = renderSubscriberDigest({
-    locale: 'en',
-    origin,
-    sentAt,
-    jobs: [],
-    focus: DIGEST_FOCUS,
-    country: null,
-    unsubscribeUrl: DIGEST_UNSUBSCRIBE_URL,
-  });
-  const { digest } = messagesFor('en').newsletter;
-  expect(email.html).toContain(digest.empty);
-  expect(email.html).toContain('</p>');
-  expect(email.text).toContain(digest.empty);
-  expect(email.text).toContain(DIGEST_UNSUBSCRIBE_URL);
-  expect(email.html).not.toContain('country=');
-});
-
 it('keeps provider templates out of job fields', () => {
   const email = renderSubscriberDigest({
     locale: 'en',
@@ -147,26 +122,36 @@ it('keeps provider templates out of job fields', () => {
   expect(sanitizeDigestField(DIGEST_TEMPLATE_TITLE)).not.toContain('{');
 });
 
-it.each(LOCALES)(
-  'leaves job rows and unsubscribe for Resend to fill in %s',
-  (locale) => {
-    const broadcast = renderDigestBroadcast({ locale, origin, sentAt });
-    expect(broadcast.subject).toBe(
-      messagesFor(locale).newsletter.digest.subject,
-    );
-    expect(broadcast.html).toContain(
-      contactPropertyPlaceholder(DIGEST_JOBS_HTML_PROPERTY),
-    );
-    expect(broadcast.html).toContain(RESEND_UNSUBSCRIBE_PLACEHOLDER);
-    expect(broadcast.html).toContain('<table');
-    expect(broadcast.html.split('\n').length).toBeGreaterThan(8);
-    expect(broadcast.text).toContain(
-      contactPropertyPlaceholder(DIGEST_JOBS_TEXT_PROPERTY),
-    );
-    expect(broadcast.text).toContain(
-      contactPropertyPlaceholder(DIGEST_LANE_URL_PROPERTY),
-    );
-    expect(broadcast.text).toContain(RESEND_UNSUBSCRIBE_PLACEHOLDER);
-    expect(broadcast.html).not.toContain(DIGEST_JOBS[0].title);
-  },
-);
+it('escapes markup in job fields', () => {
+  const email = renderSubscriberDigest({
+    locale: 'en',
+    origin,
+    sentAt,
+    jobs: [{ ...DIGEST_JOBS[0], title: DIGEST_MARKUP_TITLE }],
+    focus: DIGEST_FOCUS,
+    country: null,
+    unsubscribeUrl: DIGEST_UNSUBSCRIBE_URL,
+  });
+  expect(email.html).not.toContain(DIGEST_MARKUP_TITLE);
+  expect(email.html).toContain('&lt;img');
+  expect(email.html).not.toContain('country=');
+});
+
+it('stays under the Gmail clipping size with a full list of long titles', () => {
+  const jobs = Array.from({ length: DIGEST_JOB_LIMIT }, () => ({
+    ...DIGEST_JOBS[0],
+    title: 'x'.repeat(500),
+    companyName: 'y'.repeat(500),
+  }));
+  const { html } = renderSubscriberDigest({
+    locale: 'pt-BR',
+    origin,
+    sentAt,
+    jobs,
+    focus: DIGEST_FOCUS,
+    country: DIGEST_COUNTRY,
+    unsubscribeUrl: DIGEST_UNSUBSCRIBE_URL,
+  });
+  expect(html.match(/<li /g)).toHaveLength(DIGEST_JOB_LIMIT);
+  expect(Buffer.byteLength(html)).toBeLessThan(GMAIL_CLIP_BYTES);
+});
