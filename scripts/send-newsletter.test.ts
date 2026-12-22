@@ -1,11 +1,8 @@
 import type { RootDb } from '../lib/db/client';
 import { messagesFor } from '../lib/i18n/messages';
 import {
-  DIGEST_JOBS_HTML_PROPERTY,
-  DIGEST_JOBS_TEXT_PROPERTY,
-  DIGEST_LANE_URL_PROPERTY,
-} from '../lib/newsletter/digest-email/constants';
-import {
+  DIGEST_CONTACT_ID,
+  DIGEST_CONTACT_ID_SECOND,
   DIGEST_COUNTRY,
   DIGEST_EMAIL,
   DIGEST_EMAIL_SECOND,
@@ -20,8 +17,9 @@ import {
   RESEND_API_KEY_ENV,
   RESEND_FROM_ENV,
 } from '../lib/newsletter/constants';
-import { resendRequest } from '../lib/newsletter/resend';
+import { ResendError, resendRequest } from '../lib/newsletter/resend';
 import { SEGMENT_ENV_BY_LOCALE } from '../lib/newsletter/segment-for-locale/segment-for-locale';
+import { contactIdFromToken } from '../lib/newsletter/unsubscribe-token/unsubscribe-token';
 import { sendNewsletter } from './send-newsletter';
 
 vi.mock('../lib/newsletter/resend', async () => {
@@ -31,16 +29,37 @@ vi.mock('../lib/newsletter/resend', async () => {
   return { ...actual, resendRequest: vi.fn() };
 });
 
+type BatchEmail = {
+  from: string;
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  headers: Record<string, string>;
+};
+
+const BATCH_PATH = '/emails/batch';
+const DATE = '2026-10-28';
+const SENT_AT = new Date(`${DATE}T11:00:00Z`);
 const JOB = {
   id: DIGEST_JOBS[0].id,
   title: DIGEST_JOBS[0].title,
   company: { name: DIGEST_JOBS[0].companyName },
 };
-const CONTACT = { email: DIGEST_EMAIL, unsubscribed: false };
+const PT_CONTACT = {
+  id: DIGEST_CONTACT_ID,
+  email: DIGEST_EMAIL,
+  unsubscribed: false,
+};
+const EN_CONTACT = {
+  id: DIGEST_CONTACT_ID_SECOND,
+  email: DIGEST_EMAIL_SECOND,
+  unsubscribed: false,
+};
 const PT_SUBSCRIBER = {
   email: DIGEST_EMAIL,
   focus: DIGEST_FOCUS,
-  country: DIGEST_COUNTRY,
+  country: DIGEST_COUNTRY as string | null,
   locale: 'pt-BR',
 };
 const EN_SUBSCRIBER = {
@@ -48,57 +67,74 @@ const EN_SUBSCRIBER = {
   email: DIGEST_EMAIL_SECOND,
   locale: 'en',
 };
-const SENT_AT = new Date('2026-10-28T11:00:00Z');
-const PROPERTY_PAGE = {
-  has_more: false,
-  data: [
-    { id: 'property-text', key: DIGEST_JOBS_TEXT_PROPERTY },
-    { id: 'property-html', key: DIGEST_JOBS_HTML_PROPERTY },
-    { id: 'property-lane', key: DIGEST_LANE_URL_PROPERTY },
-  ],
-};
 
 const mockDb = {
   newsletterDispatch: {
-    findUnique: vi.fn(async () => null),
+    findUnique: vi.fn(),
     findFirst: vi.fn(async () => null),
     create: vi.fn(async () => ({})),
-    update: vi.fn(async () => ({})),
+    update: vi.fn<(input: { data: object }) => Promise<object>>(
+      async () => ({}),
+    ),
+    delete: vi.fn(async () => ({})),
   },
-  newsletterSubscription: {
-    findMany: vi.fn(async () => [PT_SUBSCRIBER]),
-  },
-  job: {
-    findMany: vi.fn(async () => [JOB]),
-  },
+  newsletterSubscription: { findMany: vi.fn() },
+  job: { findMany: vi.fn() },
 };
 const db = mockDb as unknown as RootDb;
 
-const calls: { path: string; method?: string; body?: unknown }[] = [];
-
-const mockResend = () => {
-  calls.length = 0;
+const mockResend = ({
+  en = [],
+  pt = [],
+  onBatch,
+}: {
+  en?: (typeof EN_CONTACT)[];
+  pt?: (typeof PT_CONTACT)[];
+  onBatch?: (batchNumber: number) => Promise<void>;
+}) => {
+  const batches: BatchEmail[][] = [];
   vi.mocked(resendRequest).mockImplementation(async (path, options) => {
-    calls.push({ path, method: options?.method, body: options?.body });
-    if (path.startsWith('/segments/') && path.endsWith('/contacts')) {
-      const segmentId = path.split('/')[2];
-      return {
-        data: segmentId === DIGEST_SEGMENT_PT ? [CONTACT] : [],
-      };
+    if (path === `/segments/${DIGEST_SEGMENT_EN}/contacts`) {
+      return { data: en };
     }
-    if (path.startsWith('/contact-properties')) {
-      return PROPERTY_PAGE;
+    if (path === `/segments/${DIGEST_SEGMENT_PT}/contacts`) {
+      return { data: pt };
     }
-    if (path === '/broadcasts' && options?.method === 'POST') {
-      const segmentId = (options.body as { segment_id: string }).segment_id;
-      return { id: segmentId === DIGEST_SEGMENT_PT ? 'draft-pt' : 'draft-en' };
+    if (path !== BATCH_PATH || options?.method !== 'POST') {
+      throw new Error(`Unexpected Resend call: ${options?.method} ${path}`);
     }
-    if (String(path).endsWith('/send')) {
-      expect(mockDb.newsletterDispatch.create).toHaveBeenCalled();
-    }
-    return { id: 'ok' };
+    expect(mockDb.newsletterDispatch.create).toHaveBeenCalled();
+    const emails = options.body as BatchEmail[];
+    batches.push(emails);
+    const batchNumber = batches.length;
+    await onBatch?.(batchNumber);
+    return {
+      data: emails.map((_, index) => ({ id: `email-${batchNumber}-${index}` })),
+    };
   });
+  return batches;
 };
+
+const manySubscribers = (count: number) => {
+  const emails = Array.from(
+    { length: count },
+    (_, index) => `reader${index}@example.com`,
+  );
+  mockDb.newsletterSubscription.findMany.mockResolvedValue(
+    emails.map((email) => ({ ...EN_SUBSCRIBER, email })),
+  );
+  return emails.map((email) => ({ ...EN_CONTACT, email }));
+};
+
+const recordedIds = () =>
+  mockDb.newsletterDispatch.update.mock.calls
+    .map(([{ data }]) => (data as { broadcastId?: string }).broadcastId)
+    .findLast((ids) => ids !== undefined)
+    ?.split(',');
+const markedSent = () =>
+  mockDb.newsletterDispatch.update.mock.calls.some(
+    ([{ data }]) => 'sentAt' in data,
+  );
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -110,74 +146,71 @@ beforeEach(() => {
   mockDb.newsletterDispatch.findUnique.mockResolvedValue(null);
   mockDb.newsletterSubscription.findMany.mockResolvedValue([PT_SUBSCRIBER]);
   mockDb.job.findMany.mockResolvedValue([JOB]);
-  mockResend();
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it('sends one localized broadcast after storing the lane digest', async () => {
-  const count = await sendNewsletter(db, SENT_AT, 0);
+it('emails the localized job list with a working one-click unsubscribe', async () => {
+  const batches = mockResend({ pt: [PT_CONTACT] });
   const { digest } = messagesFor('pt-BR').newsletter;
-  expect(count).toBe(1);
+
+  expect(await sendNewsletter(db, SENT_AT, 0)).toBe(1);
+
+  const [[email]] = batches;
+  expect(email).toMatchObject({
+    from: DIGEST_FROM,
+    to: DIGEST_EMAIL,
+    subject: digest.subject,
+  });
+  expect(email.html).toContain(`/pt-BR/jobs/${JOB.id}`);
+  expect(email.html).toContain(JOB.title);
+  expect(email.html).toContain(JOB.company.name);
+  expect(email.text).toContain(
+    `/pt-BR/jobs?focus=${DIGEST_FOCUS}&country=${DIGEST_COUNTRY}`,
+  );
+  expect(email.html).not.toContain('{{{');
+
+  const url = email.headers['List-Unsubscribe'].slice(1, -1);
+  expect(email.headers).toEqual({
+    'List-Unsubscribe': `<${url}>`,
+    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+  });
+  expect(contactIdFromToken(new URL(url).searchParams.get('token'))).toBe(
+    DIGEST_CONTACT_ID,
+  );
+  expect(email.text).toContain(url);
+  expect(email.html).toContain(url.replaceAll('&', '&amp;'));
+});
+
+it('queries up to 50 active jobs for the subscriber lane', async () => {
+  mockResend({ pt: [PT_CONTACT] });
+  await sendNewsletter(db, SENT_AT, 0);
   expect(mockDb.job.findMany).toHaveBeenCalledWith(
     expect.objectContaining({
+      take: 50,
       where: expect.objectContaining({
         isActive: true,
         firstSeenAt: { gt: expect.any(Date) },
       }),
     }),
   );
-  expect(resendRequest).toHaveBeenCalledWith(
-    `/contacts/${encodeURIComponent(DIGEST_EMAIL)}`,
-    expect.objectContaining({
-      method: 'PATCH',
-      body: {
-        properties: {
-          [DIGEST_JOBS_TEXT_PROPERTY]: expect.stringContaining(JOB.title),
-          [DIGEST_JOBS_HTML_PROPERTY]: expect.stringContaining('<table'),
-          [DIGEST_LANE_URL_PROPERTY]: expect.stringContaining(
-            `/pt-BR/jobs?focus=${DIGEST_FOCUS}&country=${DIGEST_COUNTRY}`,
-          ),
-        },
-      },
-    }),
-  );
-  expect(resendRequest).toHaveBeenCalledWith(
-    '/broadcasts',
-    expect.objectContaining({
-      method: 'POST',
-      body: expect.objectContaining({
-        from: DIGEST_FROM,
-        segment_id: DIGEST_SEGMENT_PT,
-        subject: digest.subject,
-        html: expect.stringMatching(/<table[\s\S]*\n/),
-        text: expect.stringContaining(`{{{${DIGEST_JOBS_TEXT_PROPERTY}}}}`),
-      }),
-    }),
-  );
-  const broadcast = vi
-    .mocked(resendRequest)
-    .mock.calls.find((call) => call[0] === '/broadcasts')?.[1]?.body as {
-    html: string;
-    subject: string;
-  };
-  expect(broadcast.subject).not.toContain(
-    messagesFor('en').newsletter.digest.subject,
-  );
-  expect(broadcast.html).toContain('{{{RESEND_UNSUBSCRIBE_URL}}}');
-  expect(broadcast.html).toContain(digest.unsubscribe);
-  expect(broadcast.html).not.toContain(
-    messagesFor('en').newsletter.digest.unsubscribe,
-  );
-  expect(mockDb.newsletterDispatch.create).toHaveBeenCalledWith({
-    data: { date: '2026-10-28', broadcastId: 'draft-pt' },
-  });
-  expect(mockDb.newsletterDispatch.update).toHaveBeenCalledOnce();
 });
 
-it('never sends a broadcast to a contact that was not confirmed locally', async () => {
+it('records the dispatch before sending and the email ids after', async () => {
+  mockResend({ pt: [PT_CONTACT] });
+  await sendNewsletter(db, SENT_AT, 0);
+
+  expect(mockDb.newsletterDispatch.create).toHaveBeenCalledWith({
+    data: { date: DATE, broadcastId: '' },
+  });
+  expect(recordedIds()).toEqual(['email-1-0']);
+  expect(markedSent()).toBe(true);
+});
+
+it('never emails a contact that was not confirmed locally', async () => {
+  mockResend({ pt: [PT_CONTACT] });
   mockDb.newsletterSubscription.findMany.mockResolvedValueOnce([]);
   await expect(sendNewsletter(db, SENT_AT, 0)).rejects.toThrow(
     'without a confirmed subscription',
@@ -185,73 +218,112 @@ it('never sends a broadcast to a contact that was not confirmed locally', async 
   expect(mockDb.newsletterDispatch.create).not.toHaveBeenCalled();
 });
 
-it('does not send twice on the same day or broadcast an empty digest', async () => {
-  mockDb.newsletterDispatch.findUnique.mockResolvedValueOnce({
-    date: '2026-10-28',
-  } as never);
+it('skips a contact unsubscribed in either segment', async () => {
+  const batches = mockResend({
+    en: [EN_CONTACT, { ...PT_CONTACT, unsubscribed: true }],
+    pt: [PT_CONTACT],
+  });
+  mockDb.newsletterSubscription.findMany.mockResolvedValue([EN_SUBSCRIBER]);
+
+  expect(await sendNewsletter(db, SENT_AT, 0)).toBe(1);
+  expect(mockDb.newsletterSubscription.findMany).toHaveBeenCalledWith({
+    where: { email: { in: [DIGEST_EMAIL_SECOND] }, confirmedAt: { not: null } },
+  });
+  expect(batches.flat().map(({ to }) => to)).toEqual([DIGEST_EMAIL_SECOND]);
+});
+
+it('does not send twice on the same day or send an empty digest', async () => {
+  const batches = mockResend({ pt: [PT_CONTACT] });
+  mockDb.newsletterDispatch.findUnique.mockResolvedValueOnce({ date: DATE });
   expect(await sendNewsletter(db, SENT_AT, 0)).toBe(0);
   expect(resendRequest).not.toHaveBeenCalled();
 
   mockDb.job.findMany.mockResolvedValueOnce([]);
   expect(await sendNewsletter(db, new Date('2026-10-29T11:00:00Z'), 0)).toBe(0);
-  expect(resendRequest).not.toHaveBeenCalledWith(
-    '/broadcasts',
-    expect.anything(),
-  );
+  expect(batches).toEqual([]);
   expect(mockDb.newsletterDispatch.create).not.toHaveBeenCalled();
 });
 
-it('sends each language to its own segment and moves a contact first', async () => {
+it('sends each subscriber their own language and skips one without jobs', async () => {
+  const batches = mockResend({ en: [EN_CONTACT], pt: [PT_CONTACT] });
   mockDb.newsletterSubscription.findMany.mockResolvedValue([
     EN_SUBSCRIBER,
     PT_SUBSCRIBER,
   ]);
-  vi.mocked(resendRequest).mockImplementation(async (path, options) => {
-    calls.push({ path, method: options?.method, body: options?.body });
-    if (path === `/segments/${DIGEST_SEGMENT_EN}/contacts`) {
-      return {
-        data: [{ email: DIGEST_EMAIL_SECOND, unsubscribed: false }, CONTACT],
-      };
-    }
-    if (path === `/segments/${DIGEST_SEGMENT_PT}/contacts`) {
-      return { data: [] };
-    }
-    if (path.startsWith('/contact-properties')) {
-      return PROPERTY_PAGE;
-    }
-    if (path === '/broadcasts' && options?.method === 'POST') {
-      const segmentId = (options.body as { segment_id: string }).segment_id;
-      return { id: segmentId === DIGEST_SEGMENT_PT ? 'draft-pt' : 'draft-en' };
-    }
-    return { id: 'ok' };
+  expect(await sendNewsletter(db, SENT_AT, 0)).toBe(2);
+  expect(batches.flat().map(({ to, subject }) => [to, subject])).toEqual([
+    [DIGEST_EMAIL_SECOND, messagesFor('en').newsletter.digest.subject],
+    [DIGEST_EMAIL, messagesFor('pt-BR').newsletter.digest.subject],
+  ]);
+
+  batches.length = 0;
+  mockDb.newsletterSubscription.findMany.mockResolvedValue([
+    { ...EN_SUBSCRIBER, country: null },
+    PT_SUBSCRIBER,
+  ]);
+  mockDb.job.findMany.mockResolvedValueOnce([]);
+  expect(await sendNewsletter(db, SENT_AT, 0)).toBe(1);
+  expect(batches.flat().map(({ to }) => to)).toEqual([DIGEST_EMAIL]);
+});
+
+it('splits recipients into batches of at most 100', async () => {
+  const contacts = manySubscribers(101);
+  const batches = mockResend({ en: contacts });
+
+  expect(await sendNewsletter(db, SENT_AT, 0)).toBe(101);
+  expect(batches.map((batch) => batch.length)).toEqual([100, 1]);
+  expect(recordedIds()).toHaveLength(101);
+});
+
+it('sends the other batches when one is rejected, and stays recorded', async () => {
+  const batches = mockResend({
+    en: manySubscribers(201),
+    onBatch: async (batchNumber) => {
+      if (batchNumber === 2) {
+        throw new ResendError(422);
+      }
+    },
   });
 
-  expect(await sendNewsletter(db, SENT_AT, 0)).toBe(2);
-  const move = calls.findIndex(
-    (call) =>
-      call.method === 'DELETE' &&
-      call.path ===
-        `/contacts/${encodeURIComponent(DIGEST_EMAIL)}/segments/${DIGEST_SEGMENT_EN}`,
+  await expect(sendNewsletter(db, SENT_AT, 0)).rejects.toThrow(
+    /1 of 3 batches failed.*\(422\)/,
   );
-  const englishBroadcast = calls.findIndex(
-    (call) =>
-      call.path === '/broadcasts' &&
-      (call.body as { segment_id?: string }).segment_id === DIGEST_SEGMENT_EN,
-  );
-  expect(move).toBeGreaterThanOrEqual(0);
-  expect(move).toBeLessThan(englishBroadcast);
-  expect(mockDb.newsletterDispatch.create).toHaveBeenCalledWith({
-    data: { date: '2026-10-28', broadcastId: 'draft-en,draft-pt' },
+  expect(batches).toHaveLength(3);
+  expect(recordedIds()).toHaveLength(101);
+  expect(markedSent()).toBe(false);
+  expect(mockDb.newsletterDispatch.delete).not.toHaveBeenCalled();
+});
+
+it('frees the day when Resend rejected everything, so a re-run can send', async () => {
+  mockResend({
+    pt: [PT_CONTACT],
+    onBatch: () => Promise.reject(new ResendError(422)),
+  });
+  await expect(sendNewsletter(db, SENT_AT, 0)).rejects.toThrow('(422)');
+  expect(mockDb.newsletterDispatch.delete).toHaveBeenCalledWith({
+    where: { date: DATE },
   });
 });
 
+it.each([new ResendError(500), new TypeError('fetch failed')])(
+  'keeps the day recorded after the uncertain failure %s',
+  async (failure) => {
+    mockResend({
+      pt: [PT_CONTACT],
+      onBatch: () => Promise.reject(failure),
+    });
+    await expect(sendNewsletter(db, SENT_AT, 0)).rejects.toThrow(
+      failure.message,
+    );
+    expect(mockDb.newsletterDispatch.create).toHaveBeenCalled();
+    expect(mockDb.newsletterDispatch.delete).not.toHaveBeenCalled();
+    expect(markedSent()).toBe(false);
+  },
+);
+
 it('does not send when a Portuguese subscriber has no segment', async () => {
   vi.stubEnv(SEGMENT_ENV_BY_LOCALE['pt-BR'], '');
-  vi.mocked(resendRequest).mockImplementation(async (path) =>
-    path === `/segments/${DIGEST_SEGMENT_EN}/contacts`
-      ? { data: [CONTACT] }
-      : { data: [] },
-  );
+  mockResend({ en: [PT_CONTACT] });
   await expect(sendNewsletter(db, SENT_AT, 0)).rejects.toThrow(
     SEGMENT_ENV_BY_LOCALE['pt-BR'],
   );
@@ -259,33 +331,12 @@ it('does not send when a Portuguese subscriber has no segment', async () => {
 });
 
 it('falls back to English when the stored locale is unknown', async () => {
+  const batches = mockResend({ en: [EN_CONTACT] });
   mockDb.newsletterSubscription.findMany.mockResolvedValue([
     { ...EN_SUBSCRIBER, locale: 'fr' },
   ]);
-  vi.mocked(resendRequest).mockImplementation(async (path, options) => {
-    if (path === `/segments/${DIGEST_SEGMENT_EN}/contacts`) {
-      return {
-        data: [{ email: DIGEST_EMAIL_SECOND, unsubscribed: false }],
-      };
-    }
-    if (path.startsWith('/segments/')) {
-      return { data: [] };
-    }
-    if (path.startsWith('/contact-properties')) {
-      return PROPERTY_PAGE;
-    }
-    return path === '/broadcasts'
-      ? { id: 'draft-en' }
-      : { id: 'ok', path, options };
-  });
   await sendNewsletter(db, SENT_AT, 0);
-  expect(resendRequest).toHaveBeenCalledWith(
-    '/broadcasts',
-    expect.objectContaining({
-      body: expect.objectContaining({
-        segment_id: DIGEST_SEGMENT_EN,
-        subject: messagesFor('en').newsletter.digest.subject,
-      }),
-    }),
+  expect(batches.flat()[0].subject).toBe(
+    messagesFor('en').newsletter.digest.subject,
   );
 });

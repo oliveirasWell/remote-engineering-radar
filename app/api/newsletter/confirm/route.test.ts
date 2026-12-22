@@ -58,7 +58,7 @@ it('shows a confirmation form without activating the subscription on GET', async
   expect(db.newsletterSubscription.updateMany).not.toHaveBeenCalled();
 });
 
-it('confirms ownership before adding a contact to the broadcast', async () => {
+it('confirms ownership before adding a contact to the digest', async () => {
   const response = await POST(
     new Request('https://example.com/api/newsletter/confirm', {
       method: 'POST',

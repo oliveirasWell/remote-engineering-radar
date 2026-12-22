@@ -1,12 +1,12 @@
 import { isAuthorizedRequest } from '@/lib/api/is-authorized-request';
 import { getDb } from '@/lib/db/client';
 import { optInContact } from '@/lib/newsletter/opt-in-contact';
-import { resendRequest } from '@/lib/newsletter/resend';
 import {
   normalizeEmail,
   validEmail,
   validSubscription,
 } from '@/lib/newsletter/subscription-input';
+import { unsubscribeEmail } from '@/lib/newsletter/unsubscribe-email';
 
 /**
  * Server-to-server subscriptions for the members area, which has already
@@ -87,16 +87,8 @@ export const DELETE = async (request: Request) => {
   if (!validEmail(input?.email)) {
     return invalid();
   }
-  const email = normalizeEmail(input.email);
   try {
-    await resendRequest(`/contacts/${encodeURIComponent(email)}`, {
-      method: 'PATCH',
-      body: { unsubscribed: true },
-    });
-    await getDb().newsletterSubscription.updateMany({
-      where: { email },
-      data: { confirmedAt: null },
-    });
+    await unsubscribeEmail(normalizeEmail(input.email));
     return Response.json({ subscribed: false });
   } catch (error) {
     return unavailable(error);

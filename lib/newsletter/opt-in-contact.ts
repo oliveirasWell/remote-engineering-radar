@@ -9,8 +9,8 @@ import {
 /**
  * Adds a confirmed address to the segment for its language. An existing
  * contact may have changed filters or opted out; only a confirmed request
- * opts it back in. The other language segment is left so one person is not
- * in both broadcasts.
+ * opts it back in. The other language segment is left so each segment lists
+ * only its own language.
  */
 const removeFromSegment = async (email: string, segmentId: string) => {
   try {

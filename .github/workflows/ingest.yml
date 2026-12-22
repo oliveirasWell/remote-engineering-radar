@@ -137,7 +137,7 @@ jobs:
         if: (success() || failure()) && github.event_name == 'schedule' && steps.ingest.outcome == 'success'
         # TODO(SPEC-040): remove continue-on-error after the first successful
         # scheduled cron once mail.remote-engineering-radar.me is verified.
-        # Until then a missing RESEND_FROM or a refused broadcast must not
+        # Until then a missing RESEND_FROM or a refused send must not
         # fail the ingest. The alert step below records the failure.
         continue-on-error: true
         run: pnpm newsletter:send

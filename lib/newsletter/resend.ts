@@ -16,10 +16,50 @@ const SENDING_ENV = [
 const readEnv = (name: string) => process.env[name]?.trim() ?? '';
 
 export class ResendError extends Error {
-  constructor(readonly status: number) {
-    super(`Resend request failed (${status})`);
+  constructor(
+    readonly status: number,
+    detail = '',
+  ) {
+    super(`Resend request failed (${status})${detail && `: ${detail}`}`);
   }
 }
+
+export const resendApiKey = () => {
+  const key = readEnv(RESEND_API_KEY_ENV);
+  if (key === '') {
+    throw new Error(newsletterRequiresMessage([RESEND_API_KEY_ENV]));
+  }
+  return key;
+};
+
+const REDACTED = '[redacted]';
+const ERROR_DETAIL_MAX_LENGTH = 300;
+
+/**
+ * Drops every word that could hold an address or the key. Joining on spaces
+ * keeps the detail on one line, so it cannot inject a CI log command.
+ */
+const redact = (value: string, key: string) =>
+  value
+    .split(/\s+/)
+    .map((word) =>
+      ['@', '%40', key].some((secret) => word.includes(secret))
+        ? REDACTED
+        : word,
+    )
+    .join(' ')
+    .slice(0, ERROR_DETAIL_MAX_LENGTH);
+
+const errorDetail = async (response: Response, key: string) => {
+  const body = (await response.json().catch(() => null)) as {
+    name?: unknown;
+    message?: unknown;
+  } | null;
+  return [body?.name, body?.message]
+    .filter((part) => typeof part === 'string')
+    .map((part) => redact(part, key))
+    .join(': ');
+};
 
 export const resendConfig = () => {
   const key = readEnv(RESEND_API_KEY_ENV);
@@ -41,10 +81,7 @@ export const resendRequest = async <T>(
   path: string,
   options: { method?: string; body?: unknown } = {},
 ): Promise<T> => {
-  const key = readEnv(RESEND_API_KEY_ENV);
-  if (key === '') {
-    throw new Error(newsletterRequiresMessage([RESEND_API_KEY_ENV]));
-  }
+  const key = resendApiKey();
   const response = await fetch(`${API}${path}`, {
     method: options.method ?? 'GET',
     headers: {
@@ -57,8 +94,7 @@ export const resendRequest = async <T>(
     cache: 'no-store',
   });
   if (!response.ok) {
-    // Never include the provider response: it may contain addresses or keys.
-    throw new ResendError(response.status);
+    throw new ResendError(response.status, await errorDetail(response, key));
   }
   return (await response.json()) as T;
 };

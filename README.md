@@ -59,24 +59,25 @@ Subscribers confirm their address before joining the Resend segment for the
 language of the page they signed up on (`en` or `pt-BR`). That locale is stored
 on `newsletter_subscriptions` and is what the digest reads; an unknown value is
 sent in English. The scheduled ingest runs at **11:00 UTC (08:00 São Paulo)**;
-after a successful scheduled ingest, it prepares each contact's job list and
-sends one HTML broadcast per language, with Resend's unsubscribe link. The
-digest runs only on that scheduled cron. Push to `main` and a manual
+after a successful scheduled ingest, it emails each subscriber a list of up to
+50 new job links in their language, with an unsubscribe link served by this app
+(SPEC-047). The digest runs only on that scheduled cron. Push to `main` and a manual
 `workflow_dispatch` do not send email (SPEC-040).
 
 Set up your **own dedicated** Resend account, verify a sending domain, and
 create two segments used only by this feature: one for English
 (`RESEND_SEGMENT_ID`) and one for Portuguese (`RESEND_SEGMENT_ID_PT_BR`). The
-digest creates the string contact properties `daily_jobs`, `daily_jobs_html`,
-and `digest_lane_url` when they are missing. The sending domain is
+sending domain is
 `mail.remote-engineering-radar.me` (`remote-engineering-radar.me` uses Vercel
 DNS; the Resend records are created separately). The sender is `RESEND_FROM`,
 for example `Remote Engineering Radar <digest@mail.remote-engineering-radar.me>`.
-Confirmation mail and the daily broadcasts both use it. Sending fails with an
+Confirmation mail and the daily digest both use it. Sending fails with an
 error that names `RESEND_FROM` when that variable is missing.
 
 Configure `RESEND_API_KEY` (server-only) in Vercel, and set `SITE_URL` to the
-production origin. Configure the same key as a GitHub Actions secret, and
+production origin. Configure **the same key** as a GitHub Actions secret: it also
+signs the unsubscribe links, so a different key in Vercel rejects them, and
+rotating it invalidates the links in emails already delivered. Set
 `RESEND_FROM`, `RESEND_SEGMENT_ID`, `RESEND_SEGMENT_ID_PT_BR`, and `SITE_URL` as
 GitHub Actions variables on the `production-ingestion` environment. Also set
 both segment ids in Vercel so confirmation and the members API join the right
@@ -92,15 +93,13 @@ stays hidden and subscriptions stay on the area. The form appears when
 `RESEND_FROM` is set, together with the other newsletter settings, and
 `NEXT_PUBLIC_AREA_URL` is unset.
 
-The [Resend Free plan](https://resend.com/pricing) currently allows 1,000 marketing contacts and broadcasts;
-confirmation emails use its transactional allowance (100/day, 3,000/month).
-The app caps new confirmations at 80/day. No emails are sent when there are no
-new matching jobs for anyone. Each language is its own broadcast, so a language
-with no matches is skipped. Inside a language that does send, a subscriber with
-no matches still receives a short “no new jobs today” notice, because a
-broadcast goes to the whole segment. Draft ids are recorded before sending, so
-an uncertain send failure requires manual review in Resend rather than an
-automatic retry that could duplicate emails.
+Digest and confirmation emails share Resend's transactional allowance, which on
+the [Free plan](https://resend.com/pricing) is 100/day and 3,000/month. Above
+that Resend refuses the send, so move to a paid plan before the list approaches
+100 subscribers. The app caps new confirmations at 80/day. A subscriber with no
+new matching jobs gets no email that day. The dispatch is recorded before
+sending, so an uncertain send failure requires manual review in Resend rather
+than an automatic retry that could duplicate emails.
 
 ### Beta verification before production
 
@@ -112,7 +111,7 @@ used to open the preview, or signup fails closed rather than sending a
 confirmation link to production. Apply the Prisma migrations to the beta
 database before testing. Test the selected lane and country with an address
 you control, confirm the link, and verify its Resend contact and unsubscribe
-flow. No daily broadcast is sent from PR previews; it runs only after a
+flow. No daily digest is sent from PR previews; it runs only after a
 successful scheduled production ingest. Keep the production GitHub Actions
 secret unset until the beta flow has been verified and the PR is approved.
 
