@@ -1,6 +1,11 @@
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from '@/lib/ingestion/constants';
+import type { IngestionSourceResult } from '@/lib/ingestion/run-ingestion';
+import { ASHBY_SOURCE_NAME } from '@/lib/sources/ashby/constants';
+import { GETONBRD_SOURCE_NAME } from '@/lib/sources/getonbrd/constants';
+import { GREENHOUSE_SOURCE_NAME } from '@/lib/sources/greenhouse/constants';
 import {
   createIngestionDb,
+  finishIngest,
   initIngestSentry,
   reportIngestCrash,
   reportIngestionSourceFailures,
@@ -29,6 +34,92 @@ describe('createIngestionDb', () => {
     expect(mocks.createDb).toHaveBeenCalledWith(undefined, {
       queryTimeoutMs: INGESTION_TRANSACTION_TIMEOUT_MS,
     });
+  });
+});
+
+describe('finishIngest', () => {
+  const FORBIDDEN_ERROR = 'GetOnBrd request failed (page 1): 403';
+  const healthy: IngestionSourceResult = {
+    name: GREENHOUSE_SOURCE_NAME,
+    fetched: 10,
+    persisted: 5,
+  };
+  const failed = (
+    name: string,
+    error = FORBIDDEN_ERROR,
+  ): IngestionSourceResult => ({ name, fetched: 0, persisted: 0, error });
+  const finish = (sources: IngestionSourceResult[], persistedJobs = 5) =>
+    finishIngest({ sources, persistedJobs, companiesUpdated: 1 });
+  const previousExitCode = process.exitCode;
+  const log = vi.spyOn(console, 'log');
+
+  beforeEach(() => {
+    process.exitCode = undefined;
+    mocks.captureException.mockReset();
+    log.mockReset();
+  });
+
+  afterEach(() => {
+    process.exitCode = previousExitCode;
+  });
+
+  afterAll(() => {
+    log.mockRestore();
+  });
+
+  it('warns about one failed source without failing the run', () => {
+    finish([healthy, failed(GETONBRD_SOURCE_NAME)]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      `::warning title=Ingest source degraded::${GETONBRD_SOURCE_NAME} failed: ${FORBIDDEN_ERROR}`,
+    );
+    expect(mocks.captureException).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a multiline error inside one annotation', () => {
+    finish([healthy, failed(GETONBRD_SOURCE_NAME, '100%\r\n::error::x')]);
+
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      `::warning title=Ingest source degraded::${GETONBRD_SOURCE_NAME} failed: 100%25%0D%0A::error::x`,
+    );
+  });
+
+  it('fails the run when more than one source fails', () => {
+    finish([healthy, failed(GETONBRD_SOURCE_NAME), failed(ASHBY_SOURCE_NAME)]);
+
+    expect(process.exitCode).toBe(1);
+    expect(log).toHaveBeenCalledWith(
+      `::error title=Ingest failed::2 sources failed: ${GETONBRD_SOURCE_NAME}, ${ASHBY_SOURCE_NAME}`,
+    );
+  });
+
+  it.each([
+    { scenario: 'no source failed', sources: [healthy] },
+    {
+      scenario: 'one source failed',
+      sources: [healthy, failed(GETONBRD_SOURCE_NAME)],
+    },
+  ])(
+    'fails the run when no jobs were ingested and $scenario',
+    ({ sources }) => {
+      finish(sources, 0);
+
+      expect(process.exitCode).toBe(1);
+      expect(log).toHaveBeenCalledWith(
+        '::error title=Ingest failed::No jobs were ingested',
+      );
+    },
+  );
+
+  it('reports failed boards without failing the run', () => {
+    finish([
+      { ...healthy, failedBoards: [{ board: 'missing', error: 'gone' }] },
+    ]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(log).not.toHaveBeenCalled();
+    expect(mocks.captureException).toHaveBeenCalledOnce();
   });
 });
 

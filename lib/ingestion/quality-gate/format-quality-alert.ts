@@ -5,7 +5,10 @@ import {
   QUALITY_DROP_PERSISTED,
   type QualityDropReason,
 } from './constants';
-import type { SourceQualityAlert } from './evaluate-source-quality';
+import type {
+  SourceQualityAlert,
+  SourceQualitySample,
+} from './evaluate-source-quality';
 
 export const INGEST_QUALITY_ISSUE_TITLE = '[warning] Ingest quality drop';
 
@@ -17,6 +20,8 @@ export type QualityAlertDetails = {
   eventName: string;
   sha: string;
 };
+
+export type FailedSource = Pick<SourceQualitySample, 'source' | 'error'>;
 
 const formatAverage = (value: number): string =>
   Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -41,6 +46,7 @@ const reasonText: Record<
 export const formatQualityAlertBody = (
   details: QualityAlertDetails,
   alerts: readonly SourceQualityAlert[],
+  failedSources: readonly FailedSource[] = [],
   lookbackDays = INGEST_QUALITY_LOOKBACK_DAYS,
 ): string =>
   [
@@ -50,6 +56,9 @@ export const formatQualityAlertBody = (
     `Event: ${details.eventName}`,
     `Commit: ${details.sha}`,
     '',
+    ...failedSources.map(
+      ({ source, error }) => `- ${source}: failed: ${error}`,
+    ),
     ...alerts.map(
       (alert) =>
         `- ${alert.source}: ${alert.reasons

@@ -99,3 +99,20 @@ export const evaluateSourceQuality = (
     })
     .sort(bySourceName);
 };
+
+/**
+ * A source that failed outright is reported but is not a quality drop: the
+ * ingest step already decided the run can tolerate it.
+ */
+export const evaluateIngestQuality = (
+  current: readonly SourceQualitySample[],
+  history: readonly SourceQualitySample[],
+  options: { minRuns: number; eligibleDropRatio: number },
+): { alerts: SourceQualityAlert[]; failedSources: SourceQualitySample[] } => ({
+  alerts: evaluateSourceQuality(
+    current.filter((row) => row.error === null),
+    history,
+    options,
+  ),
+  failedSources: current.filter((row) => row.error !== null),
+});

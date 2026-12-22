@@ -88,6 +88,8 @@ jobs:
           NODE_ENV: production
       # Merging a pull request is a push to main. Schedule and manual ingest already
       # run this step; a push must too, or the merge deploys migrations and skips the catalog.
+      # One failed source is a warning and leaves this step green, so the steps
+      # below still run. More than one, or no jobs at all, fails it.
       - id: ingest
         run: pnpm ingest
         if: github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'ingest')
@@ -103,6 +105,7 @@ jobs:
           NODE_ENV: production
       # A quality drop is a warning. The catalog from the ingest step stays.
       # This step fails so the run is red; metrics and the digest still run.
+      # A source the ingest step tolerated only updates the warning issue.
       - id: quality
         name: Check ingest quality
         if: steps.ingest.outcome == 'success'

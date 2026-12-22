@@ -29,16 +29,54 @@ describe('fetchWithRetry', () => {
     await expect(readJsonResponse(response)).resolves.toEqual({ ok: true });
   });
 
-  it('does not retry an ordinary forbidden response', async () => {
+  it('retries a 403 without rate-limit headers after 2s and then 5s', async () => {
+    vi.useFakeTimers();
     const fetchMock = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(jsonResponse({ error: 'forbidden' }, 403));
+      .mockResolvedValueOnce(jsonResponse({ error: 'forbidden' }, 403))
+      .mockResolvedValueOnce(jsonResponse({ error: 'forbidden' }, 403))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    const responsePromise = fetchWithRetry('https://example.com', fetchMock);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(readJsonResponse(await responsePromise)).resolves.toEqual({
+      ok: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('returns the 403 after three forbidden attempts', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      jsonResponse({ error: 'forbidden' }, 403),
+    );
+
+    const responsePromise = fetchWithRetry('https://example.com', fetchMock);
+    await vi.runAllTimersAsync();
+    const response = await responsePromise;
+
+    expect(response.status).toBe(403);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await discardResponse(response);
+  });
+
+  it.each([400, 401, 404])('does not retry a %i response', async (status) => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ error: 'rejected' }, status));
 
     const response = await fetchWithRetry('https://example.com', fetchMock);
 
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(status);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await readJsonResponse(response);
+    await discardResponse(response);
   });
 
   it('retries a rate-limited 403 after Retry-After', async () => {
