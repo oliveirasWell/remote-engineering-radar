@@ -14,7 +14,10 @@ import {
   readKeepRawPages,
   readRawRetentionDays,
 } from '../lib/ingestion/raw-pages/constants';
-import { runIngestion } from '../lib/ingestion/run-ingestion';
+import {
+  runIngestion,
+  type IngestionResult,
+} from '../lib/ingestion/run-ingestion';
 import { createAshbyAdapter } from '../lib/sources/ashby/ashby-adapter';
 import { ASHBY_BOARD_NAMES } from '../lib/sources/ashby/constants';
 import {
@@ -39,6 +42,7 @@ import { createYCombinatorAdapter } from '../lib/sources/ycombinator/ycombinator
 
 const MAX_CONFIGURED_BOARDS = 100;
 const SENTRY_FLUSH_TIMEOUT_MS = 5_000;
+const MAX_TOLERATED_SOURCE_FAILURES = 1;
 
 const companyNamesByBoard = (boards: FetchBoard[]): Record<string, string> =>
   Object.fromEntries(
@@ -97,6 +101,58 @@ export const reportIngestionSourceFailures = (
       },
     );
   });
+};
+
+// GitHub Actions ends an annotation at the first raw line break.
+const escapeAnnotation = (message: string): string =>
+  message
+    .replaceAll('%', '%25')
+    .replaceAll('\r', '%0D')
+    .replaceAll('\n', '%0A');
+
+const ingestFailureReason = (
+  failedSources: readonly { name: string }[],
+  persistedJobs: number,
+): string | undefined => {
+  if (failedSources.length > MAX_TOLERATED_SOURCE_FAILURES) {
+    return `${failedSources.length} sources failed: ${failedSources.map(({ name }) => name).join(', ')}`;
+  }
+  return persistedJobs === 0 ? 'No jobs were ingested' : undefined;
+};
+
+export const finishIngest = (result: IngestionResult): void => {
+  const failedSources = result.sources.flatMap((source) =>
+    source.error === undefined
+      ? []
+      : [{ name: source.name, error: source.error }],
+  );
+  const failedBoards = result.sources.flatMap((source) =>
+    (source.failedBoards ?? []).map((failure) => ({
+      name: source.name,
+      board: failure.board,
+      error: String(failure.status ?? failure.error),
+    })),
+  );
+  const failed = [...failedSources, ...failedBoards];
+  if (failed.length > 0) {
+    reportIngestionSourceFailures(failed);
+  }
+  failedSources.forEach(({ name, error }) =>
+    console.log(
+      `::warning title=Ingest source degraded::${escapeAnnotation(`${name} failed: ${error}`)}`,
+    ),
+  );
+
+  const failureReason = ingestFailureReason(
+    failedSources,
+    result.persistedJobs,
+  );
+  if (failureReason !== undefined) {
+    console.log(
+      `::error title=Ingest failed::${escapeAnnotation(failureReason)}`,
+    );
+    process.exitCode = 1;
+  }
 };
 
 // pg aborts each statement at query_timeout. Request traffic keeps the 30s
@@ -188,26 +244,7 @@ const main = async () => {
       ),
     });
     console.log(JSON.stringify(result, null, 2));
-
-    const failedSources = result.sources.flatMap((source) =>
-      source.error === undefined
-        ? []
-        : [{ name: source.name, error: source.error }],
-    );
-    const failedBoards = result.sources.flatMap((source) =>
-      (source.failedBoards ?? []).map((failure) => ({
-        name: source.name,
-        board: failure.board,
-        error: String(failure.status ?? failure.error),
-      })),
-    );
-    const failed = [...failedSources, ...failedBoards];
-    if (failed.length > 0) {
-      reportIngestionSourceFailures(failed);
-    }
-    if (failedSources.length > 0) {
-      process.exitCode = 1;
-    }
+    finishIngest(result);
   } finally {
     await disconnectDb(db);
     if (sentryEnabled) {

@@ -61,6 +61,10 @@ describe('normalizeJoobleJob', () => {
 });
 
 describe('createJoobleAdapter', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('asks for recent results per query and keeps only recruiting roles', async () => {
     const bodies: Array<Record<string, unknown>> = [];
     const urls: string[] = [];
@@ -102,13 +106,16 @@ describe('createJoobleAdapter', () => {
   });
 
   it('fails with a message that never carries the key', async () => {
+    vi.useFakeTimers();
     const adapter = createJoobleAdapter({
       apiKey: API_KEY,
       fetch: asFetch(async () => new Response('denied', { status: 403 })),
       now: () => NOW,
     });
 
-    const failure = await adapter.fetchJobs().catch((error: unknown) => error);
+    const failurePromise = adapter.fetchJobs().catch((error: unknown) => error);
+    await vi.runAllTimersAsync();
+    const failure = await failurePromise;
     expect(failure).toBeInstanceOf(Error);
     expect((failure as Error).message).toBe('Jooble request failed: 403');
     expect((failure as Error).message).not.toContain(API_KEY);
