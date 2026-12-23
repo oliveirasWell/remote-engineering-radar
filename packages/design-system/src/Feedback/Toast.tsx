@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../cn.js';
 
 const toast = cva(
-  'fixed inset-x-4 bottom-4 z-50 mx-auto w-fit max-w-sm border bg-card px-3 py-2',
+  'fixed inset-x-4 bottom-4 z-50 m-0 mx-auto w-fit max-w-sm border bg-card px-3 py-2',
   {
     variants: {
       tone: {
