@@ -31,7 +31,7 @@ importers:
   .:
     dependencies:
       '@oliveiraswell/ds':
-        specifier: workspace:1.1.1
+        specifier: workspace:1.2.0
         version: link:packages/design-system
       '@prisma/adapter-pg':
         specifier: 7.10.0

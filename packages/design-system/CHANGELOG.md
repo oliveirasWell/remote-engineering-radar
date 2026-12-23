@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+### Minor Changes
+
+- 2a7fdd4: Fix problems found while adopting the package: `max-h-none` now removes the `Dialog` height limit, `Dialog` returns focus to its opener when a field autofocuses, and `Hint` and `Toast` have no paragraph margin.
+
 ## 1.1.1
 
 ### Patch Changes
