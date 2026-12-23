@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+### Patch Changes
+
+- 8eb5989: Fix the darker frame around the primary button on hover.
+
 ## 1.1.0
 
 - Components: `Button`, form controls, `Hint`, `Alert`, `Toast`, sheet parts,
