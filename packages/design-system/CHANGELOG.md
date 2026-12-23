@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+### Patch Changes
+
+- 5282102: The `Dialog` panel no longer shows an outline when it takes focus.
+
 ## 1.2.0
 
 ### Minor Changes
