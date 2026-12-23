@@ -18,6 +18,12 @@ Sentry DSN is not committed; it is set in Vercel / local `.env.local` only. The 
 measurement id is a public client identifier set as `NEXT_PUBLIC_GA_MEASUREMENT_ID`
 in Vercel Production only; it is not committed.
 
+## Scheduled jobs
+
+- The `Ingest` cron checks in to the Sentry Cron Monitor `radar-ingest`, which
+  alerts on a missed, failed or overlong run. The free plan includes one monitor.
+- Ingest and newsletter errors are captured as Sentry events.
+
 ## Acceptance
 
 - App builds and tests pass with Sentry env vars unset (local/CI default)

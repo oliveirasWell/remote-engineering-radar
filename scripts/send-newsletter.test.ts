@@ -20,7 +20,7 @@ import {
 import { ResendError, resendRequest } from '../lib/newsletter/resend';
 import { SEGMENT_ENV_BY_LOCALE } from '../lib/newsletter/segment-for-locale/segment-for-locale';
 import { contactIdFromToken } from '../lib/newsletter/unsubscribe-token/unsubscribe-token';
-import { sendNewsletter } from './send-newsletter';
+import { reportNewsletterFailure, sendNewsletter } from './send-newsletter';
 
 vi.mock('../lib/newsletter/resend', async () => {
   const actual = await vi.importActual<
@@ -339,4 +339,17 @@ it('falls back to English when the stored locale is unknown', async () => {
   expect(batches.flat()[0].subject).toBe(
     messagesFor('en').newsletter.digest.subject,
   );
+});
+
+describe('reportNewsletterFailure', () => {
+  it('reports the failure to Sentry under the newsletter job', () => {
+    const captureException = vi.fn();
+    const error = new Error('batch failed');
+
+    reportNewsletterFailure(error, captureException);
+
+    expect(captureException).toHaveBeenCalledWith(error, {
+      tags: { job: 'newsletter' },
+    });
+  });
 });

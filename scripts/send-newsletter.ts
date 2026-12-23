@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import * as Sentry from '@sentry/node';
 import { createDb, disconnectDb, type RootDb } from '../lib/db/client';
 import { countryFilter } from '../lib/db/repositories/country-filter';
 import { focusFilter } from '../lib/db/repositories/focus-filter';
@@ -21,6 +22,7 @@ import {
   ResendError,
   resendConfig,
 } from '../lib/newsletter/resend';
+import { initIngestSentry, SENTRY_FLUSH_TIMEOUT_MS } from './ingest';
 import {
   configuredSegmentIds,
   digestLocale,
@@ -293,10 +295,18 @@ export const sendNewsletter = async (
   return planned.length;
 };
 
+export const reportNewsletterFailure = (
+  error: unknown,
+  captureException: typeof Sentry.captureException = Sentry.captureException,
+): void => {
+  captureException(error, { tags: { job: 'newsletter' } });
+};
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  const sentryEnabled = initIngestSentry();
   const db = createDb();
   sendNewsletter(db)
     .then((count) => console.log(`Newsletter: ${count} emails`))
@@ -305,7 +315,13 @@ if (
         'Newsletter failed:',
         error instanceof Error ? error.message : 'Error',
       );
+      reportNewsletterFailure(error);
       process.exitCode = 1;
     })
-    .finally(() => disconnectDb(db));
+    .finally(async () => {
+      await disconnectDb(db);
+      if (sentryEnabled) {
+        await Sentry.flush(SENTRY_FLUSH_TIMEOUT_MS);
+      }
+    });
 }

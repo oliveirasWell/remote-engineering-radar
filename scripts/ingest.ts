@@ -41,7 +41,7 @@ import { createQuaveAdapter } from '../lib/sources/quave/quave-adapter';
 import { createYCombinatorAdapter } from '../lib/sources/ycombinator/ycombinator-adapter';
 
 const MAX_CONFIGURED_BOARDS = 100;
-const SENTRY_FLUSH_TIMEOUT_MS = 5_000;
+export const SENTRY_FLUSH_TIMEOUT_MS = 5_000;
 const MAX_TOLERATED_SOURCE_FAILURES = 1;
 
 const companyNamesByBoard = (boards: FetchBoard[]): Record<string, string> =>
