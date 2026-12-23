@@ -23,7 +23,7 @@ export const Dialog = ({ onClose, className, ...props }: DialogProps) => {
       <SheetPanel
         aria-modal="true"
         className={cn(
-          'h-full max-h-none border-0 md:h-auto md:max-h-sheet-height md:border',
+          'h-full max-h-none border-0 outline-none md:h-auto md:max-h-sheet-height md:border',
           className,
         )}
         onClick={(event) => event.stopPropagation()}

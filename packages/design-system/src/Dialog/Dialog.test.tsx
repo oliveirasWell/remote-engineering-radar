@@ -34,6 +34,10 @@ describe('Dialog', () => {
     expect(dialog).toHaveFocus();
   });
 
+  it('draws no outline around the focused panel', () => {
+    expect(renderDialog().dialog).toHaveClass('outline-none');
+  });
+
   it('closes on Escape and on a backdrop click only', () => {
     const { dialog, onClose } = renderDialog();
 
