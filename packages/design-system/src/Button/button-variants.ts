@@ -14,7 +14,7 @@ const recipe = cva(
         default:
           'border-border bg-background text-foreground hover:bg-muted disabled:hover:bg-background',
         primary:
-          'border-primary bg-primary text-primary-foreground hover:bg-primary/90 disabled:hover:bg-primary',
+          'border-primary bg-primary text-primary-foreground hover:border-transparent hover:bg-primary/90 disabled:hover:border-primary disabled:hover:bg-primary',
         destructive:
           'border-destructive bg-background text-destructive hover:bg-muted disabled:hover:bg-background',
         link: 'min-h-0 border-0 bg-transparent p-0 text-muted-foreground underline',

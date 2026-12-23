@@ -25,6 +25,13 @@ describe('Button', () => {
     expect(renderButton({ variant })).toHaveClass(className);
   });
 
+  it('hides the primary border on hover so it does not frame the fill', () => {
+    expect(renderButton({ variant: 'primary' })).toHaveClass(
+      'hover:border-transparent',
+      'disabled:hover:border-primary',
+    );
+  });
+
   it('drops the box of a link variant', () => {
     const button = renderButton({ variant: 'link' });
 
