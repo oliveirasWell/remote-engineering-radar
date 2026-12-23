@@ -67,4 +67,32 @@ describe('Dialog', () => {
     expect(opener).toHaveFocus();
     opener.remove();
   });
+
+  it('returns focus to the opener when a field focused itself', () => {
+    const opener = document.body.appendChild(document.createElement('button'));
+    opener.focus();
+    const { unmount } = render(
+      <Dialog aria-label={NAME} onClose={vi.fn()}>
+        <input autoFocus />
+      </Dialog>,
+    );
+
+    unmount();
+
+    expect(opener).toHaveFocus();
+    opener.remove();
+  });
+
+  it('lets a caller remove the height limit', () => {
+    render(
+      <Dialog aria-label={NAME} className="md:max-h-none" onClose={vi.fn()}>
+        {FIRST}
+      </Dialog>,
+    );
+
+    expect(screen.getByRole('dialog')).not.toHaveClass(
+      'max-h-sheet-height',
+      'md:max-h-sheet-height',
+    );
+  });
 });

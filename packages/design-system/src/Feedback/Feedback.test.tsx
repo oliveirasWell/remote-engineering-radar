@@ -13,6 +13,12 @@ describe('Feedback', () => {
     expect(screen.getByText(MESSAGE)).toHaveClass('text-muted-foreground');
   });
 
+  it.each([Hint, Toast])('has no paragraph margin', (Component) => {
+    render(<Component>{MESSAGE}</Component>);
+
+    expect(screen.getByText(MESSAGE)).toHaveClass('m-0');
+  });
+
   it('announces an alert', () => {
     render(<Alert>{MESSAGE}</Alert>);
 
