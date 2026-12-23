@@ -14,7 +14,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      pull-requests: write
       # npm Trusted Publishing: the registry accepts this OIDC token, so no
       # NPM_TOKEN exists and provenance is attached automatically.
       id-token: write
@@ -30,11 +29,21 @@ jobs:
           cache: pnpm
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
+      - name: Version packages on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HUSKY: 0
+        run: |
+          pnpm release:version
+          git add --all
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --message 'chore: version packages'
+          gh auth setup-git
+          git push origin HEAD:main
       - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          version-script: pnpm release:version
           publish-script: pnpm release:publish
-          pr-title: 'chore: version packages'
-          commit-message: 'chore: version packages'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
