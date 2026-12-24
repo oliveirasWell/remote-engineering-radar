@@ -42,6 +42,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # Before the install, so a failure there is also reported.
+      - name: Start Sentry cron check-in
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: node scripts/sentry-check-in.ts in_progress
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
       - run: pnpm install --frozen-lockfile
       # Apply schema before pnpm check. Vercel ships the new release in
       # parallel; waiting on the test suite lets GET / query columns that
@@ -148,6 +155,7 @@ jobs:
           RESEND_SEGMENT_ID: ${{ vars.RESEND_SEGMENT_ID }}
           RESEND_SEGMENT_ID_PT_BR: ${{ vars.RESEND_SEGMENT_ID_PT_BR }}
           SITE_URL: ${{ vars.SITE_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           NODE_ENV: production
       # continue-on-error keeps the job green, so failure() would not see
       # these steps. Check their outcomes and leave the catalog run green.
@@ -171,3 +179,9 @@ jobs:
           INGEST_EVENT_NAME: ${{ github.event_name }}
           INGEST_SHA: ${{ github.sha }}
         run: pnpm exec tsx scripts/ingest-failure-alert.ts
+      - name: Finish Sentry cron check-in
+        if: always() && github.event_name == 'schedule'
+        continue-on-error: true
+        run: node scripts/sentry-check-in.ts ${{ job.status }}
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
