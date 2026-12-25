@@ -1,55 +1,60 @@
 @AGENTS.md
 
-Use const arrow functions instead of function declarations. Prefer named exports unless a framework requires a default export; in that case, define a named const and export it only as default.
+# Remote Engineering Radar
 
-All source code, tests, comments, commit messages, and documentation must be written in English.
+Public radar for remote software engineering jobs. Next.js App Router, React, TypeScript, and Tailwind CSS on Vercel; Prisma and PostgreSQL (Supabase); a GraphQL Yoga API; Vitest. GitHub Actions ingests, deduplicates, and scores jobs. `app/` holds routes, `components/` UI, `lib/` domain code and source adapters, `scripts/` CLIs, `packages/design-system` the published `@oliveiraswell/ds`, and `specs/` requirements and decisions.
 
-Use a RED-GREEN-REFACTOR workflow for behavioral changes. RED must fail on an assertion for the intended behavior, GREEN must be the minimum implementation, and REFACTOR must keep the suite green. Report both runs with their real counts: the failing assertion before, the passing suite after. A change that alters no behavior still runs its test first, where passing before and after is the correct result.
+## Checks
 
-Destructure consumed component props. Prefix a parameter with an underscore only when it is intentionally unused.
+Use Node 24 (`.nvmrc`) and pnpm 11.22.0. Run the narrowest check first.
 
-Keep page components focused on composition. Move related state and query orchestration into a dedicated hook when they form one workflow.
+```bash
+pnpm vitest run <file>  # one test file
+pnpm format:check       # Prettier, including Markdown; `pnpm format` fixes
+pnpm lint               # ESLint, zero warnings
+pnpm typecheck
+pnpm test               # full suite, no Docker
+pnpm check              # format, lint, types, tests, Prisma schema
+pnpm quality            # check + build, dead code, circular imports, boundaries
+pnpm db:smoke           # migrations in a disposable container; needs Docker
+```
 
-## Modules and folders
+CI runs `release:check` (PRs only), `db:deploy` on a throwaway database, `quality`, `db:smoke`, and `pnpm audit --prod`.
 
-Prefer one primary export per implementation file. Create an `index.ts` barrel only when a folder exposes multiple public symbols; remove single-symbol `index.ts` files and import the implementation file directly. Leaf modules import sibling files directly, never their own barrel.
+## Guardrails
 
-Place components, hooks, and standalone utilities that have direct tests in a dedicated folder containing the implementation and its test. Keep route and library tests in their owning architectural layer.
+- Never touch the production database or its environment variables. Merging to `main` runs `.github/workflows/ingest.yml`, which applies migrations to production and then ingests.
+- `pnpm db:dev`, `db:deploy`, and `ingest` read `.env.local`; keep it pointed at the local database. Create migrations with `pnpm db:dev`. `pnpm db:reset` deletes local data.
+- Vercel deploys in parallel with the migration, so keep migrations backward compatible.
+- Published `packages/design-system` changes need `pnpm changeset`; internal ones use the `no-release` label.
+- Never commit secrets or machine-local files (`.env*` except `.env.example`, `.claude/settings.local.json`, `.serena/`). Never expose server secrets through `NEXT_PUBLIC_*`.
 
-Group a module's related static values (paths, messages, cache durations, lookups) into a single `constants.ts`. A file whose exports are only types or interfaces must be named `types.ts`. A value and its derived type may coexist in a `constants.ts` file.
+## Git and pull requests
 
-## Strings
+- Work on a branch and open a PR. Never push to `main`. Use conventional commit messages.
+- Before pushing, run `pnpm format:check` and `pnpm lint`. After pushing, watch CI with `gh pr checks --watch` and fix failures.
+- Resolve conflicts by merging the base branch into the PR branch; in a stack, go one branch at a time from the bottom up. Never rebase or force-push.
 
-Keep duplicated UI copy in a `constants.ts` next to the component and import it from both the component and its test. Single-use strings may stay inline. Do not create `.copy`, `.text`, or similar suffix files.
+## Code
 
-In tests, executable domain or API string literals (names, queries, URLs, messages, status codes) must come from fixtures, factories, contracts, or named constants. Framework and test-API vocabulary — Testing Library roles, HTML attributes, global names like `fetch`, and CSS selectors — may be written inline, as may import paths and `describe`/`it` titles.
+- Write code, tests, comments, commits, and docs in English.
+- Use const arrow functions and named exports. If a framework requires a default export, define a named const and export it only as default.
+- Destructure consumed props. Prefix a parameter with `_` only when it is intentionally unused.
+- Keep pages focused on composition; move state and query orchestration that form one workflow into a dedicated hook.
+- Prefer one primary export per file. Add an `index.ts` barrel only for multiple public symbols; leaf modules import siblings directly, never their own barrel.
+- Give directly tested components, hooks, and utilities a folder with the implementation and its test. Route and library tests stay in their layer.
+- Group a module's static values in `constants.ts`, with any derived types. Type-only files are named `types.ts`. Do not prefix files or folders with underscores.
+- Name repeated API paths, messages, normalization rules, cache durations, and timeouts as constants; time constants include the unit (`_MS`, `_SECONDS`).
+- Put duplicated UI copy in a `constants.ts` beside the component, shared with its test; single-use strings may stay inline. No `.copy` or `.text` files.
+- Prefer lookup tables and array operations to repetitive conditionals. Keep global CSS to reset and document-level styles; delete unused styles.
+- Interaction rules (minimum search length, debounce) belong to the client workflow. Routes normalize input and delegate, repeating a guard only for security, data integrity, or an external contract.
+- Store temperatures in Celsius and fetch `units=metric`. Units are presentation-only: a client toggle defaults to Fahrenheit and converts at render with `Intl.NumberFormat`.
+- Pin exact dependency versions (no `^` or `~`). Keep one runtime-version source of truth, consumed by CI.
 
-## Behavior and boundaries
+## Tests
 
-Extract repeated API paths, error messages, normalization rules, cache durations, and timeouts into named constants. Time-based constant names must include their unit, such as `_MS` or `_SECONDS`.
-
-Keep interaction eligibility rules, such as minimum search length and debounce behavior, in the client workflow that owns the interaction. Do not duplicate those guards in route handlers unless they protect security, data integrity, or an independent external contract. Routes normalize transport input and delegate.
-
-Do not test library configuration or trivial forwarding. Assert observable behavior, user-visible output, boundaries, or external contracts. Reuse test factories and setup helpers instead of duplicating fixtures, Query Clients, or responses.
-
-Classify support modules by behavior: mocks replace dependencies, factories create data or instances, fixtures are static data, builders deterministically assemble values, and render helpers mount UI. Place reusable `create*` modules under `factories` and `build*` modules under `builders`. Fixtures must be self-contained and carry all of an object's data without spreading another fixture.
-
-## Temperature
-
-The domain stores temperatures in canonical Celsius. The provider adapter always fetches `units=metric`. Unit selection is presentation-only: a client-side toggle defaults to Fahrenheit (matching the reference) and converts Celsius to the selected unit at render via `Intl.NumberFormat`.
-
-## Misc
-
-Prefer explicit response-contract assertions over generic helpers that scan JSON responses for secrets. Test the response status and exact public shape at the route boundary.
-
-Prefer immutable lookup tables and array operations over repetitive conditional chains when the behavior is data-driven.
-
-Keep global CSS limited to genuine reset and document-level styles. Delete unused scaffold styles and colocate feature styling with its component.
-
-Do not version machine-local configuration such as `.claude/settings.local.json` or `.serena/`. Keep one runtime-version source of truth and make CI consume it.
-
-Do not prefix application files or folders with underscores to imply privacy. Use descriptive module names. Uppercase constants may use underscores to separate words and explicit unit suffixes.
-
-Component tests that require browser APIs must use the `// @vitest-environment jsdom` docblock. Route handlers, schemas, and adapters must keep Vitest's Node environment.
-
-Use Node 24 and pnpm 11.22.0. Dependency versions in `package.json` must be exact and must not use `^` or `~` ranges.
+- Behavior changes follow RED-GREEN-REFACTOR: RED fails on the intended assertion, GREEN is the minimum implementation. Other changes pass before and after. Report both runs with real counts.
+- Assert observable behavior, boundaries, and external contracts, not library configuration or trivial forwarding. At routes, assert the status and exact public shape, not generic secret scans.
+- Domain and API literals come from fixtures, factories, contracts, or constants. Roles, HTML attributes, globals, selectors, import paths, and titles may be inline.
+- Mocks replace dependencies, `factories/` hold `create*`, `builders/` hold deterministic `build*`, fixtures are self-contained static data, and render helpers mount UI. Reuse them.
+- Component tests that need browser APIs use `// @vitest-environment jsdom`; routes, schemas, and adapters stay on Node.
