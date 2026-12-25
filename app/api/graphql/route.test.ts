@@ -77,7 +77,7 @@ beforeEach(() => {
   vi.stubEnv('RADAR_API_TOKEN', TOKEN);
   vi.mocked(getJobsPageData)
     .mockReset()
-    .mockResolvedValue({ jobs: [TEST_REPORT_JOB] });
+    .mockResolvedValue({ jobs: [TEST_REPORT_JOB], total: 1 });
   vi.mocked(getJobDetailData)
     .mockReset()
     .mockResolvedValue({ job: { ...TEST_REPORT_JOB, id: JOB_ID } });
@@ -133,6 +133,7 @@ describe('POST /api/graphql', () => {
       jobs: Array.from({ length: JOBS_PAGE_LIMIT }, (_, index) =>
         jobWithId(index),
       ),
+      total: JOBS_PAGE_LIMIT,
     });
 
     const response = await postGraphql({

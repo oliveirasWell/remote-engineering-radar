@@ -1,10 +1,16 @@
+import { cacheLife } from 'next/cache';
 import { getDb } from '@/lib/db/client';
 import { createCompaniesRepository } from '@/lib/db/repositories/companies-repository';
 import { createJobsRepository } from '@/lib/db/repositories/jobs-repository';
 import { createTestDb } from '@/lib/db/test/create-test-db';
 import type { Job } from '@/lib/jobs/types';
-import { getJobDetailData, getJobsPageData } from './get-jobs-page-data';
+import {
+  getJobDetailData,
+  getJobsPageData,
+  searchJobsPageData,
+} from './get-jobs-page-data';
 
+vi.mock('next/cache', () => ({ cacheLife: vi.fn() }));
 vi.mock('@/lib/db/client', () => ({ getDb: vi.fn() }));
 vi.mock(
   '@/lib/db/repositories/companies-repository',
@@ -78,6 +84,58 @@ describe('getJobsPageData', () => {
     expect(
       (await getJobsPageData({ limit: 2 })).jobs.map((job) => job.id),
     ).toEqual(newestIds.slice(0, 2));
+  });
+
+  it('pages through tied jobs without gaps or repeats and counts every match', async () => {
+    const db = await createTestDb();
+    vi.mocked(getDb).mockReturnValue(db);
+    const company = await createCompaniesRepository(db).create(PUBLIC_COMPANY);
+    const jobsRepository = createJobsRepository(db);
+    const postedAt = new Date();
+    const ids: string[] = [];
+    for (const index of [0, 1, 2, 3, 4]) {
+      const job = await jobsRepository.create({
+        ...MISSING_COMPANY_JOB,
+        sourceJobId: `tied-${index}`,
+        companyId: company.id,
+        postedAt,
+      });
+      ids.push(job.id);
+    }
+
+    const pages = await Promise.all(
+      [undefined, 2, 3, 4].map((page) => getJobsPageData({ page, limit: 2 })),
+    );
+
+    expect(pages.map(({ jobs }) => jobs.map((job) => job.id))).toEqual([
+      ids.toSorted().slice(0, 2),
+      ids.toSorted().slice(2, 4),
+      ids.toSorted().slice(4),
+      [],
+    ]);
+    expect(pages.map(({ total }) => total)).toEqual([5, 5, 5, 5]);
+  });
+
+  it('reads a text search without opening a persistent cache entry', async () => {
+    const db = await createTestDb();
+    vi.mocked(getDb).mockReturnValue(db);
+    const company = await createCompaniesRepository(db).create(PUBLIC_COMPANY);
+    await createJobsRepository(db).create({
+      ...MISSING_COMPANY_JOB,
+      companyId: company.id,
+    });
+    vi.mocked(cacheLife).mockClear();
+
+    await expect(
+      searchJobsPageData({ q: PUBLIC_COMPANY.name }),
+    ).resolves.toMatchObject({
+      jobs: [{ title: MISSING_COMPANY_JOB.title }],
+      total: 1,
+    });
+    await expect(
+      searchJobsPageData({ q: FALLBACK_NAMED_COMPANY.name }),
+    ).resolves.toEqual({ jobs: [], total: 0 });
+    expect(cacheLife).not.toHaveBeenCalled();
   });
 
   it('distinguishes missing company names from actual names matching the fallback', async () => {

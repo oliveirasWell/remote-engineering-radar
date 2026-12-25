@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { cache, Suspense } from 'react';
 import { ReportLoading } from '@/components/report/ReportLoading/ReportLoading';
-import { getJobsPageData } from '@/lib/report/get-jobs-page-data';
+import {
+  getJobsPageData,
+  searchJobsPageData,
+} from '@/lib/report/get-jobs-page-data';
 import { reportDatabaseConfigured } from '@/lib/report/report-database-configured';
 import type { JobCountrySlug, JobFocusSlug } from '@/lib/jobs/constants';
 import { routeLocale } from '@/lib/i18n/route-locale/route-locale';
@@ -24,8 +27,10 @@ const readJobs = cache(
     focus: JobFocusSlug | undefined,
     company: string | undefined,
     minimumScore: number | undefined,
+    q: string | undefined,
+    page: number | undefined,
   ) =>
-    getJobsPageData({
+    (q ? searchJobsPageData : getJobsPageData)({
       technology,
       seniority,
       remote,
@@ -33,6 +38,8 @@ const readJobs = cache(
       focus,
       company,
       minimumScore,
+      q,
+      page,
       limit: JOBS_PAGE_LIMIT,
     }),
 );
@@ -40,7 +47,7 @@ const readJobs = cache(
 const readResults = async (params: JobsSearchParams) => {
   const filters = parseJobFilters(params);
   if (!reportDatabaseConfigured()) {
-    return { filters, data: { jobs: [] } };
+    return { filters, data: { jobs: [], total: 0 } };
   }
   const data = await readJobs(
     filters.technology,
@@ -50,6 +57,8 @@ const readResults = async (params: JobsSearchParams) => {
     filters.focus,
     filters.company,
     filters.minimumScore,
+    filters.q,
+    filters.page,
   );
   return { filters, data };
 };
@@ -72,6 +81,8 @@ export const generateMetadata = async ({
       focus: filters.focus,
       company: filters.company,
       minimumScore: filters.minimumScore,
+      q: filters.q,
+      page: filters.page,
     },
     await routeLocale(params),
   );

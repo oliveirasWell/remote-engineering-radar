@@ -7,7 +7,11 @@ import type { JobFilters } from '@/lib/report/get-jobs-page-data';
 import { REMOTE_POLICY_REMOTE } from '@/lib/jobs/constants';
 import { parseCountryFilter } from '@/lib/report/parse-country-filter';
 import { parseFocusFilter } from '@/lib/report/parse-focus-filter';
-import { JOBS_PAGE_LIMIT } from './constants';
+import {
+  JOB_SEARCH_MAX_LENGTH,
+  JOBS_MAX_PAGE,
+  JOBS_PAGE_LIMIT,
+} from './constants';
 
 export type JobsSearchParams = {
   technology?: string | string[];
@@ -17,6 +21,8 @@ export type JobsSearchParams = {
   focus?: string | string[];
   company?: string | string[];
   minimumScore?: string | string[];
+  q?: string | string[];
+  page?: string | string[];
 };
 
 const MAX_SCORE = 100;
@@ -63,6 +69,28 @@ const readMinimumScore = (
   return parsed > 0 && parsed <= MAX_SCORE ? parsed : undefined;
 };
 
+/** Control characters go too: Postgres rejects a NUL inside text. */
+const readSearch = (
+  value: string | string[] | undefined,
+): string | undefined =>
+  typeof value === 'string'
+    ? value
+        .replaceAll(/[\s\p{Cc}]+/gu, ' ')
+        .trim()
+        .slice(0, JOB_SEARCH_MAX_LENGTH)
+        .trim() || undefined
+    : undefined;
+
+/**
+ * Page 1 is the absent value, so it shares the unpaged cache key and
+ * canonical. Every page past the cap collapses into one key.
+ */
+const readPage = (value: string | string[] | undefined): number | undefined => {
+  const raw = typeof value === 'string' ? value.trim() : '';
+  const page = /^\d+$/.test(raw) ? Number(raw) : 1;
+  return page > 1 ? Math.min(page, JOBS_MAX_PAGE + 1) : undefined;
+};
+
 export const parseJobFilters = (params: JobsSearchParams): JobFilters => ({
   technology: matchOption(TECHNOLOGY_NAMES, params.technology),
   seniority: matchOption(JOB_SENIORITY_LEVELS, params.seniority),
@@ -74,5 +102,7 @@ export const parseJobFilters = (params: JobsSearchParams): JobFilters => ({
   focus: parseFocusFilter(params.focus),
   company: readCompany(params.company),
   minimumScore: readMinimumScore(params.minimumScore),
+  q: readSearch(params.q),
+  page: readPage(params.page),
   limit: JOBS_PAGE_LIMIT,
 });
