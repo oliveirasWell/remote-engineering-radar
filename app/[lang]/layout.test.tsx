@@ -16,8 +16,9 @@ import { messagesFor } from '@/lib/i18n/messages';
 import { getLatestIngestNewJobs } from '@/lib/report/get-latest-ingest-new-jobs';
 import GlobalError from '../global-error';
 import { HOME_SECTIONS } from './home-constants';
+import { SHARE_IMAGE } from './constants';
 import { I18N_TEST } from './i18n-fixtures';
-import RootLayout from './layout';
+import RootLayout, { generateMetadata } from './layout';
 
 vi.mock('next/font/google', () => ({ Inter: () => ({ variable: '' }) }));
 vi.mock('next/script', () => ({
@@ -75,6 +76,26 @@ afterEach(() => {
     new URLSearchParams() as ReturnType<typeof useSearchParams>,
   );
   vi.restoreAllMocks();
+});
+
+describe('share image', () => {
+  it.each([I18N_TEST.english, I18N_TEST.portuguese] as const)(
+    'gives every %s page an image with its size and localized alt text',
+    async (lang) => {
+      await expect(
+        generateMetadata({ params: Promise.resolve({ lang }) }),
+      ).resolves.toMatchObject({
+        openGraph: {
+          images: [
+            {
+              ...SHARE_IMAGE,
+              alt: messagesFor(lang).app.shareImageAlt,
+            },
+          ],
+        },
+      });
+    },
+  );
 });
 
 describe('site language and navigation', () => {

@@ -79,6 +79,18 @@ describe('locale routes', () => {
     });
   });
 
+  it('sends the internal filtered route to the home page it duplicates', () => {
+    const permanent = LOCALE_REDIRECTS.filter((route) => !route.has);
+    expect(routeFor(permanent, '/filtered')).toMatchObject({
+      destination: '/',
+      permanent: true,
+    });
+    expect(routeFor(permanent, '/pt-BR/filtered')).toMatchObject({
+      destination: '/pt-BR',
+      permanent: true,
+    });
+  });
+
   it('sends a returning Portuguese reader from an unprefixed page to its Portuguese URL', () => {
     const returning = LOCALE_REDIRECTS.filter((route) => route.has);
     for (const route of returning) {

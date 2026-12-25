@@ -39,4 +39,5 @@ export const TEST_REPORT_JOB = {
   reasons: ['Matches the focus stack'],
   description: 'Build React applications with TypeScript.',
   source: 'greenhouse',
+  countries: ['brazil'],
 } satisfies ReportJobDetail;

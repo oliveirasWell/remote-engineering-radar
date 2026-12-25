@@ -49,6 +49,17 @@ it('renders the unfiltered home and its canonical metadata without request searc
   });
 });
 
+it('describes the site and its publisher as JSON-LD', async () => {
+  vi.stubEnv(DATABASE_URL_ENV, '');
+  const { container } = render(<I18nProvider>{await Home()}</I18nProvider>);
+
+  const types = [
+    ...container.querySelectorAll('script[type="application/ld+json"]'),
+  ].map((script) => JSON.parse(script.textContent ?? '')['@type']);
+  expect(types).toStrictEqual(['WebSite', 'Organization']);
+  vi.unstubAllEnvs();
+});
+
 it('renders an empty home without reading companies when no database is configured', async () => {
   vi.mocked(getCompaniesPageData).mockClear();
   vi.stubEnv(DATABASE_URL_ENV, '');

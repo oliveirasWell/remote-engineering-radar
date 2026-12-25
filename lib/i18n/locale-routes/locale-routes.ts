@@ -28,6 +28,10 @@ export const LOCALE_REDIRECTS = [
   // One URL per English page.
   { source: '/en', destination: '/', permanent: true },
   { source: '/en/:path*', destination: '/:path*', permanent: true },
+  // The filtered home is a rewrite target; requested by its own path it would
+  // duplicate the home page.
+  { source: '/filtered', destination: '/', permanent: true },
+  { source: '/pt-BR/filtered', destination: '/pt-BR', permanent: true },
   // The language picker's cookie keeps a reader in Portuguese. There is no
   // Accept-Language redirect: crawlers send none.
   {

@@ -7,7 +7,7 @@ import {
   type JobCountrySlug,
   type JobFocusSlug,
 } from '@/lib/jobs/constants';
-import { SITEMAP_CACHE_LIFE } from './constants';
+import { REPORT_CACHE_LIFE } from '@/lib/report/constants';
 
 /** Jobs the site lists under one country or focus filter. */
 export const filterJobCount = async (filter: {
@@ -15,7 +15,7 @@ export const filterJobCount = async (filter: {
   focus?: JobFocusSlug;
 }): Promise<number> => {
   'use cache';
-  cacheLife(SITEMAP_CACHE_LIFE);
+  cacheLife(REPORT_CACHE_LIFE);
   return createJobsRepository(getDb()).countActive({
     ...filter,
     maxAgeMs: JOB_MAX_AGE_MS,

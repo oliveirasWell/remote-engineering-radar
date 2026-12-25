@@ -1,4 +1,5 @@
 import { Prisma, type Job as PrismaJob } from '@prisma/client';
+import { LANE_ROLE_FOCUS_VALUES } from '@/lib/classification/lanes/lane-strategies';
 import type { JobGeography } from '@/lib/classification/types';
 import {
   JOB_MAX_AGE_MS,
@@ -9,6 +10,7 @@ import {
 } from '@/lib/jobs/constants';
 import { contentHash } from '@/lib/jobs/content-hash';
 import type { Job, JobCard, NewJob } from '@/lib/jobs/types';
+import { SITEMAP_MAX_JOBS } from '@/lib/seo/constants';
 import type { Db } from '../client';
 import { runInTransaction } from '../run-in-transaction';
 import { countryFilter } from './country-filter';
@@ -324,13 +326,21 @@ export const createJobsRepository = (db: Db) => ({
       where: {
         isActive: true,
         remotePolicy: REMOTE_POLICY_REMOTE,
-        ...coalescedPostedAtFilter(
-          'gte',
-          new Date(now.getTime() - JOB_MAX_AGE_MS),
-        ),
+        AND: [
+          coalescedPostedAtFilter(
+            'gte',
+            new Date(now.getTime() - JOB_MAX_AGE_MS),
+          ),
+          {
+            OR: LANE_ROLE_FOCUS_VALUES.map((lane) => ({
+              roleFocus: { array_contains: [lane] },
+            })),
+          },
+        ],
       },
       select: { id: true },
-      orderBy: { id: 'asc' },
+      orderBy: JOB_ORDER_BY.newest,
+      take: SITEMAP_MAX_JOBS,
     }),
 
   findBySourceJobId: async (

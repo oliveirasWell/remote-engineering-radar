@@ -6,6 +6,8 @@ export const DEFAULT_LOCALE: Locale = 'en';
 export const EN_MESSAGES = {
   app: {
     name: 'Remote Engineering Radar',
+    shareImageAlt:
+      'Remote Engineering Radar on a monitor in a dark office, city skyline at dusk through the window',
     focusStack:
       'React, TypeScript, Node.js, GraphQL, React Native, and Cloud & Ops',
     description:
@@ -108,8 +110,9 @@ export const EN_MESSAGES = {
   jobDetailMeta: {
     title: (title: string, company: string | null) =>
       company ? `${title} at ${company}` : title,
-    description: (title: string, location: string | null) =>
-      `${title}. Remote engineering opportunity${location ? ` in ${location}` : ''}. View the role and original listing.`,
+    workModel: (model: string) => `Work model: ${model}`,
+    technologies: (names: string) => `Technologies: ${names}`,
+    location: (place: string) => `Location: ${place}`,
   },
   seo: {
     homeTitle: 'Remote React, Cloud & Product Jobs',
@@ -347,6 +350,8 @@ export const EN_MESSAGES = {
 export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
   app: {
     name: 'Remote Engineering Radar',
+    shareImageAlt:
+      'Remote Engineering Radar em um monitor em um escritório escuro, com a cidade ao anoitecer pela janela',
     focusStack:
       'React, TypeScript, Node.js, GraphQL, React Native e Cloud & Ops',
     description:
@@ -450,8 +455,9 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
   jobDetailMeta: {
     title: (title: string, company: string | null) =>
       company ? `${title} na ${company}` : title,
-    description: (title: string, location: string | null) =>
-      `${title}. Oportunidade remota de engenharia${location ? ` em ${location}` : ''}. Veja a vaga e o anúncio original.`,
+    workModel: (model: string) => `Modelo de trabalho: ${model}`,
+    technologies: (names: string) => `Tecnologias: ${names}`,
+    location: (place: string) => `Local: ${place}`,
   },
   seo: {
     homeTitle: 'Vagas remotas em React, Cloud e Produto',

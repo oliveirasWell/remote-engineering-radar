@@ -1,5 +1,7 @@
 import { connection } from 'next/server';
+import { LANE_ROLE_FOCUS_VALUES } from '@/lib/classification/lanes/lane-strategies';
 import { getDb } from '@/lib/db/client';
+import { JOB_ORDER_BY } from '@/lib/db/repositories/constants';
 import {
   TEST_JOB_ID,
   TEST_REPORT_ERROR_MESSAGE,
@@ -14,6 +16,7 @@ import {
   GUIDE_PATH,
   MIN_INDEXABLE_JOBS,
   PRIVACY_PATH,
+  SITEMAP_MAX_JOBS,
 } from '@/lib/seo/constants';
 import { filterJobCount } from '@/lib/seo/filter-job-count';
 import sitemap from './sitemap';
@@ -81,13 +84,23 @@ describe('sitemap', () => {
       where: {
         isActive: true,
         remotePolicy: REMOTE_POLICY_REMOTE,
-        OR: [
-          { postedAt: { gte: cutoff } },
-          { postedAt: null, firstSeenAt: { gte: cutoff } },
+        AND: [
+          {
+            OR: [
+              { postedAt: { gte: cutoff } },
+              { postedAt: null, firstSeenAt: { gte: cutoff } },
+            ],
+          },
+          {
+            OR: LANE_ROLE_FOCUS_VALUES.map((lane) => ({
+              roleFocus: { array_contains: [lane] },
+            })),
+          },
         ],
       },
       select: { id: true },
-      orderBy: { id: 'asc' },
+      orderBy: JOB_ORDER_BY.newest,
+      take: SITEMAP_MAX_JOBS,
     });
   });
 

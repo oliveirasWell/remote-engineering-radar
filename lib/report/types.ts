@@ -37,6 +37,7 @@ export type ReportJobDetail = ReportJobListing & {
   reasons: string[];
   description: string | null;
   source: string;
+  countries: string[];
 };
 
 export type ReportCompanyCard = {

@@ -16,3 +16,9 @@ export const OPEN_GRAPH_LOCALES: Record<Locale, string> = {
   en: 'en_US',
   'pt-BR': 'pt_BR',
 };
+
+export const SHARE_IMAGE = {
+  url: '/opengraph-image.jpg',
+  width: 1200,
+  height: 630,
+} as const;
