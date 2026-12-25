@@ -916,6 +916,49 @@ describe('createJobsRepository', () => {
     expect(jobs.map((job) => job.sourceJobId)).toEqual([TEST_COMPANY.slug]);
   });
 
+  it('searches every word across title and company name, literally and case-insensitively', async () => {
+    const db = await createTestDb();
+    const companiesRepository = createCompaniesRepository(db);
+    const jobsRepository = createJobsRepository(db);
+    const acme = await companiesRepository.create(TEST_COMPANY);
+    const other = await companiesRepository.create({
+      ...TEST_COMPANY,
+      name: 'Umbrella',
+      slug: 'umbrella',
+    });
+    for (const [companyId, sourceJobId, title, seniority] of [
+      [acme.id, 'acme-react', 'Staff React Engineer', 'staff'],
+      [acme.id, 'acme-node', 'Senior Node Engineer', 'senior'],
+      [other.id, 'other-react', 'Senior React Engineer', 'senior'],
+      [other.id, 'other-literal', '100% C_Sharp \\ Engineer', 'senior'],
+    ] as const) {
+      await jobsRepository.create({
+        ...TEST_JOB,
+        companyId,
+        sourceJobId,
+        title,
+        seniority,
+        technologies: [...TEST_JOB.technologies],
+      });
+    }
+    const search = async (query: string, seniority?: string) => {
+      const options = { query, seniority };
+      const jobs = await jobsRepository.listActiveByScore(options);
+      expect(await jobsRepository.countActive(options)).toBe(jobs.length);
+      return jobs.map((job) => job.sourceJobId).sort();
+    };
+
+    expect(await search('REACT')).toEqual(['acme-react', 'other-react']);
+    expect(await search('robotics')).toEqual(['acme-node', 'acme-react']);
+    expect(await search('engineer react acme')).toEqual(['acme-react']);
+    expect(await search('react', 'senior')).toEqual(['other-react']);
+    expect(await search('react golang')).toEqual([]);
+    for (const literal of ['%', '_', '\\', '100%', 'c_sharp']) {
+      expect(await search(literal)).toEqual(['other-literal']);
+    }
+    expect(await search("' OR 1=1 --")).toEqual([]);
+  });
+
   it('deletes inactive jobs past the retention window and keeps the rest', async () => {
     const db = await createTestDb();
     const companiesRepository = createCompaniesRepository(db);

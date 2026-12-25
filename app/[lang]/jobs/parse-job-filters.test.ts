@@ -1,4 +1,8 @@
-import { JOBS_PAGE_LIMIT } from './constants';
+import {
+  JOB_SEARCH_MAX_LENGTH,
+  JOBS_MAX_PAGE,
+  JOBS_PAGE_LIMIT,
+} from './constants';
 import { parseJobFilters } from './parse-job-filters';
 
 describe('parseJobFilters', () => {
@@ -87,6 +91,45 @@ describe('parseJobFilters', () => {
       expect(parseJobFilters({ company })).toMatchObject({
         company: undefined,
       });
+    }
+  });
+
+  it('trims, collapses, and caps the search text', () => {
+    expect(parseJobFilters({ q: '  Staff \u0000\n React ' }).q).toBe(
+      'Staff React',
+    );
+    expect(parseJobFilters({ q: 'a'.repeat(500) }).q).toHaveLength(
+      JOB_SEARCH_MAX_LENGTH,
+    );
+    for (const q of [undefined, '', '   ', '\u0000', ['react', 'node']]) {
+      expect(parseJobFilters({ q }).q).toBeUndefined();
+    }
+  });
+
+  it('reads a positive page and treats page 1 and invalid values alike', () => {
+    expect(parseJobFilters({ page: ' 2 ' }).page).toBe(2);
+    for (const page of [
+      undefined,
+      '',
+      '0',
+      '1',
+      '001',
+      '-2',
+      '1.5',
+      '2e1',
+      'two',
+      ['2', '3'],
+    ]) {
+      expect(parseJobFilters({ page })).toStrictEqual(parseJobFilters({}));
+    }
+  });
+
+  it('collapses every page past the cap into one value', () => {
+    expect(parseJobFilters({ page: String(JOBS_MAX_PAGE) }).page).toBe(
+      JOBS_MAX_PAGE,
+    );
+    for (const page of [String(JOBS_MAX_PAGE + 1), '9'.repeat(400)]) {
+      expect(parseJobFilters({ page }).page).toBe(JOBS_MAX_PAGE + 1);
     }
   });
 });

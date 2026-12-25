@@ -16,7 +16,8 @@ vi.mock('@/lib/report/get-companies-page-data', () => ({
   getCompaniesPageData: vi.fn(async () => ({ companies: [], updatedAt: null })),
 }));
 vi.mock('@/lib/report/get-jobs-page-data', () => ({
-  getJobsPageData: vi.fn(async () => ({ jobs: [] })),
+  getJobsPageData: vi.fn(async () => ({ jobs: [], total: 0 })),
+  searchJobsPageData: vi.fn(async () => ({ jobs: [], total: 0 })),
 }));
 vi.mock('@/lib/seo/filter-job-count', () => ({ filterJobCount: vi.fn() }));
 
@@ -144,6 +145,41 @@ describe('search metadata', () => {
           'x-default': `/jobs${query}`,
         },
       },
+      robots: { index: true },
+    });
+  });
+
+  it('keeps searches and later pages out of the index under their own canonical', async () => {
+    const cases = [
+      [{ q: ' Staff  React ' }, '/jobs?q=Staff+React'],
+      [{ page: '2' }, '/jobs?page=2'],
+      [
+        { country: BRAZIL.slug, page: '2' },
+        `/jobs?country=${BRAZIL.slug}&page=2`,
+      ],
+    ] as const;
+
+    for (const [query, canonical] of cases) {
+      await expect(
+        jobsMetadata({
+          params: EN_ROUTE_PARAMS,
+          searchParams: Promise.resolve(query),
+        }),
+      ).resolves.toMatchObject({
+        alternates: { canonical },
+        robots: { index: false, follow: true },
+      });
+    }
+  });
+
+  it('keeps the page 1 canonical unchanged', async () => {
+    await expect(
+      jobsMetadata({
+        params: EN_ROUTE_PARAMS,
+        searchParams: Promise.resolve({ country: BRAZIL.slug, page: '1' }),
+      }),
+    ).resolves.toMatchObject({
+      alternates: { canonical: `/jobs?country=${BRAZIL.slug}` },
       robots: { index: true },
     });
   });

@@ -157,9 +157,25 @@ type ActiveJobsOptions = {
   focus?: JobFocusSlug;
   company?: string;
   location?: string;
+  query?: string;
   maxAgeMs?: number;
   now?: Date;
 };
+
+/** Every word must appear in the job title or the company name. */
+const searchFilters = ({
+  query = '',
+}: ActiveJobsOptions = {}): Prisma.JobWhereInput[] =>
+  query
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      const match = {
+        contains: escapeLikePattern(word),
+        mode: 'insensitive' as const,
+      };
+      return { OR: [{ title: match }, { company: { name: match } }] };
+    });
 
 /** The jobs the site lists; one definition for the list and its count. */
 const activeJobsWhere = (options?: ActiveJobsOptions): Prisma.JobWhereInput => {
@@ -186,6 +202,7 @@ const activeJobsWhere = (options?: ActiveJobsOptions): Prisma.JobWhereInput => {
     AND: [
       countryFilter(options?.country),
       focusFilter(options?.focus),
+      ...searchFilters(options),
       options?.maxAgeMs === undefined
         ? {}
         : coalescedPostedAtFilter(
@@ -402,13 +419,18 @@ export const createJobsRepository = (db: Db) => ({
   },
 
   listActiveByScore: async (
-    options?: ActiveJobsOptions & { limit?: number; sort?: JobSort },
+    options?: ActiveJobsOptions & {
+      limit?: number;
+      offset?: number;
+      sort?: JobSort;
+    },
   ): Promise<JobCard[]> => {
     const rows = await db.job.findMany({
       where: activeJobsWhere(options),
       select: jobCardColumns,
       orderBy: JOB_ORDER_BY[options?.sort ?? 'relevance'],
       ...(options?.limit === undefined ? {} : { take: options.limit }),
+      skip: options?.offset ?? 0,
     });
     return rows.map(toJobCard);
   },
