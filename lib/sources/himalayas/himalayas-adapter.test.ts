@@ -3,7 +3,12 @@ import { asFetch, jsonResponse } from '@/test/http';
 import malformedPage from './fixtures/jobs-malformed.json';
 import page1 from './fixtures/jobs-page-1.json';
 import page2 from './fixtures/jobs-page-2.json';
+import searchPage from './fixtures/search-page.json';
 import {
+  HIMALAYAS_MAX_SEARCH_PAGES,
+  HIMALAYAS_PAGE_SIZE,
+  HIMALAYAS_SEARCH_API_URL,
+  HIMALAYAS_SEARCH_QUERIES,
   HIMALAYAS_SOURCE_NAME,
   HIMALAYAS_UNRESTRICTED_COUNTRIES,
 } from './constants';
@@ -61,7 +66,10 @@ describe('createHimalayasAdapter', () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
       jsonResponse(String(input).includes('cursor=') ? page2 : page1),
     );
-    const adapter = createHimalayasAdapter({ fetch: asFetch(fetchMock) });
+    const adapter = createHimalayasAdapter({
+      fetch: asFetch(fetchMock),
+      searchQueries: [],
+    });
 
     const { jobs, complete } = await adapter.fetchJobs();
 
@@ -83,6 +91,7 @@ describe('createHimalayasAdapter', () => {
     const adapter = createHimalayasAdapter({
       fetch: asFetch(fetchMock),
       maxPages: 1,
+      searchQueries: [],
     });
 
     const result = await adapter.fetchJobs();
@@ -114,5 +123,88 @@ describe('createHimalayasAdapter', () => {
     const adapter = createHimalayasAdapter({ fetch: asFetch(fetchMock) });
 
     await expect(adapter.fetchJobs()).rejects.toThrow(/shape/);
+  });
+
+  describe('search', () => {
+    const [forwardDeployedJob, aiJob] = searchPage.jobs;
+    const browsedIds = page2.jobs.map((job) => job.guid);
+    const isSearch = (input: RequestInfo | URL) =>
+      String(input).startsWith(HIMALAYAS_SEARCH_API_URL);
+    const fullPage = {
+      jobs: Array.from({ length: HIMALAYAS_PAGE_SIZE }, () => aiJob),
+    };
+    const fetchWithSearch = (search: (url: URL) => Response) =>
+      vi.fn(async (input: RequestInfo | URL) =>
+        isSearch(input) ? search(new URL(String(input))) : jsonResponse(page2),
+      );
+
+    it('adds only AI and forward deployed results, once each', async () => {
+      const fetchMock = fetchWithSearch(() =>
+        jsonResponse({ jobs: [...searchPage.jobs, ...page2.jobs] }),
+      );
+      const adapter = createHimalayasAdapter({ fetch: asFetch(fetchMock) });
+
+      const { jobs } = await adapter.fetchJobs();
+
+      expect(jobs.map((job) => job.sourceJobId)).toEqual([
+        ...browsedIds,
+        forwardDeployedJob.guid,
+        aiJob.guid,
+      ]);
+    });
+
+    it('asks for recent results and stops each query on a short page', async () => {
+      const fetchMock = fetchWithSearch(() => jsonResponse(searchPage));
+      const adapter = createHimalayasAdapter({ fetch: asFetch(fetchMock) });
+
+      await adapter.fetchJobs();
+
+      const searches = fetchMock.mock.calls
+        .map(([input]) => input)
+        .filter(isSearch)
+        .map((input) =>
+          Object.fromEntries(new URL(String(input)).searchParams),
+        );
+      expect(searches).toEqual(
+        HIMALAYAS_SEARCH_QUERIES.map((q) => ({ q, sort: 'recent', page: '1' })),
+      );
+    });
+
+    it('caps the pages read per query', async () => {
+      const fetchMock = fetchWithSearch(() => jsonResponse(fullPage));
+      const adapter = createHimalayasAdapter({
+        fetch: asFetch(fetchMock),
+        searchQueries: HIMALAYAS_SEARCH_QUERIES.slice(0, 1),
+      });
+
+      await adapter.fetchJobs();
+
+      expect(
+        fetchMock.mock.calls.filter(([input]) => isSearch(input)),
+      ).toHaveLength(HIMALAYAS_MAX_SEARCH_PAGES);
+    });
+
+    it('keeps the browse feed and the other queries when one query fails', async () => {
+      const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const [failingQuery] = HIMALAYAS_SEARCH_QUERIES;
+      const fetchMock = fetchWithSearch((url) =>
+        url.searchParams.get('q') === failingQuery
+          ? jsonResponse({}, 400)
+          : jsonResponse(searchPage),
+      );
+      const adapter = createHimalayasAdapter({ fetch: asFetch(fetchMock) });
+
+      const { jobs } = await adapter.fetchJobs();
+
+      expect(jobs.map((job) => job.sourceJobId)).toEqual([
+        ...browsedIds,
+        forwardDeployedJob.guid,
+        aiJob.guid,
+      ]);
+      expect(logError).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining(failingQuery),
+      );
+      logError.mockRestore();
+    });
   });
 });

@@ -30,6 +30,16 @@ Spark, Airflow or Java was also dropped by `isUnrelatedStack` before storage.
 - Data migration `048-ai-forward-deployed-lanes` reclassifies active jobs. Jobs
   the ingest dropped earlier return on the next ingest that lists them.
 
+## Sources
+
+- Board seeds for companies with remote AI or forward deployed roles, checked
+  on 2026-12-25. Anthropic, Databricks, Nebius and OpenAI are left out because
+  their boards exceed `SOURCE_MAX_RESPONSE_BYTES`; Snowflake is within 1% of it.
+- The Himalayas browse feed covers about eight hours, so the adapter also reads
+  its search API: five queries, at most five pages each. Only results on these
+  two lanes are kept. A failed query keeps everything already read. Replaying
+  raw search pages applies the same filter.
+
 ## Eval
 
 `lib/classification/evals/ai-lanes/` labels synthetic titles with their only

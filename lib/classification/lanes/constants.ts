@@ -132,6 +132,7 @@ export const NON_ENGINEERING_TITLE_VETOES = [
   ...VOCABULARY.annotationTitle,
   /\brecruiters?\b|\bsourcers?\b|\brecrutador/i,
   /\bdesigner\b/i,
+  /\btrainer\b/i,
   /\bpre[-\s]?sales\b|\bengenheir[oa]\s+de\s+vendas\b/i,
 ] as const;
 

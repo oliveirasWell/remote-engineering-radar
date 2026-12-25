@@ -21,6 +21,13 @@ export const GREENHOUSE_BOARD_TOKENS: readonly string[] = [
   'c6bank',
   'ifoodcarreiras',
   'ifoodcampanhas',
+  // AI and forward deployed roles, checked 2026-12-25. Anthropic, Databricks
+  // and Nebius exceed SOURCE_MAX_RESPONSE_BYTES.
+  'cresta',
+  'gleanwork',
+  'arizeai',
+  'snorkelai',
+  'humeai',
 ];
 
 /** Company names for seeds whose board token is not the company's name. */
@@ -31,4 +38,9 @@ export const GREENHOUSE_SEED_COMPANY_NAMES: Readonly<Record<string, string>> = {
   wildlifestudios: 'Wildlife Studios',
   rdstation: 'RD Station',
   c6bank: 'C6 Bank',
+  cresta: 'Cresta',
+  gleanwork: 'Glean',
+  arizeai: 'Arize AI',
+  snorkelai: 'Snorkel AI',
+  humeai: 'Hume AI',
 };

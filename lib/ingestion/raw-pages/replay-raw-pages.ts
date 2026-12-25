@@ -25,7 +25,11 @@ import {
   normalizeHackerNewsComment,
   type HackerNewsComment,
 } from '@/lib/sources/hackernews/normalize-hackernews-comment';
-import { HIMALAYAS_SOURCE_NAME } from '@/lib/sources/himalayas/constants';
+import {
+  HIMALAYAS_SEARCH_API_URL,
+  HIMALAYAS_SOURCE_NAME,
+} from '@/lib/sources/himalayas/constants';
+import { isSearchLaneJob } from '@/lib/sources/himalayas/is-search-lane-job';
 import {
   normalizeHimalayasJob,
   type HimalayasJobRecord,
@@ -139,6 +143,9 @@ const replayers: Record<string, PageReplay> = {
   [HIMALAYAS_SOURCE_NAME]: (page) =>
     jobsFrom(recordsAt(page.body, 'jobs'), (record: HimalayasJobRecord) =>
       normalizeHimalayasJob(record),
+    ).filter(
+      (job) =>
+        !page.url.startsWith(HIMALAYAS_SEARCH_API_URL) || isSearchLaneJob(job),
     ),
   [JOBICY_SOURCE_NAME]: (page) =>
     jobsFrom(recordsAt(page.body, 'jobs'), (record: JobicyJobRecord) =>
