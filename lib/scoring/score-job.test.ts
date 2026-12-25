@@ -122,6 +122,24 @@ describe('scoreJob', () => {
     expect(cloudOps.reasons).not.toContain('Unrelated stack');
   });
 
+  it.each([
+    { title: 'Mid-level Machine Learning Engineer', reason: 'AI' },
+    {
+      title: 'Mid-level Forward Deployed Engineer',
+      reason: 'Forward Deployed',
+    },
+  ])('keeps a remote LATAM $title above zero', ({ title, reason }) => {
+    const { score, reasons } = scoreJob({
+      title,
+      description: 'Python and Spark',
+      location: 'LATAM',
+      remotePolicy: 'remote',
+    });
+
+    expect(score).toBeGreaterThan(0);
+    expect(reasons).toContain(reason);
+  });
+
   it('does not pay a React job for mentioning cloud tooling', () => {
     const withCloudMentions = scoreJob({
       title: 'Senior Frontend Engineer',

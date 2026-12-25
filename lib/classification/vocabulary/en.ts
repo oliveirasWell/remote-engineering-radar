@@ -89,6 +89,22 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\breclut(?:ador|adora|amiento)\b/i,
     /\brecrutement\b/i,
   ],
+  aiTitle: [
+    // Not the domain in "Engineer at Example.ai".
+    /(?<!\.)\bai\b/i,
+    /\b(?:ml|llms?|genai|nlp)\b/i,
+    /\b(?:ml|llm)ops\b/i,
+    /\b(?:machine|deep)\s+learning\b/i,
+    /\bagentic\b/i,
+    /\bcomputer\s+vision\b/i,
+  ],
+  forwardDeployedTitle: [
+    /\bforward[-\s]+deployed\b/i,
+    /\bfde\b/i,
+    /\bdeployed\s+engineers?\b/i,
+    /\bapplied\s+ai\b/i,
+    /\bai\s+deployment\b/i,
+  ],
   softwareTitle: [
     /\bengineer(?:s|ing)?\b/i,
     /\bdeveloper\b/i,

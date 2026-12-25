@@ -1,5 +1,7 @@
 import type {
+  AI_ROLE_FOCUS,
   DATA_ANNOTATION_ROLE_FOCUS,
+  FORWARD_DEPLOYED_ROLE_FOCUS,
   MOBILE_ROLE_FOCUS,
   PLATFORM_ROLE_FOCUS,
   PRODUCT_ROLE_FOCUS,
@@ -22,7 +24,9 @@ export type LaneRoleFocus =
   | typeof PLATFORM_ROLE_FOCUS
   | typeof PRODUCT_ROLE_FOCUS
   | typeof DATA_ANNOTATION_ROLE_FOCUS
-  | typeof RECRUITING_ROLE_FOCUS;
+  | typeof RECRUITING_ROLE_FOCUS
+  | typeof AI_ROLE_FOCUS
+  | typeof FORWARD_DEPLOYED_ROLE_FOCUS;
 
 /** A job is on the lane only when every rule passes. */
 export type LaneStrategy = {

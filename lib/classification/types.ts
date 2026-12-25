@@ -21,6 +21,8 @@ export type JobClassification = {
     | 'annotation'
     | 'product'
     | 'recruiting'
+    | 'ai'
+    | 'forward_deployed'
     | 'software'
   >;
   isUnrelatedStack: boolean;

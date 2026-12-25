@@ -7,9 +7,9 @@ export const EN_MESSAGES = {
   app: {
     name: 'Remote Engineering Radar',
     focusStack:
-      'React, TypeScript, Node.js, GraphQL, React Native, and Cloud & Ops',
+      'React, TypeScript, Node.js, GraphQL, React Native, AI & ML, Forward Deployed, and Cloud & Ops',
     description:
-      'Remote senior tech jobs and the companies hiring for them: React Engineering (React, TypeScript, Node.js, GraphQL, React Native), Cloud & Ops, Product, and Data Annotation, with Brazil and LATAM filters.',
+      'Remote senior tech jobs and the companies hiring for them: React Engineering (React, TypeScript, Node.js, GraphQL, React Native), AI & ML, Forward Deployed, Cloud & Ops, Product, and Data Annotation, with Brazil and LATAM filters.',
   },
   navigation: {
     label: 'Main navigation',
@@ -53,7 +53,7 @@ export const EN_MESSAGES = {
   },
   home: {
     subtitle:
-      'Companies hiring remote senior talent in React, TypeScript, Node.js, GraphQL and React Native, Cloud & Ops, Product, and Data Annotation.',
+      'Companies hiring remote senior talent in React, TypeScript, Node.js, GraphQL and React Native, AI & ML, Forward Deployed, Cloud & Ops, Product, and Data Annotation.',
     overview:
       'Companies on this page are rebuilt from public posts each day. A row is here because its remote roles match a focus area and show a hiring signal. Open a row for the evidence, or open a job to read the quoted listing and the score behind it.',
     filteredScope: (scope: string) =>
@@ -81,10 +81,10 @@ export const EN_MESSAGES = {
   jobs: {
     title: 'Jobs',
     subtitle:
-      'Search remote senior openings in React, TypeScript, Node.js, GraphQL and React Native, Cloud & Ops, Product, and Data Annotation.',
+      'Search remote senior openings in React, TypeScript, Node.js, GraphQL and React Native, AI & ML, Forward Deployed, Cloud & Ops, Product, and Data Annotation.',
     curation:
       'Each row is a remote role from the current listing window. Open it for the text quoted from the source and the reasons it scored.',
-    metaTitle: 'Remote React, Cloud, Product & AI Annotation Jobs',
+    metaTitle: 'Remote React, AI, Forward Deployed & Cloud Jobs',
     filtersHeading: 'Filters',
     focusLabel: 'Focus area',
     focusAll: 'All roles',
@@ -112,24 +112,26 @@ export const EN_MESSAGES = {
       `${title}. Remote engineering opportunity${location ? ` in ${location}` : ''}. View the role and original listing.`,
   },
   seo: {
-    homeTitle: 'Remote React, Cloud & Product Jobs',
+    homeTitle: 'Remote React, AI & Forward Deployed Jobs',
     countryCompaniesTitle: (place: string) =>
       `Remote tech companies hiring – ${place}`,
     countryCompaniesDescription: (place: string) =>
-      `Companies with open remote senior roles in React Engineering, Cloud & Ops, Product, and Data Annotation – ${place}. Updated daily.`,
+      `Companies with open remote senior roles in React Engineering, AI & ML, Forward Deployed, Cloud & Ops, Product, and Data Annotation – ${place}. Updated daily.`,
     focusCompaniesTitle: (track: string) =>
       `Companies hiring remote ${track} roles`,
     focusCompaniesDescription: (track: string) =>
       `Companies with open remote senior ${track} roles, ranked by hiring signal. Updated daily.`,
     countryJobsTitle: (place: string) => `Remote tech jobs – ${place}`,
     countryJobsDescription: (place: string) =>
-      `Remote senior React Engineering, Cloud & Ops, Product, and Data Annotation jobs – ${place}. Updated daily.`,
+      `Remote senior React Engineering, AI & ML, Forward Deployed, Cloud & Ops, Product, and Data Annotation jobs – ${place}. Updated daily.`,
     focusJobsTitle: (track: string) => `Remote ${track} jobs`,
     focusJobsDescription: (track: string) =>
       `Remote senior ${track} jobs from public job boards. Updated daily.`,
   },
   focus: {
     engineering: 'React Engineering',
+    ai: 'AI & ML',
+    'forward-deployed': 'Forward Deployed',
     'cloud-ops': 'Cloud & Ops',
     mobile: 'Mobile',
     'data-annotation': 'Data Annotation',
@@ -166,6 +168,8 @@ export const EN_MESSAGES = {
     Frontend: 'Frontend',
     Fullstack: 'Fullstack',
     Platform: 'Cloud & Ops',
+    AI: 'AI & ML',
+    'Forward Deployed': 'Forward Deployed',
     Remote: 'Remote',
     'On-site only': 'On-site only',
     Brazil: 'Brazil',
@@ -244,6 +248,9 @@ export const EN_MESSAGES = {
         'The role is classified as fullstack, one of the focus areas, which adds points.',
       Platform:
         'The role is classified as Cloud & Ops. Cloud technologies are scored on their own table, not the React table.',
+      AI: 'The title names an AI or machine learning engineering role, one of the focus areas, which adds points.',
+      'Forward Deployed':
+        'The title names a forward deployed engineering role, one of the focus areas, which adds points.',
       Remote:
         'The listing is remote. Only remote roles stay on the public pages.',
       'On-site only':
@@ -330,7 +337,7 @@ export const EN_MESSAGES = {
     scoring:
       'Scores are heuristics over public text — not endorsements of a company or role.',
     scoringJob:
-      'The radar tracks four focus areas. React Engineering and Cloud & Ops are scored on equal footing: React Engineering favors React, TypeScript, Node.js, GraphQL, and React Native; Cloud & Ops favors AWS, Kubernetes, Terraform, Docker, Azure, and GCP. Data Annotation groups AI training, data labeling, and RLHF roles. Product groups product manager and product owner roles. All four favor senior/staff titles, remote work, and Brazil/LATAM/Americas geography. Junior, onsite-only, relocation-required, and unrelated stacks are heavily down-ranked.',
+      'The radar tracks six focus areas. React Engineering and Cloud & Ops are scored on equal footing: React Engineering favors React, TypeScript, Node.js, GraphQL, and React Native; Cloud & Ops favors AWS, Kubernetes, Terraform, Docker, Azure, and GCP. AI & ML groups AI, machine learning, and LLM engineers and scientists. Forward Deployed groups engineers who deploy with customers, including applied AI roles. Data Annotation groups AI training, data labeling, and RLHF roles. Product groups product manager and product owner roles. All six favor senior/staff titles, remote work, and Brazil/LATAM/Americas geography. Junior, onsite-only, relocation-required, and unrelated stacks are heavily down-ranked.',
     scoringCompany:
       'Company hiring score aggregates active engineering openings, recent posting bursts, relevant tech matches, and leadership roles — again from public listings only.',
     applications:
@@ -348,9 +355,9 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
   app: {
     name: 'Remote Engineering Radar',
     focusStack:
-      'React, TypeScript, Node.js, GraphQL, React Native e Cloud & Ops',
+      'React, TypeScript, Node.js, GraphQL, React Native, IA e ML, Forward Deployed e Cloud & Ops',
     description:
-      'Vagas remotas sênior de tecnologia e as empresas que estão contratando: Engenharia React (React, TypeScript, Node.js, GraphQL, React Native), Cloud & Ops, Produto e Anotação de Dados, com filtros para Brasil e LATAM.',
+      'Vagas remotas sênior de tecnologia e as empresas que estão contratando: Engenharia React (React, TypeScript, Node.js, GraphQL, React Native), IA e ML, Forward Deployed, Cloud & Ops, Produto e Anotação de Dados, com filtros para Brasil e LATAM.',
   },
   navigation: {
     label: 'Navegação principal',
@@ -395,7 +402,7 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
   },
   home: {
     subtitle:
-      'Empresas contratando profissionais sênior para trabalho remoto em React, TypeScript, Node.js, GraphQL e React Native, Cloud & Ops, Produto e Anotação de Dados.',
+      'Empresas contratando profissionais sênior para trabalho remoto em React, TypeScript, Node.js, GraphQL e React Native, IA e ML, Forward Deployed, Cloud & Ops, Produto e Anotação de Dados.',
     overview:
       'As empresas desta página são reconstruídas todo dia a partir de anúncios públicos. Uma linha aparece porque as vagas remotas batem com uma área de foco e mostram um sinal de contratação. Abra a linha para ver as evidências, ou abra uma vaga para ler o texto citado e a pontuação.',
     filteredScope: (scope: string) =>
@@ -423,10 +430,10 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
   jobs: {
     title: 'Vagas',
     subtitle:
-      'Busque vagas remotas sênior em React, TypeScript, Node.js, GraphQL e React Native, Cloud & Ops, Produto e Anotação de Dados.',
+      'Busque vagas remotas sênior em React, TypeScript, Node.js, GraphQL e React Native, IA e ML, Forward Deployed, Cloud & Ops, Produto e Anotação de Dados.',
     curation:
       'Cada linha é uma vaga remota da janela atual de listagem. Abra para ver o texto citado da fonte e os motivos da pontuação.',
-    metaTitle: 'Vagas remotas em React, Cloud, Produto e Anotação de IA',
+    metaTitle: 'Vagas remotas em React, IA, Forward Deployed e Cloud',
     filtersHeading: 'Filtros',
     focusLabel: 'Área de foco',
     focusAll: 'Todas as áreas',
@@ -454,11 +461,11 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
       `${title}. Oportunidade remota de engenharia${location ? ` em ${location}` : ''}. Veja a vaga e o anúncio original.`,
   },
   seo: {
-    homeTitle: 'Vagas remotas em React, Cloud e Produto',
+    homeTitle: 'Vagas remotas em React, IA e Forward Deployed',
     countryCompaniesTitle: (place: string) =>
       `Empresas de tecnologia contratando remoto – ${place}`,
     countryCompaniesDescription: (place: string) =>
-      `Empresas com vagas remotas sênior em Engenharia React, Cloud & Ops, Produto e Anotação de Dados – ${place}. Atualizado diariamente.`,
+      `Empresas com vagas remotas sênior em Engenharia React, IA e ML, Forward Deployed, Cloud & Ops, Produto e Anotação de Dados – ${place}. Atualizado diariamente.`,
     focusCompaniesTitle: (track: string) =>
       `Empresas contratando remoto em ${track}`,
     focusCompaniesDescription: (track: string) =>
@@ -466,13 +473,15 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
     countryJobsTitle: (place: string) =>
       `Vagas remotas de tecnologia – ${place}`,
     countryJobsDescription: (place: string) =>
-      `Vagas remotas sênior em Engenharia React, Cloud & Ops, Produto e Anotação de Dados – ${place}. Atualizado diariamente.`,
+      `Vagas remotas sênior em Engenharia React, IA e ML, Forward Deployed, Cloud & Ops, Produto e Anotação de Dados – ${place}. Atualizado diariamente.`,
     focusJobsTitle: (track: string) => `Vagas remotas de ${track}`,
     focusJobsDescription: (track: string) =>
       `Vagas remotas sênior de ${track} em fontes públicas. Atualizado diariamente.`,
   },
   focus: {
     engineering: 'Engenharia React',
+    ai: 'IA e ML',
+    'forward-deployed': 'Forward Deployed',
     'cloud-ops': 'Cloud & Ops',
     mobile: 'Mobile',
     'data-annotation': 'Anotação de Dados',
@@ -509,6 +518,8 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
     Frontend: 'Frontend',
     Fullstack: 'Fullstack',
     Platform: 'Cloud & Ops',
+    AI: 'IA e ML',
+    'Forward Deployed': 'Forward Deployed',
     Remote: 'Remoto',
     'On-site only': 'Somente presencial',
     Brazil: 'Brasil',
@@ -586,6 +597,9 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
         'A vaga é classificada como fullstack, uma das áreas de foco, e isso soma pontos.',
       Platform:
         'A vaga é classificada como Cloud & Ops. As tecnologias de cloud são pontuadas na tabela própria, não na tabela de React.',
+      AI: 'O título indica uma vaga de engenharia de IA ou machine learning, uma das áreas de foco, e isso soma pontos.',
+      'Forward Deployed':
+        'O título indica uma vaga de engenharia forward deployed, uma das áreas de foco, e isso soma pontos.',
       Remote:
         'A vaga é remota. Só vagas remotas permanecem nas páginas públicas.',
       'On-site only':
@@ -673,7 +687,7 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
     scoring:
       'As pontuações são heurísticas sobre texto público — não uma recomendação de empresa ou vaga.',
     scoringJob:
-      'O radar acompanha quatro áreas de foco. Engenharia React e Cloud & Ops são pontuadas em pé de igualdade: Engenharia React favorece React, TypeScript, Node.js, GraphQL e React Native; Cloud & Ops favorece AWS, Kubernetes, Terraform, Docker, Azure e GCP. Anotação de Dados reúne vagas de treinamento de IA, rotulagem de dados e RLHF. Produto reúne vagas de product manager e product owner. As quatro favorecem títulos senior/staff, remoto e geografia Brasil/LATAM/Américas. Junior, apenas presencial, relocação obrigatória e stacks sem relação são fortemente penalizados.',
+      'O radar acompanha seis áreas de foco. Engenharia React e Cloud & Ops são pontuadas em pé de igualdade: Engenharia React favorece React, TypeScript, Node.js, GraphQL e React Native; Cloud & Ops favorece AWS, Kubernetes, Terraform, Docker, Azure e GCP. IA e ML reúne engenheiros e cientistas de IA, machine learning e LLM. Forward Deployed reúne engenheiros que implantam junto aos clientes, incluindo vagas de IA aplicada. Anotação de Dados reúne vagas de treinamento de IA, rotulagem de dados e RLHF. Produto reúne vagas de product manager e product owner. As seis favorecem títulos senior/staff, remoto e geografia Brasil/LATAM/Américas. Junior, apenas presencial, relocação obrigatória e stacks sem relação são fortemente penalizados.',
     scoringCompany:
       'A nota da empresa agrega vagas de engenharia ativas, rajadas recentes de publicações, matches de tech relevante e papéis de liderança — sempre a partir de listagens públicas.',
     applications:

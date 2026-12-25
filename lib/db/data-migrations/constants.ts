@@ -16,3 +16,9 @@ export const LEGACY_GEOGRAPHY_COUNTRIES_DATA_MIGRATION =
  * SPEC-023, so jobs that only mentioned iOS or Android leave Mobile.
  */
 export const LANE_RULES_DATA_MIGRATION = '024-lane-rules';
+
+/**
+ * Rewrites every active job's roleFocus with the AI and Forward Deployed
+ * lanes from SPEC-048.
+ */
+export const AI_LANES_DATA_MIGRATION = '048-ai-forward-deployed-lanes';

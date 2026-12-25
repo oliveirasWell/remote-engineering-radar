@@ -31,6 +31,8 @@ export const SCORE_WEIGHTS = {
     frontend: 10,
     fullstack: 10,
     platform: 10,
+    ai: 10,
+    forwardDeployed: 10,
   },
   remote: 10,
   geography: {
