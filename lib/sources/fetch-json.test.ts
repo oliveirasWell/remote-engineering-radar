@@ -52,6 +52,25 @@ describe('fetchWithRetry', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it('waits 2s and then 5s after a 429 without Retry-After', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ error: 'slow down' }, 429))
+      .mockResolvedValueOnce(jsonResponse({ error: 'slow down' }, 429))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    const responsePromise = fetchWithRetry('https://example.com', fetchMock);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(5_001);
+
+    await expect(readJsonResponse(await responsePromise)).resolves.toEqual({
+      ok: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it('returns the 403 after three forbidden attempts', async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn<typeof fetch>(async () =>

@@ -206,6 +206,23 @@ describe('ingest Sentry reporting', () => {
     );
   });
 
+  it('groups rate-limited boards into one issue per source', () => {
+    reportIngestionSourceFailures(
+      [
+        { name: 'greenhouse', board: 'canonical', error: '429' },
+        { name: 'greenhouse', board: 'monzo', error: '429' },
+      ],
+      mocks.captureException,
+    );
+
+    mocks.captureException.mock.calls.slice(-2).forEach(([, context]) => {
+      expect(context.fingerprint).toEqual([
+        'ingest-rate-limited',
+        'greenhouse',
+      ]);
+    });
+  });
+
   it('reports a failed board with its source and slug', () => {
     reportIngestionSourceFailures(
       [{ name: 'greenhouse', board: 'canonical', error: '404' }],

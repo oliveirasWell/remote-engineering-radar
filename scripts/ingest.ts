@@ -43,6 +43,7 @@ import { createYCombinatorAdapter } from '../lib/sources/ycombinator/ycombinator
 const MAX_CONFIGURED_BOARDS = 100;
 export const SENTRY_FLUSH_TIMEOUT_MS = 5_000;
 const MAX_TOLERATED_SOURCE_FAILURES = 1;
+const RATE_LIMITED_ERROR = '429';
 
 const companyNamesByBoard = (boards: FetchBoard[]): Record<string, string> =>
   Object.fromEntries(
@@ -93,11 +94,15 @@ export const reportIngestionSourceFailures = (
       ),
       {
         tags: { job: 'ingest', source: source.name },
-        fingerprint: [
-          'ingest-source-failure',
-          source.name,
-          ...(source.board ? [source.board] : []),
-        ],
+        // A rate limit hits many boards at once and is one problem.
+        fingerprint:
+          source.error === RATE_LIMITED_ERROR
+            ? ['ingest-rate-limited', source.name]
+            : [
+                'ingest-source-failure',
+                source.name,
+                ...(source.board ? [source.board] : []),
+              ],
       },
     );
   });
