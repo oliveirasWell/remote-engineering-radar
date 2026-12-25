@@ -14,6 +14,9 @@ allowBuilds:
   unrs-resolver: false
 
 overrides:
+  # GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (minimatch) and GHSA-238p-pmpm-9mq7 (katex).
+  'minimatch@>=7.0.0 <11.0.10': 11.0.13
+  'katex@>=0.11.0 <0.18.2': 0.18.2
   deepmerge-ts: 8.0.0
   '@opentelemetry/api': 1.9.1
   # Keep patched transitive versions until upstream minimums include the fixes.
