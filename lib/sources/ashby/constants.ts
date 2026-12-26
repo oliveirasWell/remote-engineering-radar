@@ -8,13 +8,11 @@ export const ASHBY_BOARD_NAMES: readonly string[] = [
   'posthog',
   'supabase',
   'replit',
-  'cursor',
   'vanta',
   'resend',
   // Brazilian; checked 2026-11-19 (105 roles, few remote yet).
   'nubank',
-  // AI and forward deployed roles, checked 2026-12-25. OpenAI exceeds
-  // SOURCE_MAX_RESPONSE_BYTES and Snowflake is within 1% of it.
+  // AI and forward deployed roles, checked 2026-12-25.
   'cohere',
   'deepgram',
   'elevenlabs',

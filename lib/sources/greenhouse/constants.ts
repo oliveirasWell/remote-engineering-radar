@@ -21,8 +21,7 @@ export const GREENHOUSE_BOARD_TOKENS: readonly string[] = [
   'c6bank',
   'ifoodcarreiras',
   'ifoodcampanhas',
-  // AI and forward deployed roles, checked 2026-12-25. Anthropic, Databricks
-  // and Nebius exceed SOURCE_MAX_RESPONSE_BYTES.
+  // AI and forward deployed roles, checked 2026-12-25.
   'cresta',
   'gleanwork',
   'arizeai',
