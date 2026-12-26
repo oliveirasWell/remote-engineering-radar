@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from '@/lib/concurrency/map-with-concurrency';
 import type { JobSource, NormalizedJob } from '../types';
 import {
   discardResponse,
@@ -157,13 +158,10 @@ const searchAllJobs = async (
   queries: readonly string[],
   fetchImpl: typeof fetch,
 ): Promise<NormalizedJob[]> => {
-  const [query, ...rest] = queries;
-  return query === undefined
-    ? []
-    : [
-        ...(await searchJobs(query, fetchImpl)),
-        ...(await searchAllJobs(rest, fetchImpl)),
-      ];
+  const results = await mapWithConcurrency(queries, 1, (query) =>
+    searchJobs(query, fetchImpl),
+  );
+  return results.flat();
 };
 
 export const createHimalayasAdapter = (

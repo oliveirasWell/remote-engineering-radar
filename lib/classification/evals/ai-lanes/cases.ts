@@ -6,7 +6,7 @@ const CLOUD_BODY = 'Run AWS and Kubernetes with Terraform.';
 const REACT_AI_BODY =
   'React, TypeScript, Next.js and Jest. We ship AI features powered by LLMs.';
 
-export type AiLaneCase = {
+type AiLaneCase = {
   title: string;
   description?: string;
   /** The only lane the job may be on; `undefined` means no lane. */
