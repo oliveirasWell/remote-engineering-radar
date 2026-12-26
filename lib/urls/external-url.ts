@@ -1,13 +1,11 @@
-export const isSafeExternalUrl = (
-  value: string | null | undefined,
-): value is string => {
+export const isSafeExternalUrl = (value: string | null | undefined): value is string => {
   if (!value) {
-    return false;
+    return false
   }
 
   try {
-    return new URL(value).protocol === 'https:';
+    return new URL(value).protocol === "https:"
   } catch {
-    return false;
+    return false
   }
-};
+}

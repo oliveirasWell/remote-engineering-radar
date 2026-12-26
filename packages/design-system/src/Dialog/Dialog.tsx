@@ -1,18 +1,17 @@
-'use client';
+"use client"
 
-import type { ComponentProps } from 'react';
-import { cn } from '../cn.js';
-import { SheetBackdrop } from '../Sheet/SheetBackdrop.js';
-import { SheetPanel } from '../Sheet/SheetPanel.js';
-import { useDialog } from './use-dialog.js';
+import type { ComponentProps } from "react"
+import { cn } from "../cn.js"
+import { SheetBackdrop } from "../Sheet/SheetBackdrop.js"
+import { SheetPanel } from "../Sheet/SheetPanel.js"
+import { useDialog } from "./use-dialog.js"
 
-type DialogProps = Omit<
-  ComponentProps<'section'>,
-  'ref' | 'role' | 'onClick' | 'onKeyDown'
-> & { onClose: () => void };
+type DialogProps = Omit<ComponentProps<"section">, "ref" | "role" | "onClick" | "onKeyDown"> & {
+  onClose: () => void
+}
 
 export const Dialog = ({ onClose, className, ...props }: DialogProps) => {
-  const { ref, onKeyDown } = useDialog(onClose);
+  const { ref, onKeyDown } = useDialog(onClose)
 
   return (
     <SheetBackdrop
@@ -23,7 +22,7 @@ export const Dialog = ({ onClose, className, ...props }: DialogProps) => {
       <SheetPanel
         aria-modal="true"
         className={cn(
-          'h-full max-h-none border-0 outline-none md:h-auto md:max-h-sheet-height md:border',
+          "h-full max-h-none border-0 outline-none md:h-auto md:max-h-sheet-height md:border",
           className,
         )}
         onClick={(event) => event.stopPropagation()}
@@ -34,5 +33,5 @@ export const Dialog = ({ onClose, className, ...props }: DialogProps) => {
         {...props}
       />
     </SheetBackdrop>
-  );
-};
+  )
+}

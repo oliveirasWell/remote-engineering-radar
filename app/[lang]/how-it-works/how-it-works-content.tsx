@@ -1,33 +1,30 @@
-'use client';
+"use client"
 
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import { editorialFor } from '@/lib/i18n/editorial';
-import { JOB_MAX_AGE_MS } from '@/lib/jobs/constants';
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { editorialFor } from "@/lib/i18n/editorial"
+import { JOB_MAX_AGE_MS } from "@/lib/jobs/constants"
 import {
   MULTIPLE_OPENINGS_THRESHOLD,
   RECENT_HIRING_WINDOW_MS,
   RECENT_OPENINGS_THRESHOLD,
   RELEVANT_TECH_JOB_THRESHOLD,
-} from '@/lib/hiring-signals/constants';
-import {
-  SCORE_WEIGHT_GROUP_IDS,
-  scoreWeightRows,
-} from '@/lib/scoring/weight-rows/weight-rows';
-import { PageTitle } from '@oliveiraswell/ds';
+} from "@/lib/hiring-signals/constants"
+import { SCORE_WEIGHT_GROUP_IDS, scoreWeightRows } from "@/lib/scoring/weight-rows/weight-rows"
+import { PageTitle } from "@oliveiraswell/ds"
 
-const MS_PER_DAY = 1000 * 60 * 60 * 24;
+const MS_PER_DAY = 1000 * 60 * 60 * 24
 
-const daysFromMillis = (milliseconds: number) => milliseconds / MS_PER_DAY;
+const daysFromMillis = (milliseconds: number) => milliseconds / MS_PER_DAY
 
 export const HowItWorksContent = () => {
   const {
     locale,
     messages: { about },
-  } = useI18n();
-  const { guide } = editorialFor(locale);
-  const rows = scoreWeightRows();
-  const listingDays = daysFromMillis(JOB_MAX_AGE_MS);
-  const signalDays = daysFromMillis(RECENT_HIRING_WINDOW_MS);
+  } = useI18n()
+  const { guide } = editorialFor(locale)
+  const rows = scoreWeightRows()
+  const listingDays = daysFromMillis(JOB_MAX_AGE_MS)
+  const signalDays = daysFromMillis(RECENT_HIRING_WINDOW_MS)
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-6 py-16">
@@ -56,9 +53,7 @@ export const HowItWorksContent = () => {
               <thead>
                 <tr className="border-b border-border text-left">
                   <th className="py-2 font-medium">{guide.signalColumn}</th>
-                  <th className="py-2 text-right font-medium">
-                    {guide.pointsColumn}
-                  </th>
+                  <th className="py-2 text-right font-medium">{guide.pointsColumn}</th>
                 </tr>
               </thead>
               <tbody>
@@ -66,12 +61,8 @@ export const HowItWorksContent = () => {
                   .filter((row) => row.group === group)
                   .map((row) => (
                     <tr key={row.id} className="border-b border-border">
-                      <td className="py-2">
-                        {guide.weightLabels[row.id] ?? row.id}
-                      </td>
-                      <td className="py-2 text-right tabular-nums">
-                        {row.points}
-                      </td>
+                      <td className="py-2">{guide.weightLabels[row.id] ?? row.id}</td>
+                      <td className="py-2 text-right tabular-nums">{row.points}</td>
                     </tr>
                   ))}
               </tbody>
@@ -119,5 +110,5 @@ export const HowItWorksContent = () => {
         ))}
       </section>
     </main>
-  );
-};
+  )
+}

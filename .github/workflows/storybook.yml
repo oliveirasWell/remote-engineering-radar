@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'packages/design-system/**'
+      - "packages/design-system/**"
       - pnpm-lock.yaml
       - .github/workflows/storybook.yml
   workflow_dispatch:

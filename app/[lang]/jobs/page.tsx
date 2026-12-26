@@ -1,18 +1,18 @@
-import type { Metadata } from 'next';
-import { cache, Suspense } from 'react';
-import { ReportLoading } from '@/components/report/ReportLoading/ReportLoading';
-import { getJobsPageData } from '@/lib/report/get-jobs-page-data';
-import { reportDatabaseConfigured } from '@/lib/report/report-database-configured';
-import type { JobCountrySlug, JobFocusSlug } from '@/lib/jobs/constants';
-import { routeLocale } from '@/lib/i18n/route-locale/route-locale';
-import { searchMetadata } from '@/lib/seo/search-metadata/search-metadata';
-import { JOBS_PAGE_LIMIT } from './constants';
-import { parseJobFilters, type JobsSearchParams } from './parse-job-filters';
-import { JobsHeading, JobsReport } from './jobs-presentation';
+import type { Metadata } from "next"
+import { cache, Suspense } from "react"
+import { ReportLoading } from "@/components/report/ReportLoading/ReportLoading"
+import { getJobsPageData } from "@/lib/report/get-jobs-page-data"
+import { reportDatabaseConfigured } from "@/lib/report/report-database-configured"
+import type { JobCountrySlug, JobFocusSlug } from "@/lib/jobs/constants"
+import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
+import { searchMetadata } from "@/lib/seo/search-metadata/search-metadata"
+import { JOBS_PAGE_LIMIT } from "./constants"
+import { parseJobFilters, type JobsSearchParams } from "./parse-job-filters"
+import { JobsHeading, JobsReport } from "./jobs-presentation"
 
 type JobsPageProps = {
-  searchParams: Promise<JobsSearchParams>;
-};
+  searchParams: Promise<JobsSearchParams>
+}
 
 // Request memoization uses normalized primitives, outside the persistent reader.
 const readJobs = cache(
@@ -35,12 +35,12 @@ const readJobs = cache(
       minimumScore,
       limit: JOBS_PAGE_LIMIT,
     }),
-);
+)
 
 const readResults = async (params: JobsSearchParams) => {
-  const filters = parseJobFilters(params);
+  const filters = parseJobFilters(params)
   if (!reportDatabaseConfigured()) {
-    return { filters, data: { jobs: [] } };
+    return { filters, data: { jobs: [] } }
   }
   const data = await readJobs(
     filters.technology,
@@ -50,20 +50,20 @@ const readResults = async (params: JobsSearchParams) => {
     filters.focus,
     filters.company,
     filters.minimumScore,
-  );
-  return { filters, data };
-};
+  )
+  return { filters, data }
+}
 
 export const generateMetadata = async ({
   searchParams,
   params,
 }: JobsPageProps & {
-  params: Promise<{ lang: string }>;
+  params: Promise<{ lang: string }>
 }): Promise<Metadata> => {
-  const { filters } = await readResults(await searchParams);
+  const { filters } = await readResults(await searchParams)
   return searchMetadata(
-    'jobs',
-    '/jobs',
+    "jobs",
+    "/jobs",
     {
       technology: filters.technology,
       seniority: filters.seniority,
@@ -74,13 +74,13 @@ export const generateMetadata = async ({
       minimumScore: filters.minimumScore,
     },
     await routeLocale(params),
-  );
-};
+  )
+}
 
 const JobsResults = async ({ searchParams }: JobsPageProps) => {
-  const { filters, data } = await readResults(await searchParams);
-  return <JobsReport data={data} filters={filters} />;
-};
+  const { filters, data } = await readResults(await searchParams)
+  return <JobsReport data={data} filters={filters} />
+}
 
 const JobsPage = ({ searchParams }: JobsPageProps) => (
   <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-6 py-16">
@@ -89,6 +89,6 @@ const JobsPage = ({ searchParams }: JobsPageProps) => (
       <JobsResults searchParams={searchParams} />
     </Suspense>
   </main>
-);
+)
 
-export default JobsPage;
+export default JobsPage

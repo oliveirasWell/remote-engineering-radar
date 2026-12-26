@@ -1,58 +1,55 @@
-import type { CompanyKind } from '@/lib/companies/constants';
-import type { Company } from '@/lib/companies/types';
+import type { CompanyKind } from "@/lib/companies/constants"
+import type { Company } from "@/lib/companies/types"
 
 export type ReportJobCard = {
-  id: string;
-  title: string;
-  companyName: string | null;
-  companyId: string;
-  technologies: string[];
-  location: string | null;
-  remotePolicy: string | null;
-  score: number;
-  postedAt: Date | null;
-  url: string;
-  clickCount: number;
-};
+  id: string
+  title: string
+  companyName: string | null
+  companyId: string
+  technologies: string[]
+  location: string | null
+  remotePolicy: string | null
+  score: number
+  postedAt: Date | null
+  url: string
+  clickCount: number
+}
 
 export type CompanyDetails = {
-  signalDescriptions: string[];
-  signalSourceUrls: string[];
-  jobs: ReportJobCard[];
-};
+  signalDescriptions: string[]
+  signalSourceUrls: string[]
+  jobs: ReportJobCard[]
+}
 
-export type ReportJobCompany = Pick<
-  Company,
-  'id' | 'name' | 'slug' | 'websiteUrl' | 'logoUrl'
->;
+export type ReportJobCompany = Pick<Company, "id" | "name" | "slug" | "websiteUrl" | "logoUrl">
 
 /** A jobs-page or API listing: the card plus the fields the API exposes. */
 export type ReportJobListing = ReportJobCard & {
-  seniority: string | null;
-  company: ReportJobCompany | null;
-};
+  seniority: string | null
+  company: ReportJobCompany | null
+}
 
 /** The detail page quotes the listing and explains why the job scored. */
 export type ReportJobDetail = ReportJobListing & {
-  reasons: string[];
-  description: string | null;
-  source: string;
-  countries: string[];
-};
+  reasons: string[]
+  description: string | null
+  source: string
+  countries: string[]
+}
 
 export type ReportCompanyCard = {
-  id: string;
-  name: string;
-  slug: string;
-  hiringScore: number;
-  kind: CompanyKind;
-  summary: string;
-  signalDescriptions: string[];
-  websiteUrl: string | null;
-  openEngineeringJobs: number;
-};
+  id: string
+  name: string
+  slug: string
+  hiringScore: number
+  kind: CompanyKind
+  summary: string
+  signalDescriptions: string[]
+  websiteUrl: string | null
+  openEngineeringJobs: number
+}
 
 export type LatestIngest = {
-  newJobs: number;
-  completedAt: Date;
-};
+  newJobs: number
+  completedAt: Date
+}

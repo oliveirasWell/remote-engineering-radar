@@ -1,47 +1,47 @@
-import { messagesFor, type Locale } from '@/lib/i18n/messages';
-import { localizedPath } from '@/lib/i18n/localized-path/localized-path';
+import { messagesFor, type Locale } from "@/lib/i18n/messages"
+import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import {
   DIGEST_COLOR,
   DIGEST_FIELD_MAX_LENGTH,
   DIGEST_FONT_FAMILY,
   DIGEST_WIDTH_PX,
-} from './constants';
+} from "./constants"
 
 type DigestJob = {
-  id: string;
-  title: string;
-  companyName: string;
-};
+  id: string
+  title: string
+  companyName: string
+}
 
 type DigestEmail = {
-  subject: string;
-  html: string;
-  text: string;
-};
+  subject: string
+  html: string
+  text: string
+}
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  dateStyle: 'long',
-  timeZone: 'UTC',
-};
+  dateStyle: "long",
+  timeZone: "UTC",
+}
 
 const escapeHtml = (value: string) =>
   value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
 
 /** Keeps provider template markers and control characters out of job fields. */
 export const sanitizeDigestField = (value: string) =>
-  value.replaceAll(/[\x00-\x1f{}]/g, ' ').slice(0, DIGEST_FIELD_MAX_LENGTH);
+  value.replaceAll(/[\x00-\x1f{}]/g, " ").slice(0, DIGEST_FIELD_MAX_LENGTH)
 
 const formatDigestDate = (sentAt: Date, locale: Locale) =>
-  new Intl.DateTimeFormat(locale, DATE_FORMAT).format(sentAt);
+  new Intl.DateTimeFormat(locale, DATE_FORMAT).format(sentAt)
 
-const digestDateStamp = (sentAt: Date) => sentAt.toISOString().slice(0, 10);
+const digestDateStamp = (sentAt: Date) => sentAt.toISOString().slice(0, 10)
 
 const digestHomeUrl = (locale: Locale, origin: URL) =>
-  new URL(localizedPath(locale, '/'), origin).toString();
+  new URL(localizedPath(locale, "/"), origin).toString()
 
 const digestLaneUrl = ({
   locale,
@@ -49,25 +49,25 @@ const digestLaneUrl = ({
   focus,
   country,
 }: {
-  locale: Locale;
-  origin: URL;
-  focus: string | null;
-  country: string | null;
+  locale: Locale
+  origin: URL
+  focus: string | null
+  country: string | null
 }) => {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams()
   if (focus) {
-    params.set('focus', focus);
+    params.set("focus", focus)
   }
   if (country) {
-    params.set('country', country);
+    params.set("country", country)
   }
-  const query = params.toString();
-  const path = query ? `/jobs?${query}` : '/jobs';
-  return new URL(localizedPath(locale, path), origin).toString();
-};
+  const query = params.toString()
+  const path = query ? `/jobs?${query}` : "/jobs"
+  return new URL(localizedPath(locale, path), origin).toString()
+}
 
 const digestJobUrl = (locale: Locale, origin: URL, id: string) =>
-  new URL(localizedPath(locale, `/jobs/${id}`), origin).toString();
+  new URL(localizedPath(locale, `/jobs/${id}`), origin).toString()
 
 const darkModeStyle = `
 :root { color-scheme: light dark; }
@@ -77,31 +77,25 @@ const darkModeStyle = `
   .digest-muted { color: ${DIGEST_COLOR.mutedDark} !important; }
   .digest-rule { border-color: ${DIGEST_COLOR.borderDark} !important; }
 }
-`.trim();
+`.trim()
 
-const renderJobs = (
-  locale: Locale,
-  origin: URL,
-  jobs: readonly DigestJob[],
-) => {
+const renderJobs = (locale: Locale, origin: URL, jobs: readonly DigestJob[]) => {
   const items = jobs.map((job) => ({
     title: sanitizeDigestField(job.title),
     company: sanitizeDigestField(job.companyName),
     url: digestJobUrl(locale, origin, job.id),
-  }));
+  }))
   const rows = items.map(
     ({ title, company, url }) =>
       `<li style="margin:0 0 8px"><a class="digest-link" href="${escapeHtml(url)}" style="color:${DIGEST_COLOR.foreground}">${escapeHtml(title)}</a> — ${escapeHtml(company)}</li>`,
-  );
+  )
   return {
     html: `<ul class="digest-muted" style="margin:0 0 20px;padding:0 0 0 20px;color:${DIGEST_COLOR.muted};font-size:15px;line-height:1.4">
-${rows.join('\n')}
+${rows.join("\n")}
 </ul>`,
-    text: items
-      .map(({ title, company, url }) => `${title} — ${company}\n${url}`)
-      .join('\n\n'),
-  };
-};
+    text: items.map(({ title, company, url }) => `${title} — ${company}\n${url}`).join("\n\n"),
+  }
+}
 
 export const renderSubscriberDigest = ({
   locale,
@@ -112,24 +106,24 @@ export const renderSubscriberDigest = ({
   country,
   unsubscribeUrl,
 }: {
-  locale: Locale;
-  origin: URL;
-  sentAt: Date;
-  jobs: readonly DigestJob[];
-  focus: string | null;
-  country: string | null;
-  unsubscribeUrl: string;
+  locale: Locale
+  origin: URL
+  sentAt: Date
+  jobs: readonly DigestJob[]
+  focus: string | null
+  country: string | null
+  unsubscribeUrl: string
 }): DigestEmail => {
-  const list = renderJobs(locale, origin, jobs);
-  const laneUrl = digestLaneUrl({ locale, origin, focus, country });
-  const messages = messagesFor(locale);
-  const { digest } = messages.newsletter;
-  const homeUrl = digestHomeUrl(locale, origin);
-  const dateLabel = formatDigestDate(sentAt, locale);
+  const list = renderJobs(locale, origin, jobs)
+  const laneUrl = digestLaneUrl({ locale, origin, focus, country })
+  const messages = messagesFor(locale)
+  const { digest } = messages.newsletter
+  const homeUrl = digestHomeUrl(locale, origin)
+  const dateLabel = formatDigestDate(sentAt, locale)
   const wordmark = messages.app.name
-    .split(' ')
+    .split(" ")
     .map((line) => escapeHtml(line))
-    .join('<br>');
+    .join("<br>")
   const html = `<!DOCTYPE html>
 <html lang="${locale}">
 <head>
@@ -176,18 +170,18 @@ export const renderSubscriberDigest = ({
     </tr>
   </table>
 </body>
-</html>`;
+</html>`
   const text = [
     digest.intro,
-    '',
+    "",
     list.text,
-    '',
+    "",
     `${digest.seeAll}: ${laneUrl}`,
-    '',
+    "",
     messages.app.name,
     dateLabel,
     `${digest.home}: ${homeUrl}`,
     `${digest.unsubscribe}: ${unsubscribeUrl}`,
-  ].join('\n');
-  return { subject: digest.subject, html, text };
-};
+  ].join("\n")
+  return { subject: digest.subject, html, text }
+}

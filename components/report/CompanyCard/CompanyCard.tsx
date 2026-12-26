@@ -1,12 +1,12 @@
-'use client';
+"use client"
 
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import type { ReportCompanyCard } from '@/lib/report/types';
-import { isSafeExternalUrl } from '@/lib/urls/external-url';
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import type { ReportCompanyCard } from "@/lib/report/types"
+import { isSafeExternalUrl } from "@/lib/urls/external-url"
 
 type CompanyCardProps = {
-  company: ReportCompanyCard;
-};
+  company: ReportCompanyCard
+}
 
 /**
  * The expanded detail for a company. Name, kind and open-role count are the
@@ -15,10 +15,9 @@ type CompanyCardProps = {
 export const CompanyCard = ({ company }: CompanyCardProps) => {
   const {
     messages: { companyCard },
-  } = useI18n();
+  } = useI18n()
   const summary =
-    new Map(Object.entries(companyCard.summaries)).get(company.summary) ??
-    company.summary;
+    new Map(Object.entries(companyCard.summaries)).get(company.summary) ?? company.summary
 
   return (
     <article className="pt-1 pb-4">
@@ -48,5 +47,5 @@ export const CompanyCard = ({ company }: CompanyCardProps) => {
         </p>
       ) : null}
     </article>
-  );
-};
+  )
+}

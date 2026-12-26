@@ -1,5 +1,5 @@
-import { countMatches } from './count-matches';
-import type { LaneRule } from './types';
+import { countMatches } from "./count-matches"
+import type { LaneRule } from "./types"
 
 /**
  * At least `n` terms. `titleOnly` is what keeps a lane whose vocabulary is a
@@ -11,9 +11,9 @@ export const anyOf =
     n = 1,
     titleOnly = false,
   }: {
-    terms: readonly RegExp[];
-    n?: number;
-    titleOnly?: boolean;
+    terms: readonly RegExp[]
+    n?: number
+    titleOnly?: boolean
   }): LaneRule =>
   (input) =>
-    countMatches(terms, titleOnly ? input.title : input.haystack) >= n;
+    countMatches(terms, titleOnly ? input.title : input.haystack) >= n

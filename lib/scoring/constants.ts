@@ -2,9 +2,9 @@ export const SCORE_WEIGHTS = {
   technologies: {
     React: 25,
     TypeScript: 20,
-    'Node.js': 15,
+    "Node.js": 15,
     GraphQL: 15,
-    'React Native': 15,
+    "React Native": 15,
   },
   seniority: {
     senior: 15,
@@ -44,7 +44,7 @@ export const SCORE_WEIGHTS = {
   relocationRequired: -40,
   unrelatedStack: -50,
   unrelatedRole: -50,
-} as const;
+} as const
 
-export const MIN_NORMALIZED_SCORE = 0;
-export const MAX_NORMALIZED_SCORE = 100;
+export const MIN_NORMALIZED_SCORE = 0
+export const MAX_NORMALIZED_SCORE = 100

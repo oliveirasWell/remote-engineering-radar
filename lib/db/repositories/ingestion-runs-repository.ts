@@ -1,23 +1,23 @@
-import type { Db } from '../client';
+import type { Db } from "../client"
 
 export type IngestionSourceRunRecord = {
-  source: string;
-  fetched: number;
-  eligible: number;
-  persisted: number;
-  newJobs: number;
-  changedJobs?: number;
-  unchangedJobs?: number;
-  medianAgeHours?: number;
-  error?: string;
-};
+  source: string
+  fetched: number
+  eligible: number
+  persisted: number
+  newJobs: number
+  changedJobs?: number
+  unchangedJobs?: number
+  medianAgeHours?: number
+  error?: string
+}
 
 export type IngestionRunRecord = {
-  completedAt?: Date;
-  persistedJobs: number;
-  companiesUpdated: number;
-  sources?: readonly IngestionSourceRunRecord[];
-};
+  completedAt?: Date
+  persistedJobs: number
+  companiesUpdated: number
+  sources?: readonly IngestionSourceRunRecord[]
+}
 
 export const createIngestionRunsRepository = (db: Db) => ({
   record: async (input: IngestionRunRecord): Promise<string> => {
@@ -28,7 +28,7 @@ export const createIngestionRunsRepository = (db: Db) => ({
         companiesUpdated: input.companiesUpdated,
       },
       select: { id: true },
-    });
+    })
     if (input.sources?.length) {
       await db.ingestionSourceRun.createMany({
         data: input.sources.map((source) => ({
@@ -37,17 +37,17 @@ export const createIngestionRunsRepository = (db: Db) => ({
           changedJobs: source.changedJobs ?? 0,
           unchangedJobs: source.unchangedJobs ?? 0,
         })),
-      });
+      })
     }
-    return run.id;
+    return run.id
   },
 
   getLatestCompletedAt: async (): Promise<Date | null> => {
     const row = await db.ingestionRun.findFirst({
       select: { completedAt: true },
-      orderBy: { completedAt: 'desc' },
-    });
+      orderBy: { completedAt: "desc" },
+    })
 
-    return row?.completedAt ?? null;
+    return row?.completedAt ?? null
   },
-});
+})

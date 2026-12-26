@@ -1,59 +1,59 @@
-import { REPOSITORY_URL } from '@/components/site/constants';
-import { localizedPath } from '@/lib/i18n/localized-path/localized-path';
-import { EN_MESSAGES, messagesFor, type Locale } from '@/lib/i18n/messages';
-import { REMOTE_POLICY_REMOTE } from '@/lib/jobs/constants';
-import type { ReportJobDetail } from '@/lib/report/types';
-import { siteOrigin } from '../site-origin/site-origin';
-import { COUNTRY_NAMES, SNIPPET_ONLY_SOURCES } from './constants';
+import { REPOSITORY_URL } from "@/components/site/constants"
+import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
+import { EN_MESSAGES, messagesFor, type Locale } from "@/lib/i18n/messages"
+import { REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
+import type { ReportJobDetail } from "@/lib/report/types"
+import { siteOrigin } from "../site-origin/site-origin"
+import { COUNTRY_NAMES, SNIPPET_ONLY_SOURCES } from "./constants"
 
-const SCHEMA_CONTEXT = 'https://schema.org';
+const SCHEMA_CONTEXT = "https://schema.org"
 
-const absoluteUrl = (path: string): string => new URL(path, siteOrigin()).href;
+const absoluteUrl = (path: string): string => new URL(path, siteOrigin()).href
 
 export const websiteData = () => ({
-  '@context': SCHEMA_CONTEXT,
-  '@type': 'WebSite',
+  "@context": SCHEMA_CONTEXT,
+  "@type": "WebSite",
   name: EN_MESSAGES.app.name,
-  url: absoluteUrl('/'),
-});
+  url: absoluteUrl("/"),
+})
 
 export const organizationData = () => ({
-  '@context': SCHEMA_CONTEXT,
-  '@type': 'Organization',
+  "@context": SCHEMA_CONTEXT,
+  "@type": "Organization",
   name: EN_MESSAGES.app.name,
-  url: absoluteUrl('/'),
-  logo: absoluteUrl('/icon.png'),
+  url: absoluteUrl("/"),
+  logo: absoluteUrl("/icon.png"),
   sameAs: [REPOSITORY_URL],
-});
+})
 
 export const breadcrumbData = (
-  { id, title }: Pick<ReportJobDetail, 'id' | 'title'>,
+  { id, title }: Pick<ReportJobDetail, "id" | "title">,
   locale: Locale,
 ) => {
-  const { app, navigation } = messagesFor(locale);
+  const { app, navigation } = messagesFor(locale)
   return {
-    '@context': SCHEMA_CONTEXT,
-    '@type': 'BreadcrumbList',
+    "@context": SCHEMA_CONTEXT,
+    "@type": "BreadcrumbList",
     itemListElement: [
-      { name: app.name, path: '/' },
-      { name: navigation.jobs, path: '/jobs' },
+      { name: app.name, path: "/" },
+      { name: navigation.jobs, path: "/jobs" },
       { name: title, path: `/jobs/${id}` },
     ].map(({ name, path }, index) => ({
-      '@type': 'ListItem',
+      "@type": "ListItem",
       position: index + 1,
       name,
       item: absoluteUrl(localizedPath(locale, path)),
     })),
-  };
-};
+  }
+}
 
 /** Google reads the description as HTML; listings are stored as plain text. */
 const toHtml = (text: string): string =>
   text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('\n', '<br>');
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll("\n", "<br>")
 
 /**
  * Null unless the listing itself states everything Google requires. One
@@ -61,8 +61,8 @@ const toHtml = (text: string): string =>
  * naming only the recognized countries would misstate who can apply.
  */
 export const jobPostingData = (job: ReportJobDetail) => {
-  const description = job.description?.trim();
-  const countries = job.countries.map((slug) => COUNTRY_NAMES.get(slug));
+  const description = job.description?.trim()
+  const countries = job.countries.map((slug) => COUNTRY_NAMES.get(slug))
   if (
     !description ||
     !job.postedAt ||
@@ -72,26 +72,26 @@ export const jobPostingData = (job: ReportJobDetail) => {
     countries.length === 0 ||
     countries.includes(undefined)
   ) {
-    return null;
+    return null
   }
 
-  const { name, websiteUrl, logoUrl } = job.company;
+  const { name, websiteUrl, logoUrl } = job.company
   return {
-    '@context': SCHEMA_CONTEXT,
-    '@type': 'JobPosting',
+    "@context": SCHEMA_CONTEXT,
+    "@type": "JobPosting",
     title: job.title,
     description: toHtml(description),
     datePosted: job.postedAt.toISOString(),
     hiringOrganization: {
-      '@type': 'Organization',
+      "@type": "Organization",
       name,
       ...(websiteUrl ? { sameAs: websiteUrl } : {}),
       ...(logoUrl ? { logo: logoUrl } : {}),
     },
-    jobLocationType: 'TELECOMMUTE',
+    jobLocationType: "TELECOMMUTE",
     applicantLocationRequirements: countries.map((country) => ({
-      '@type': 'Country',
+      "@type": "Country",
       name: country,
     })),
-  };
-};
+  }
+}

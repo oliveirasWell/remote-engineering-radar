@@ -74,8 +74,8 @@ accept those sources later.
 value
   .trim()
   .toLowerCase()
-  .normalize('NFD')
-  .replace(/\p{Diacritic}/gu, '');
+  .normalize("NFD")
+  .replace(/\p{Diacritic}/gu, "")
 ```
 
 Extract it to `lib/text/fold-text.ts` as `foldText` (lowercase + NFD + strip
@@ -97,33 +97,27 @@ strings everywhere. Patterns are written without accents. The existing
   `ClassificationVocabulary`:
 
   ```ts
-  type Patterns = readonly RegExp[];
+  type Patterns = readonly RegExp[]
   type ClassificationVocabulary = {
     remote: {
-      title: Patterns;
-      bodyRemote: Patterns;
-      bodyHybrid: Patterns;
-      bodyOnsite: Patterns;
-      titleHybrid: Patterns;
-      titleOnsite: Patterns;
-      benefitNoise: Patterns;
-    };
-    seniority: Record<
-      'junior' | 'mid' | 'senior' | 'staff' | 'principal',
-      Patterns
-    >;
-    roleFocus: Record<
-      'frontend' | 'fullstack' | 'backend' | 'mobile',
-      Patterns
-    >;
-    cloudOpsTitle: Patterns;
-    annotationTitle: Patterns;
-    annotationText: Patterns;
-    productTitle: Patterns;
-    unrelatedRoleTitle: Patterns;
-    relocation: Patterns;
-    geography: Record<'brazil' | 'latam' | 'americas' | 'worldwide', Patterns>;
-  };
+      title: Patterns
+      bodyRemote: Patterns
+      bodyHybrid: Patterns
+      bodyOnsite: Patterns
+      titleHybrid: Patterns
+      titleOnsite: Patterns
+      benefitNoise: Patterns
+    }
+    seniority: Record<"junior" | "mid" | "senior" | "staff" | "principal", Patterns>
+    roleFocus: Record<"frontend" | "fullstack" | "backend" | "mobile", Patterns>
+    cloudOpsTitle: Patterns
+    annotationTitle: Patterns
+    annotationText: Patterns
+    productTitle: Patterns
+    unrelatedRoleTitle: Patterns
+    relocation: Patterns
+    geography: Record<"brazil" | "latam" | "americas" | "worldwide", Patterns>
+  }
   ```
 
   In Part 1 the `remote.*` fields hold only today's English regexes, arranged

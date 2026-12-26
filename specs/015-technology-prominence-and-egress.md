@@ -17,13 +17,11 @@ JavaScript, and TypeScript"), while Angular appears 4x, .NET 5x, C# 3x. It score
 Root cause — `lib/classification/classify-job.ts:126-138`:
 
 ```ts
-const hasRelevantTech = technologies.some((tech) =>
-  RELEVANT_TECHNOLOGY_NAMES.has(tech),
-);
+const hasRelevantTech = technologies.some((tech) => RELEVANT_TECHNOLOGY_NAMES.has(tech))
 if (hasRelevantTech) {
-  return false; // the .NET / C# guard below is never evaluated
+  return false // the .NET / C# guard below is never evaluated
 }
-return UNRELATED_STACK_PATTERNS.some((pattern) => pattern.test(haystack));
+return UNRELATED_STACK_PATTERNS.some((pattern) => pattern.test(haystack))
 ```
 
 `UNRELATED_STACK_PATTERNS` already holds `.net` and `c#` patterns, but a single
@@ -53,13 +51,13 @@ lookup tables over conditional chains):
 
 ```ts
 export const TECHNOLOGY_PATTERNS = [
-  { name: 'React', kind: 'focus', pattern: /\breact\b(?!\s*native)/i },
+  { name: "React", kind: "focus", pattern: /\breact\b(?!\s*native)/i },
   // …
-  { name: 'AWS', kind: 'cloud', pattern: /\baws\b|\bamazon web services\b/i },
+  { name: "AWS", kind: "cloud", pattern: /\baws\b|\bamazon web services\b/i },
   // …
-  { name: 'PostgreSQL', kind: 'neutral', pattern: /\bpostgres(?:ql)?\b/i },
-  { name: 'Angular', kind: 'competing', pattern: /\bangular\b/i },
-] as const;
+  { name: "PostgreSQL", kind: "neutral", pattern: /\bpostgres(?:ql)?\b/i },
+  { name: "Angular", kind: "competing", pattern: /\bangular\b/i },
+] as const
 ```
 
 - **focus** (counts for React-track relevance) — already shipped: React, React Native,
@@ -105,7 +103,7 @@ drop a job. They live in `CLOUD_OPS_ROLE_PATTERNS`, matched against the title on
 
 ```ts
 /** Competing mentions must outweigh focus mentions this much to reject a job. */
-export const COMPETING_DOMINANCE_RATIO = 2;
+export const COMPETING_DOMINANCE_RATIO = 2
 ```
 
 ### Classifier changes

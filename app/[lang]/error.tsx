@@ -1,21 +1,15 @@
-'use client';
+"use client"
 
-import * as Sentry from '@sentry/nextjs';
-import { useEffect } from 'react';
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import { Button } from '@oliveiraswell/ds';
+import * as Sentry from "@sentry/nextjs"
+import { useEffect } from "react"
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { Button } from "@oliveiraswell/ds"
 
-const PageError = ({
-  error,
-  retry,
-}: {
-  error: Error & { digest?: string };
-  retry: () => void;
-}) => {
-  const { messages } = useI18n();
+const PageError = ({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) => {
+  const { messages } = useI18n()
   useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
+    Sentry.captureException(error)
+  }, [error])
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col items-start gap-4 px-6 py-16">
@@ -27,7 +21,7 @@ const PageError = ({
         {messages.globalError.retry}
       </Button>
     </main>
-  );
-};
+  )
+}
 
-export default PageError;
+export default PageError

@@ -1,0 +1,28 @@
+{
+  "name": "@oliveiraswell/eslint-config-node",
+  "version": "0.0.0",
+  "description": "Shared ESLint rules for Node.js server code and scripts.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oliveirasWell/remote-engineering-radar.git",
+    "directory": "packages/eslint-config-node"
+  },
+  "type": "module",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "CHANGELOG.md"
+  ],
+  "dependencies": {
+    "@oliveiraswell/eslint-config": "workspace:0.0.0",
+    "eslint-plugin-n": "18.6.0"
+  },
+  "peerDependencies": {
+    "eslint": ">=9.39.5 <10",
+    "typescript": ">=5.9 <6.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT"
+}

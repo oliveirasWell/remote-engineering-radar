@@ -1,36 +1,28 @@
-import { EN_VOCABULARY } from './en';
-import { PT_VOCABULARY } from './pt';
-import type { ClassificationVocabulary } from './types';
+import { EN_VOCABULARY } from "./en"
+import { PT_VOCABULARY } from "./pt"
+import type { ClassificationVocabulary } from "./types"
 
 /** Adding a language is one vocabulary file and one entry here. */
-const LANGUAGES: readonly ClassificationVocabulary[] = [
-  EN_VOCABULARY,
-  PT_VOCABULARY,
-];
+const LANGUAGES: readonly ClassificationVocabulary[] = [EN_VOCABULARY, PT_VOCABULARY]
 
 const merge = <K extends string>(
   pick: (vocabulary: ClassificationVocabulary) => Record<K, readonly RegExp[]>,
 ): Record<K, readonly RegExp[]> => {
   const entries = LANGUAGES.flatMap(
-    (vocabulary) =>
-      Object.entries(pick(vocabulary)) as [K, readonly RegExp[]][],
-  );
+    (vocabulary) => Object.entries(pick(vocabulary)) as [K, readonly RegExp[]][],
+  )
 
-  const grouped: [K, readonly RegExp[]][] = [
-    ...new Set(entries.map(([key]) => key)),
-  ].map((key) => [
+  const grouped: [K, readonly RegExp[]][] = [...new Set(entries.map(([key]) => key))].map((key) => [
     key,
-    entries
-      .filter(([entryKey]) => entryKey === key)
-      .flatMap(([, patterns]) => patterns),
-  ]);
+    entries.filter(([entryKey]) => entryKey === key).flatMap(([, patterns]) => patterns),
+  ])
 
-  return Object.fromEntries(grouped) as Record<K, readonly RegExp[]>;
-};
+  return Object.fromEntries(grouped) as Record<K, readonly RegExp[]>
+}
 
 const concat = (
   pick: (vocabulary: ClassificationVocabulary) => readonly RegExp[],
-): readonly RegExp[] => LANGUAGES.flatMap(pick);
+): readonly RegExp[] => LANGUAGES.flatMap(pick)
 
 /**
  * Every registered language merged per concept. No language detection: a
@@ -58,4 +50,4 @@ export const VOCABULARY: ClassificationVocabulary = {
   techTermTitle: concat((vocabulary) => vocabulary.techTermTitle),
   relocation: concat((vocabulary) => vocabulary.relocation),
   geography: merge((vocabulary) => vocabulary.geography),
-};
+}

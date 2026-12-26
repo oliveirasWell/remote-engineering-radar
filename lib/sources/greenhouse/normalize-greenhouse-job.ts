@@ -1,78 +1,73 @@
-import { stripHtml } from '../strip-html';
-import type { NormalizedJob } from '../types';
-import { isSafeExternalUrl } from '../../urls/external-url';
-import { GREENHOUSE_SOURCE_NAME } from './constants';
+import { stripHtml } from "../strip-html"
+import type { NormalizedJob } from "../types"
+import { isSafeExternalUrl } from "../../urls/external-url"
+import { GREENHOUSE_SOURCE_NAME } from "./constants"
 
-export { stripHtml } from '../strip-html';
+export { stripHtml } from "../strip-html"
 
 export type GreenhouseJobRecord = {
-  id?: unknown;
-  title?: unknown;
-  absolute_url?: unknown;
-  company_name?: unknown;
-  location?: unknown;
-  content?: unknown;
-  first_published?: unknown;
-  updated_at?: unknown;
-};
+  id?: unknown
+  title?: unknown
+  absolute_url?: unknown
+  company_name?: unknown
+  location?: unknown
+  content?: unknown
+  first_published?: unknown
+  updated_at?: unknown
+}
 
 export type GreenhouseJobsPage = {
-  jobs?: unknown;
+  jobs?: unknown
   meta?: {
-    total?: unknown;
-  };
-};
+    total?: unknown
+  }
+}
 
 const asString = (value: unknown): string | undefined => {
-  if (typeof value !== 'string') {
-    return undefined;
+  if (typeof value !== "string") {
+    return undefined
   }
 
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : undefined
+}
 
 const asNumberId = (value: unknown): string | undefined => {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return String(value);
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return String(value)
   }
 
-  return typeof value === 'string' && value.trim().length > 0
-    ? value.trim()
-    : undefined;
-};
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined
+}
 
 const readLocation = (value: unknown): string | undefined =>
-  !value || typeof value !== 'object'
-    ? undefined
-    : asString((value as { name?: unknown }).name);
+  value && typeof value === "object" ? asString((value as { name?: unknown }).name) : undefined
 
 const readPostedAt = (record: GreenhouseJobRecord): Date | undefined => {
-  const raw = asString(record.first_published) ?? asString(record.updated_at);
+  const raw = asString(record.first_published) ?? asString(record.updated_at)
   if (!raw) {
-    return undefined;
+    return undefined
   }
 
-  const date = new Date(raw);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-};
+  const date = new Date(raw)
+  return Number.isNaN(date.getTime()) ? undefined : date
+}
 
 export const normalizeGreenhouseJob = (
   record: GreenhouseJobRecord,
   boardToken: string,
 ): NormalizedJob | null => {
-  const sourceJobId = asNumberId(record.id);
-  const title = asString(record.title);
-  const url = asString(record.absolute_url);
+  const sourceJobId = asNumberId(record.id)
+  const title = asString(record.title)
+  const url = asString(record.absolute_url)
 
   if (!sourceJobId || !title || !url || !isSafeExternalUrl(url)) {
-    return null;
+    return null
   }
 
-  const companyName =
-    asString(record.company_name) ?? boardToken.replaceAll('-', ' ');
-  const descriptionRaw = asString(record.content);
-  const description = descriptionRaw ? stripHtml(descriptionRaw) : undefined;
+  const companyName = asString(record.company_name) ?? boardToken.replaceAll("-", " ")
+  const descriptionRaw = asString(record.content)
+  const description = descriptionRaw ? stripHtml(descriptionRaw) : undefined
 
   return {
     source: GREENHOUSE_SOURCE_NAME,
@@ -86,5 +81,5 @@ export const normalizeGreenhouseJob = (
     description,
     technologies: [],
     postedAt: readPostedAt(record),
-  };
-};
+  }
+}
