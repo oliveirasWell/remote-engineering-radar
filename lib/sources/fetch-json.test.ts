@@ -8,6 +8,9 @@ import {
   SOURCE_REQUEST_TIMEOUT_MS,
 } from './fetch-json';
 
+// About the size of the largest public board measured (OpenAI on Ashby).
+const LARGE_BOARD_BYTES = 15_000_000;
+
 describe('fetchWithRetry', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -184,6 +187,12 @@ describe('readJsonResponse', () => {
     );
   });
 
+  it('parses an ATS board that does not fit in 5 MB', async () => {
+    const board = { jobs: [{ content: 'x'.repeat(LARGE_BOARD_BYTES) }] };
+
+    await expect(readJsonResponse(jsonResponse(board))).resolves.toEqual(board);
+  });
+
   it('rejects responses larger than the configured limit', async () => {
     const response = new Response('{}', {
       headers: { 'content-length': String(SOURCE_MAX_RESPONSE_BYTES + 1) },
@@ -197,7 +206,7 @@ describe('readJsonResponse', () => {
   it('enforces the size limit while streaming a dishonest response', async () => {
     let chunksSent = 0;
     let canceled = false;
-    const chunk = new Uint8Array(1_000_001);
+    const chunk = new Uint8Array(SOURCE_MAX_RESPONSE_BYTES / 5 + 1);
     const response = new Response(
       new ReadableStream({
         pull(controller) {
