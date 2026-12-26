@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { needsEntry } from "./needs-entry"
 
 const BASE_REF = process.env.BASE_REF ?? "origin/main"
-const PACKAGE_JSON = "packages/design-system/package.json"
+const PACKAGE_JSON = /^packages\/[^/]+\/package\.json$/
 const PUBLISHED_KEYS = ["exports", "dependencies", "peerDependencies"]
 
 const git = (...args: string[]) =>
@@ -15,15 +15,13 @@ const publishedManifest = (manifest: string) => {
 }
 
 // A version or script change alone is not a change to what consumers get.
-const manifestChanged = () =>
-  publishedManifest(
-    execFileSync("git", ["show", `${BASE_REF}:${PACKAGE_JSON}`], {
-      encoding: "utf8",
-    }),
-  ) !== publishedManifest(readFileSync(PACKAGE_JSON, "utf8"))
+const manifestChanged = (file: string) =>
+  git("ls-tree", "--name-only", BASE_REF, file).length === 0 ||
+  publishedManifest(execFileSync("git", ["show", `${BASE_REF}:${file}`], { encoding: "utf8" })) !==
+    publishedManifest(readFileSync(file, "utf8"))
 
 const changedFiles = git("diff", "--name-only", `${BASE_REF}...HEAD`).filter(
-  (file) => file !== PACKAGE_JSON || manifestChanged(),
+  (file) => !PACKAGE_JSON.test(file) || manifestChanged(file),
 )
 const entryFiles = git(
   "diff",
@@ -42,7 +40,7 @@ const missing = needsEntry({
 
 if (missing) {
   console.error(
-    "This PR changes published design-system files without a change entry.\n" +
+    "This PR changes published package files without a change entry.\n" +
       "Run `pnpm changeset`, or add the no-release label for an internal change.",
   )
   process.exit(1)

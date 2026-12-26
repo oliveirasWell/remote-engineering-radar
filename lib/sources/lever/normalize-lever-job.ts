@@ -50,7 +50,7 @@ const readCountries = (record: LeverJobRecord): string[] => {
 }
 
 const readPostedAt = (value: unknown): Date | undefined =>
-  typeof value !== "number" || !Number.isFinite(value) ? undefined : new Date(value)
+  typeof value === "number" && Number.isFinite(value) ? new Date(value) : undefined
 
 export const normalizeLeverJob = (
   record: LeverJobRecord,

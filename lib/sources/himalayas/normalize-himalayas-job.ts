@@ -34,7 +34,7 @@ const readStrings = (value: unknown): string[] =>
     : []
 
 const readPostedAt = (value: unknown): Date | undefined =>
-  typeof value !== "number" || !Number.isFinite(value) ? undefined : new Date(value * 1000)
+  typeof value === "number" && Number.isFinite(value) ? new Date(value * 1000) : undefined
 
 const readDescription = (value: unknown): string | undefined => {
   const html = asString(value)

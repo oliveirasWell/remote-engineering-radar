@@ -8,4 +8,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-A change to published `packages/design-system` files needs a `pnpm changeset` entry. See `.changeset/README.md`.
+A change to published files in `packages/` needs a `pnpm changeset` entry. See `.changeset/README.md`.

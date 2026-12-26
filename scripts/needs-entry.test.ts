@@ -38,6 +38,23 @@ describe("needsEntry", () => {
     expect(run({ changedFiles: [SRC_FILE], entryContents: [entry("left-pad")] })).toBe(true)
   })
 
+  it.each([
+    "packages/eslint-config/index.mjs",
+    "packages/eslint-config/prettier.cjs",
+    "packages/eslint-config-next/index.mjs",
+    "packages/eslint-config-node/package.json",
+  ])("requires an entry when %s changes", (file) => {
+    expect(run({ changedFiles: [file] })).toBe(true)
+  })
+
+  it("requires one entry per changed package", () => {
+    const changedFiles = [SRC_FILE, "packages/eslint-config/index.mjs"]
+    const lintEntry = entry("@oliveiraswell/eslint-config")
+
+    expect(run({ changedFiles, entryContents: [lintEntry] })).toBe(true)
+    expect(run({ changedFiles, entryContents: [lintEntry, entry(PACKAGE)] })).toBe(false)
+  })
+
   it("skips the check with the no-release label", () => {
     expect(run({ changedFiles: [SRC_FILE], labels: ["no-release"] })).toBe(false)
   })

@@ -96,11 +96,9 @@ const fetchAllJobs = async (
     typeof payload.nextCursor === "string" && payload.nextCursor.length > 0
       ? payload.nextCursor
       : undefined
-  if (!nextCursor) {
-    return jobs
-  }
-
-  return [...jobs, ...(await fetchAllJobs(pageSize, maxPages, fetchImpl, page + 1, nextCursor))]
+  return nextCursor
+    ? [...jobs, ...(await fetchAllJobs(pageSize, maxPages, fetchImpl, page + 1, nextCursor))]
+    : jobs
 }
 
 /** Search only adds to the browse feed, so a failure keeps what was read. */

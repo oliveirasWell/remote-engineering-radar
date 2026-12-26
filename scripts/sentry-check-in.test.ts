@@ -21,7 +21,7 @@ describe("sentry check-in", () => {
   it("declares the same schedule as the ingest workflow", () => {
     const workflow = readFileSync(".github/workflows/ingest.yml", "utf8")
 
-    expect(workflow).toContain(`cron: '${checkInBody("success").monitor_config.schedule.value}'`)
+    expect(workflow).toContain(`cron: "${checkInBody("success").monitor_config.schedule.value}"`)
     expect(checkInBody("success").monitor_config.schedule.value).not.toBe("")
   })
 })

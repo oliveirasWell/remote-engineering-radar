@@ -660,8 +660,7 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
   },
 }
 
-export const isLocale = (value: unknown): value is Locale =>
-  LOCALES.some((locale) => locale === value)
+export const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale)
 
 export const messagesFor = (locale: Locale = DEFAULT_LOCALE) =>
   locale === "pt-BR" ? PT_BR_MESSAGES : EN_MESSAGES

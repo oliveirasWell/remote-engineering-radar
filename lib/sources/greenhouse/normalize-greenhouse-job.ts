@@ -41,7 +41,7 @@ const asNumberId = (value: unknown): string | undefined => {
 }
 
 const readLocation = (value: unknown): string | undefined =>
-  !value || typeof value !== "object" ? undefined : asString((value as { name?: unknown }).name)
+  value && typeof value === "object" ? asString((value as { name?: unknown }).name) : undefined
 
 const readPostedAt = (record: GreenhouseJobRecord): Date | undefined => {
   const raw = asString(record.first_published) ?? asString(record.updated_at)

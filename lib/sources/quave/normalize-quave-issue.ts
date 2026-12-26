@@ -44,7 +44,7 @@ const splitTitle = (rawTitle: string): { title: string } | null => {
 
   const title = asString(rawTitle.slice(0, index))
   const remainder = asString(rawTitle.slice(index + 4))
-  return !title || !remainder || !/quave/i.test(remainder) ? null : { title }
+  return title && remainder && /quave/i.test(remainder) ? { title } : null
 }
 
 const readSeniority = (title: string): string | undefined => {

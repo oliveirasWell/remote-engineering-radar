@@ -67,6 +67,7 @@ Open:
 - [SPEC-046](046-ds-adoption-gym-coach-binterview.md) — adopt `@oliveiraswell/ds` 1.1.0 in gym-coach and binterview (theme first, then components, then delete the local copies)
 - [SPEC-047](047-newsletter-batch-emails.md) — daily digest as batch emails with an app-served unsubscribe link
 - [SPEC-048](048-ai-forward-deployed-lanes.md) — AI & ML and Forward Deployed lanes
+- [SPEC-049](049-shared-eslint-config.md) — shared lint packages for frontend, backend and any TypeScript, published to npm
 
 ---
 

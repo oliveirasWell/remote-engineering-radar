@@ -1,22 +1,22 @@
-const PACKAGE_NAME = "@oliveiraswell/ds"
-const PACKAGE_DIR = "packages/design-system"
 const SKIP_LABEL = "no-release"
-const PUBLISHED_FILES = [`${PACKAGE_DIR}/theme.css`, `${PACKAGE_DIR}/package.json`]
-const PUBLISHED_SOURCE = new RegExp(
-  `^${PACKAGE_DIR}/src/(?!.*\\.(test|stories)\\.).+\\.(ts|tsx|css)$`,
-)
+const PUBLISHED_FILES = {
+  "@oliveiraswell/ds":
+    /^packages\/design-system\/(theme\.css|package\.json|src\/(?!.*\.(test|stories)\.).+\.(ts|tsx|css))$/,
+  "@oliveiraswell/eslint-config":
+    /^packages\/eslint-config\/(index\.mjs|prettier\.cjs|package\.json)$/,
+  "@oliveiraswell/eslint-config-next": /^packages\/eslint-config-next\/(index\.mjs|package\.json)$/,
+  "@oliveiraswell/eslint-config-node": /^packages\/eslint-config-node\/(index\.mjs|package\.json)$/,
+}
 const ENTRY_LINE = /^\s*['"]?([^'":\s]+)['"]?\s*:\s*(patch|minor|major)\s*$/
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---/
 
-const isPublished = (file: string) => PUBLISHED_FILES.includes(file) || PUBLISHED_SOURCE.test(file)
-
-const namesPackage = (entry: string) =>
+const namesPackage = (entry: string, name: string) =>
   (FRONTMATTER.exec(entry)?.[1] ?? "")
     .split("\n")
-    .some((line) => ENTRY_LINE.exec(line)?.[1] === PACKAGE_NAME)
+    .some((line) => ENTRY_LINE.exec(line)?.[1] === name)
 
 /**
- * True when a published file changed and nothing covers it: no entry names the
+ * True when a published file changed and nothing covers it: no entry names its
  * package and the PR is not labeled to skip the check. The caller only lists
  * package.json when exports or dependencies changed.
  */
@@ -29,6 +29,9 @@ export const needsEntry = ({
   entryContents: string[]
   labels: string[]
 }) =>
-  changedFiles.some(isPublished) &&
   !labels.includes(SKIP_LABEL) &&
-  !entryContents.some(namesPackage)
+  Object.entries(PUBLISHED_FILES).some(
+    ([name, published]) =>
+      changedFiles.some((file) => published.test(file)) &&
+      !entryContents.some((entry) => namesPackage(entry, name)),
+  )
