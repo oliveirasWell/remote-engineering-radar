@@ -170,6 +170,21 @@ describe('createHimalayasAdapter', () => {
       );
     });
 
+    it('sends one request at a time', async () => {
+      const inFlight = { now: 0, peak: 0 };
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        inFlight.now += 1;
+        inFlight.peak = Math.max(inFlight.peak, inFlight.now);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        inFlight.now -= 1;
+        return jsonResponse(isSearch(input) ? searchPage : page2);
+      });
+
+      await createHimalayasAdapter({ fetch: asFetch(fetchMock) }).fetchJobs();
+
+      expect(inFlight.peak).toBe(1);
+    });
+
     it('caps the pages read per query', async () => {
       const fetchMock = fetchWithSearch(() => jsonResponse(fullPage));
       const adapter = createHimalayasAdapter({
