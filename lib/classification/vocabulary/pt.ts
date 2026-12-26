@@ -71,6 +71,15 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
     /\brecrutamento\b/i,
     /\b(?:aquisicao|atracao)\s+de\s+talentos\b/i,
   ],
+  aiTitle: [
+    // Only after a Portuguese job noun: "Des Moines, IA" is Iowa.
+    /\bia\b(?<=\b(?:engenheir|desenvolvedor|arquitet|cientista).*)/i,
+    /\binteligencia\s+artificial\b/i,
+    /\baprendizado\s+(?:de\s+maquina|profundo)\b/i,
+    /\bvisao\s+computacional\b/i,
+    /\bprocessamento\s+de\s+linguagem\s+natural\b/i,
+  ],
+  forwardDeployedTitle: [/\b(?:ia|inteligencia\s+artificial)\s+aplicada\b/i],
   softwareTitle: [
     /\bdesenvolvedor(?:a|\(a\))?(?=\W|$)/i,
     /\bprogramador(?:a|\(a\))?(?=\W|$)/i,

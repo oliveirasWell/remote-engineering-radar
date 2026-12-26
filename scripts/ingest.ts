@@ -19,7 +19,10 @@ import {
   type IngestionResult,
 } from '../lib/ingestion/run-ingestion';
 import { createAshbyAdapter } from '../lib/sources/ashby/ashby-adapter';
-import { ASHBY_BOARD_NAMES } from '../lib/sources/ashby/constants';
+import {
+  ASHBY_BOARD_NAMES,
+  ASHBY_SEED_COMPANY_NAMES,
+} from '../lib/sources/ashby/constants';
 import {
   buildFetchSet,
   type FetchBoard,
@@ -36,7 +39,10 @@ import { createHimalayasAdapter } from '../lib/sources/himalayas/himalayas-adapt
 import { createJobicyAdapter } from '../lib/sources/jobicy/jobicy-adapter';
 import { createJoobleAdapter } from '../lib/sources/jooble/jooble-adapter';
 import { createLeverAdapter } from '../lib/sources/lever/lever-adapter';
-import { LEVER_BOARD_SLUGS } from '../lib/sources/lever/constants';
+import {
+  LEVER_BOARD_SLUGS,
+  LEVER_SEED_COMPANY_NAMES,
+} from '../lib/sources/lever/constants';
 import { createQuaveAdapter } from '../lib/sources/quave/quave-adapter';
 import { createYCombinatorAdapter } from '../lib/sources/ycombinator/ycombinator-adapter';
 
@@ -185,12 +191,14 @@ const main = async () => {
       ASHBY_BOARD_NAMES,
       verified,
       MAX_CONFIGURED_BOARDS,
+      ASHBY_SEED_COMPANY_NAMES,
     );
     const leverBoards = buildFetchSet(
       'lever',
       LEVER_BOARD_SLUGS,
       verified,
       MAX_CONFIGURED_BOARDS,
+      LEVER_SEED_COMPANY_NAMES,
     );
     const boardConcurrency = readConcurrencyLimit(
       process.env[INGEST_BOARD_CONCURRENCY_ENV],

@@ -53,6 +53,8 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\bsystems?\s+engineer\b/i,
   ],
   annotationTitle: [
+    // "Software Engineer, Robotics (AI Task Creation)" writes training tasks.
+    /\bai\s+task\s+creation\b/i,
     /\bannotat(?:or|ors|ion)\b/i,
     /\bai\s+train(?:er|ing)\b/i,
     /\bdata\s+label(?:l)?(?:er|ing)\b/i,
@@ -88,6 +90,22 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     // LATAM Spanish and French titles arrive through GetOnBrd and Himalayas.
     /\breclut(?:ador|adora|amiento)\b/i,
     /\brecrutement\b/i,
+  ],
+  aiTitle: [
+    // Not the domain in "Engineer at Example.ai".
+    /(?<!\.)\bai\b/i,
+    /\b(?:ml|llms?|genai|nlp)\b/i,
+    /\b(?:ml|llm)ops\b/i,
+    /\b(?:machine|deep)\s+learning\b/i,
+    /\bagentic\b/i,
+    /\bcomputer\s+vision\b/i,
+  ],
+  forwardDeployedTitle: [
+    /\bforward[-\s]+deploy(?:ed)?\b/i,
+    /\bfde\b/i,
+    /\bdeployed\s+(?:engineer|architect)s?\b/i,
+    /\bapplied\s+ai\b/i,
+    /\bai\s+deployment\b/i,
   ],
   softwareTitle: [
     /\bengineer(?:s|ing)?\b/i,

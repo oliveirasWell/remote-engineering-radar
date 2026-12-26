@@ -95,3 +95,60 @@ export const PRODUCT_POSITIONS = [
   ...VOCABULARY.productTitle,
   /\bproduct\s+designer\b/i,
 ] as const;
+
+const ENGINEERING_POSITIONS = [
+  /\b(?:engineers?|developers?|architects?)\b/i,
+  /\bengineering\s+(?:manager|lead|director)\b/i,
+  /\b(?:engenheir[oa]|desenvolvedor|arquitet[oa])/i,
+] as const;
+
+export const FORWARD_DEPLOYED_POSITIONS = [
+  ...ENGINEERING_POSITIONS,
+  /\bfde\b/i,
+] as const;
+
+export const AI_POSITIONS = [
+  ...ENGINEERING_POSITIONS,
+  /\bscientists?\b|\bcientista\b/i,
+] as const;
+
+/** Often IT device or release work, so the body has to say otherwise. */
+export const DEPLOYMENT_ENGINEER_TITLES = [
+  /\bdeployment\s+engineers?\b/i,
+] as const;
+
+export const FORWARD_DEPLOYED_BODY_TERMS = [
+  ...VOCABULARY.aiTitle,
+  /\bcustomer(?:[-\s]facing)?\s+deployments?\b/i,
+  /\bdeploy\w*\s+(?:\w+\s+){0,3}(?:for|with|at)\s+customers\b/i,
+] as const;
+
+/**
+ * Titles that name an engineer or a model without being the engineer:
+ * "Recruiter, ML Engineers", "AI Sales Engineer", "AI Trainer - Developer".
+ */
+export const NON_ENGINEERING_TITLE_VETOES = [
+  ...VOCABULARY.unrelatedRoleTitle,
+  ...VOCABULARY.annotationTitle,
+  /\brecruiters?\b|\bsourcers?\b|\brecrutador/i,
+  /\bdesigner\b/i,
+  /\btrainer\b/i,
+  /\bpre[-\s]?sales\b|\bengenheir[oa]\s+de\s+vendas\b/i,
+] as const;
+
+const AI_TERM = VOCABULARY.aiTitle.map(({ source }) => source).join('|');
+
+/**
+ * Whichever comes first names the job: "ML Platform Engineer" is AI, while
+ * "Platform Engineer, AI" runs infrastructure for an AI team.
+ */
+const CLOUD_OPS_BEFORE_AI = VOCABULARY.cloudOpsTitle.map(
+  ({ source }) => new RegExp(`^(?:(?!${AI_TERM}).)*(?:${source})`, 'i'),
+);
+
+export const AI_TITLE_VETOES = [
+  ...NON_ENGINEERING_TITLE_VETOES,
+  ...CLOUD_OPS_BEFORE_AI,
+  ...QA_POSITIONS,
+  ...REACT_TITLE_ANCHORS,
+] as const;

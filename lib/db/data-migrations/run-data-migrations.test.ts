@@ -1,5 +1,8 @@
 import { createTestDb } from '@/lib/db/test/create-test-db';
-import { LANE_STRATEGIES_DATA_MIGRATION } from './constants';
+import {
+  AI_LANES_DATA_MIGRATION,
+  LANE_STRATEGIES_DATA_MIGRATION,
+} from './constants';
 import { DATA_MIGRATIONS } from './registry';
 import { runPendingDataMigrations } from './run-data-migrations';
 
@@ -11,6 +14,10 @@ describe('runPendingDataMigrations', () => {
     expect(DATA_MIGRATIONS.map((migration) => migration.name)).toContain(
       LANE_STRATEGIES_DATA_MIGRATION,
     );
+  });
+
+  it('registers the AI lanes backfill last, after every earlier rewrite', () => {
+    expect(DATA_MIGRATIONS.at(-1)?.name).toBe(AI_LANES_DATA_MIGRATION);
   });
 
   it('runs an unapplied migration once and skips it the next time', async () => {

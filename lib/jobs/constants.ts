@@ -72,6 +72,10 @@ export const JOB_COUNTRY_ELIGIBLE_REGIONS: Readonly<
 
 export const JOB_FOCUS_ENGINEERING = 'engineering' as const;
 
+export const JOB_FOCUS_AI = 'ai' as const;
+
+export const JOB_FOCUS_FORWARD_DEPLOYED = 'forward-deployed' as const;
+
 export const JOB_FOCUS_CLOUD_OPS = 'cloud-ops' as const;
 
 export const JOB_FOCUS_DATA_ANNOTATION = 'data-annotation' as const;
@@ -84,6 +88,8 @@ export const JOB_FOCUS_RECRUITING = 'recruiting' as const;
 
 export const JOB_FOCUS_FILTER_OPTIONS = [
   { slug: JOB_FOCUS_ENGINEERING },
+  { slug: JOB_FOCUS_AI },
+  { slug: JOB_FOCUS_FORWARD_DEPLOYED },
   { slug: JOB_FOCUS_CLOUD_OPS },
   { slug: JOB_FOCUS_MOBILE },
   { slug: JOB_FOCUS_DATA_ANNOTATION },

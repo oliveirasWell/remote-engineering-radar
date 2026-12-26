@@ -80,6 +80,12 @@ export const RECRUITING_ROLE_FOCUS = 'recruiting' as const;
 /** The role-focus value that marks the Product track. */
 export const PRODUCT_ROLE_FOCUS = 'product' as const;
 
+/** The role-focus value that marks the AI & ML track. */
+export const AI_ROLE_FOCUS = 'ai' as const;
+
+/** The role-focus value that marks the Forward Deployed track. */
+export const FORWARD_DEPLOYED_ROLE_FOCUS = 'forward_deployed' as const;
+
 /** The role-focus value that marks the React Engineering track. */
 export const REACT_ROLE_FOCUS = 'react' as const;
 

@@ -51,6 +51,8 @@ const WEIGHT_LABELS_EN: Record<string, string> = {
   frontend: 'Frontend',
   fullstack: 'Fullstack',
   platform: 'Cloud & Ops',
+  ai: 'AI & ML',
+  forwardDeployed: 'Forward Deployed',
   remote: 'Remote',
   brazil: 'Brazil',
   latam: 'LATAM',
@@ -65,13 +67,13 @@ const EN_EDITORIAL: Editorial = {
   guide: {
     title: 'How the radar works',
     introduction:
-      'Remote Engineering Radar is a daily index of remote roles in React engineering, Cloud & Ops, product, and data annotation. It filters and scores public listings. It does not accept applications.',
+      'Remote Engineering Radar is a daily index of remote roles in React engineering, AI & ML, forward deployed engineering, Cloud & Ops, product, and data annotation. It filters and scores public listings. It does not accept applications.',
     window: (days: number) =>
       `A role stays on the site only while it is remote and was posted, or first seen, within the last ${days} days. Ingestion runs once a day, so a listing can lag the source by up to a day. Roles that leave the source, or that fall outside that window, leave the public pages.`,
     curationTitle: 'What gets in',
     curation: [
       'The ingest reads public company boards and job feeds. Each listing is normalized, then compared with listings already stored, so the same role is not shown twice when two sources carry it.',
-      'On-site-only roles, junior titles, required relocation, and stacks outside the four focus areas lose a large share of their score. The public pages keep the remote slice of that set.',
+      'On-site-only roles, junior titles, required relocation, and stacks outside the six focus areas lose a large share of their score. The public pages keep the remote slice of that set.',
       'A country filter is the set of roles a person in that place can take. The Brazil view keeps roles that name Brazil and roles open to Latin America or worldwide. The same rule is applied to the other country tabs.',
     ],
     scoreTitle: 'How a job score is built',
@@ -147,13 +149,13 @@ const PT_EDITORIAL: Editorial = {
   guide: {
     title: 'Como o radar funciona',
     introduction:
-      'O Remote Engineering Radar é um índice diário de vagas remotas em engenharia React, Cloud & Ops, produto e anotação de dados. Ele filtra e pontua anúncios públicos. Não recebe candidaturas.',
+      'O Remote Engineering Radar é um índice diário de vagas remotas em engenharia React, IA e ML, engenharia forward deployed, Cloud & Ops, produto e anotação de dados. Ele filtra e pontua anúncios públicos. Não recebe candidaturas.',
     window: (days: number) =>
       `Uma vaga permanece no site só enquanto é remota e foi publicada, ou vista pela primeira vez, nos últimos ${days} dias. A coleta roda uma vez por dia, então um anúncio pode atrasar até um dia em relação à fonte. Vagas que saem da fonte, ou que ficam fora dessa janela, saem das páginas públicas.`,
     curationTitle: 'O que entra',
     curation: [
       'A coleta lê boards públicos de empresas e feeds de vagas. Cada anúncio é normalizado e comparado com os que já estão guardados, para a mesma vaga não aparecer duas vezes quando duas fontes a publicam.',
-      'Vagas só presenciais, títulos júnior, mudança obrigatória e stacks fora das quatro áreas de foco perdem uma parte grande da pontuação. As páginas públicas ficam com o recorte remoto desse conjunto.',
+      'Vagas só presenciais, títulos júnior, mudança obrigatória e stacks fora das seis áreas de foco perdem uma parte grande da pontuação. As páginas públicas ficam com o recorte remoto desse conjunto.',
       'O filtro de país é o conjunto de vagas que uma pessoa naquele lugar pode assumir. A visão do Brasil mantém vagas que citam o Brasil e vagas abertas à América Latina ou ao mundo. A mesma regra vale para as outras abas de país.',
     ],
     scoreTitle: 'Como a pontuação de uma vaga é montada',
@@ -177,6 +179,8 @@ const PT_EDITORIAL: Editorial = {
       frontend: 'Frontend',
       fullstack: 'Fullstack',
       platform: 'Cloud & Ops',
+      ai: 'IA e ML',
+      forwardDeployed: 'Forward Deployed',
       remote: 'Remoto',
       brazil: 'Brasil',
       latam: 'América Latina',

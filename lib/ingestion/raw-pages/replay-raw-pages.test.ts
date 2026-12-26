@@ -1,5 +1,11 @@
 import page1 from '@/lib/sources/greenhouse/fixtures/jobs-page-1.json';
 import { GREENHOUSE_SOURCE_NAME } from '@/lib/sources/greenhouse/constants';
+import searchPage from '@/lib/sources/himalayas/fixtures/search-page.json';
+import {
+  HIMALAYAS_API_BASE_URL,
+  HIMALAYAS_SEARCH_API_URL,
+  HIMALAYAS_SOURCE_NAME,
+} from '@/lib/sources/himalayas/constants';
 import { YCOMBINATOR_SOURCE_NAME } from '@/lib/sources/ycombinator/constants';
 import {
   REPLAY_MISSING_BOARD,
@@ -71,6 +77,29 @@ describe('replayRawPages', () => {
       REPLAY_UNEXPECTED_SHAPE,
       replayUnsupportedSource(UNKNOWN_SOURCE),
     ]);
+  });
+
+  it.each([
+    { url: `${HIMALAYAS_API_BASE_URL}?limit=20`, kept: searchPage.jobs },
+    {
+      url: `${HIMALAYAS_SEARCH_API_URL}?q=ai&page=1`,
+      kept: searchPage.jobs.slice(0, 2),
+    },
+  ])('replays $url with the filter its ingest applied', ({ url, kept }) => {
+    const { jobs, failures } = replayRawPages([
+      {
+        source: HIMALAYAS_SOURCE_NAME,
+        board: null,
+        url,
+        httpStatus: 200,
+        body: searchPage,
+      },
+    ]);
+
+    expect(failures).toEqual([]);
+    expect(jobs.map((job) => job.sourceJobId)).toEqual(
+      kept.map((job) => job.guid),
+    );
   });
 
   it('replays a Y Combinator HTML page stored as text', () => {

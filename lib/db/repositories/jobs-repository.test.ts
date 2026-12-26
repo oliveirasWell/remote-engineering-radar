@@ -1,5 +1,7 @@
 import {
+  AI_ROLE_FOCUS,
   DATA_ANNOTATION_ROLE_FOCUS,
+  FORWARD_DEPLOYED_ROLE_FOCUS,
   MOBILE_ROLE_FOCUS,
   PLATFORM_ROLE_FOCUS,
   PRODUCT_ROLE_FOCUS,
@@ -8,10 +10,12 @@ import {
   SOFTWARE_ROLE_FOCUS,
 } from '@/lib/classification/constants';
 import {
+  JOB_FOCUS_AI,
   JOB_FOCUS_CLOUD_OPS,
   JOB_FOCUS_DATA_ANNOTATION,
   JOB_FOCUS_ENGINEERING,
   JOB_FOCUS_FILTER_OPTIONS,
+  JOB_FOCUS_FORWARD_DEPLOYED,
   JOB_FOCUS_MOBILE,
   JOB_FOCUS_PRODUCT,
   JOB_FOCUS_RECRUITING,
@@ -631,6 +635,11 @@ describe('createJobsRepository', () => {
     const roleFocusByJobId = {
       'engineering-role': ['frontend', REACT_ROLE_FOCUS, SOFTWARE_ROLE_FOCUS],
       'platform-role': [PLATFORM_ROLE_FOCUS, SOFTWARE_ROLE_FOCUS],
+      'ai-role': [AI_ROLE_FOCUS, SOFTWARE_ROLE_FOCUS],
+      'forward-deployed-role': [
+        FORWARD_DEPLOYED_ROLE_FOCUS,
+        SOFTWARE_ROLE_FOCUS,
+      ],
       'mobile-role': [MOBILE_ROLE_FOCUS, SOFTWARE_ROLE_FOCUS],
       'annotation-role': ['fullstack', DATA_ANNOTATION_ROLE_FOCUS],
       'product-role': [PRODUCT_ROLE_FOCUS],
@@ -662,6 +671,8 @@ describe('createJobsRepository', () => {
 
     expect(Object.fromEntries(idsByFocus)).toEqual({
       [JOB_FOCUS_ENGINEERING]: ['engineering-role'],
+      [JOB_FOCUS_AI]: ['ai-role'],
+      [JOB_FOCUS_FORWARD_DEPLOYED]: ['forward-deployed-role'],
       [JOB_FOCUS_CLOUD_OPS]: ['platform-role'],
       [JOB_FOCUS_MOBILE]: ['mobile-role'],
       [JOB_FOCUS_DATA_ANNOTATION]: ['annotation-role'],

@@ -2,7 +2,11 @@ import {
   classifyJob,
   type ClassifyJobInput,
 } from '../classification/classify-job';
-import { PLATFORM_ROLE_FOCUS } from '../classification/constants';
+import {
+  AI_ROLE_FOCUS,
+  FORWARD_DEPLOYED_ROLE_FOCUS,
+  PLATFORM_ROLE_FOCUS,
+} from '../classification/constants';
 import type { JobClassification } from '../classification/types';
 import {
   MAX_NORMALIZED_SCORE,
@@ -70,6 +74,18 @@ const CLASSIFICATION_SIGNALS: readonly ScoreSignal[] = [
     weight: SCORE_WEIGHTS.roleFocus.platform,
     applies: (classification) =>
       classification.roleFocus.includes(PLATFORM_ROLE_FOCUS),
+  },
+  {
+    reason: 'AI',
+    weight: SCORE_WEIGHTS.roleFocus.ai,
+    applies: (classification) =>
+      classification.roleFocus.includes(AI_ROLE_FOCUS),
+  },
+  {
+    reason: 'Forward Deployed',
+    weight: SCORE_WEIGHTS.roleFocus.forwardDeployed,
+    applies: (classification) =>
+      classification.roleFocus.includes(FORWARD_DEPLOYED_ROLE_FOCUS),
   },
   {
     reason: 'Remote',

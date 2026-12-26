@@ -1,6 +1,7 @@
 import { dropLegacyGeographyCountries } from '@/lib/ingestion/drop-legacy-geography-countries';
 import { reclassifyActiveJobs } from '@/lib/ingestion/reclassify-active-jobs';
 import {
+  AI_LANES_DATA_MIGRATION,
   LANE_RULES_DATA_MIGRATION,
   LANE_STRATEGIES_DATA_MIGRATION,
   LEGACY_GEOGRAPHY_COUNTRIES_DATA_MIGRATION,
@@ -27,6 +28,12 @@ export const DATA_MIGRATIONS: readonly DataMigration[] = [
   },
   {
     name: LANE_RULES_DATA_MIGRATION,
+    up: async (db) => {
+      await reclassifyActiveJobs(db);
+    },
+  },
+  {
+    name: AI_LANES_DATA_MIGRATION,
     up: async (db) => {
       await reclassifyActiveJobs(db);
     },
