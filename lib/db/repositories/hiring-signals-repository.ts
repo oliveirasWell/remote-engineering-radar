@@ -1,10 +1,7 @@
-import {
-  Prisma,
-  type HiringSignal as PrismaHiringSignal,
-} from '@prisma/client';
-import type { HiringSignal, NewHiringSignal } from '@/lib/hiring-signals/types';
-import type { Db } from '../client';
-import { runInTransaction } from '../run-in-transaction';
+import { Prisma, type HiringSignal as PrismaHiringSignal } from "@prisma/client"
+import type { HiringSignal, NewHiringSignal } from "@/lib/hiring-signals/types"
+import type { Db } from "../client"
+import { runInTransaction } from "../run-in-transaction"
 
 const toHiringSignal = (row: PrismaHiringSignal): HiringSignal => ({
   id: row.id,
@@ -15,30 +12,25 @@ const toHiringSignal = (row: PrismaHiringSignal): HiringSignal => ({
   score: row.score,
   detectedAt: row.detectedAt,
   createdAt: row.createdAt,
-});
+})
 
 export type CompanyHiringSignals = {
-  companyId: string;
-  signals: NewHiringSignal[];
-  hiringScore: number;
-};
+  companyId: string
+  signals: NewHiringSignal[]
+  hiringScore: number
+}
 
 /** Three statements for the whole batch, instead of three per company. */
-const replaceMany = async (
-  tx: Db,
-  entries: CompanyHiringSignals[],
-): Promise<void> => {
+const replaceMany = async (tx: Db, entries: CompanyHiringSignals[]): Promise<void> => {
   // A repeated companyId would duplicate signals and leave the score to
   // whichever unnest row the join happened to match.
-  const deduped = [
-    ...new Map(entries.map((entry) => [entry.companyId, entry])).values(),
-  ];
-  const companyIds = deduped.map((entry) => entry.companyId);
+  const deduped = [...new Map(entries.map((entry) => [entry.companyId, entry])).values()]
+  const companyIds = deduped.map((entry) => entry.companyId)
   await tx.hiringSignal.deleteMany({
     where: { companyId: { in: companyIds } },
-  });
+  })
 
-  const now = new Date();
+  const now = new Date()
   const signals = deduped.flatMap((entry) =>
     entry.signals.map((input) => ({
       companyId: input.companyId,
@@ -48,9 +40,9 @@ const replaceMany = async (
       score: input.score ?? 0,
       detectedAt: input.detectedAt ?? now,
     })),
-  );
+  )
   if (signals.length > 0) {
-    await tx.hiringSignal.createMany({ data: signals });
+    await tx.hiringSignal.createMany({ data: signals })
   }
 
   await tx.$executeRaw(Prisma.sql`
@@ -60,8 +52,8 @@ const replaceMany = async (
       ${deduped.map((entry) => entry.hiringScore)}::int[]
     ) AS scored(id, hiring_score)
     WHERE companies.id = scored.id
-  `);
-};
+  `)
+}
 
 export const createHiringSignalsRepository = (db: Db) => ({
   create: async (input: NewHiringSignal): Promise<HiringSignal> =>
@@ -79,38 +71,34 @@ export const createHiringSignalsRepository = (db: Db) => ({
     ),
 
   findById: async (id: string): Promise<HiringSignal | null> => {
-    const row = await db.hiringSignal.findUnique({ where: { id } });
-    return row ? toHiringSignal(row) : null;
+    const row = await db.hiringSignal.findUnique({ where: { id } })
+    return row ? toHiringSignal(row) : null
   },
 
   listByCompanyId: async (companyId: string): Promise<HiringSignal[]> =>
-    (await db.hiringSignal.findMany({ where: { companyId } })).map(
-      toHiringSignal,
-    ),
+    (await db.hiringSignal.findMany({ where: { companyId } })).map(toHiringSignal),
 
   listByCompanyIds: async (companyIds: string[]): Promise<HiringSignal[]> => {
     if (companyIds.length === 0) {
-      return [];
+      return []
     }
 
     const rows = await db.hiringSignal.findMany({
       where: { companyId: { in: companyIds } },
-    });
-    return rows.map(toHiringSignal);
+    })
+    return rows.map(toHiringSignal)
   },
 
   deleteByCompanyId: async (companyId: string): Promise<number> =>
     (await db.hiringSignal.deleteMany({ where: { companyId } })).count,
 
-  replaceForCompanies: async (
-    entries: CompanyHiringSignals[],
-  ): Promise<void> => {
+  replaceForCompanies: async (entries: CompanyHiringSignals[]): Promise<void> => {
     if (entries.length === 0) {
-      return;
+      return
     }
-    await runInTransaction(db, (tx) => replaceMany(tx, entries));
+    await runInTransaction(db, (tx) => replaceMany(tx, entries))
   },
 
   deleteById: async (id: string): Promise<boolean> =>
     (await db.hiringSignal.deleteMany({ where: { id } })).count > 0,
-});
+})

@@ -1,36 +1,31 @@
-import { Prisma } from '@prisma/client';
-import {
-  classifyJob,
-  shouldPersistClassifiedJob,
-} from '@/lib/classification/classify-job';
-import type { RootDb } from '@/lib/db/client';
-import { scoreClassifiedJob } from '@/lib/scoring/score-job';
+import { Prisma } from "@prisma/client"
+import { classifyJob, shouldPersistClassifiedJob } from "@/lib/classification/classify-job"
+import type { RootDb } from "@/lib/db/client"
+import { scoreClassifiedJob } from "@/lib/scoring/score-job"
 
-export const RECLASSIFY_BATCH_SIZE = 1_000;
+export const RECLASSIFY_BATCH_SIZE = 1_000
 
 export type ReclassifyActiveJobsResult = {
-  reclassified: number;
+  reclassified: number
   /** `id | title` of every job the current classifier no longer accepts. */
-  deactivated: string[];
-};
+  deactivated: string[]
+}
 
-type JobRow = Awaited<ReturnType<typeof readBatch>>[number];
+type JobRow = Awaited<ReturnType<typeof readBatch>>[number]
 
 type JobUpdate = {
-  id: string;
-  title: string;
-  technologies: string;
-  seniority: string | null;
-  roleFocus: string;
-  geographies: string;
-  score: number;
-  isActive: boolean;
-};
+  id: string
+  title: string
+  technologies: string
+  seniority: string | null
+  roleFocus: string
+  geographies: string
+  score: number
+  isActive: boolean
+}
 
 export const readStringArray = (value: Prisma.JsonValue): string[] =>
-  Array.isArray(value)
-    ? value.filter((entry): entry is string => typeof entry === 'string')
-    : [];
+  Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : []
 
 const readBatch = async (db: RootDb, cursor: string | undefined) =>
   db.job.findMany({
@@ -44,10 +39,10 @@ const readBatch = async (db: RootDb, cursor: string | undefined) =>
       seniority: true,
       technologies: true,
     },
-    orderBy: { id: 'asc' },
+    orderBy: { id: "asc" },
     take: RECLASSIFY_BATCH_SIZE,
     ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
-  });
+  })
 
 /** Same calls as `enrichJob` in run-ingestion.ts, against a stored row. */
 const toUpdate = (row: JobRow): JobUpdate => {
@@ -57,7 +52,7 @@ const toUpdate = (row: JobRow): JobUpdate => {
     location: row.location ?? undefined,
     remotePolicy: row.remotePolicy ?? undefined,
     technologies: readStringArray(row.technologies),
-  });
+  })
 
   return {
     id: row.id,
@@ -68,14 +63,11 @@ const toUpdate = (row: JobRow): JobUpdate => {
     geographies: JSON.stringify(classification.geography),
     score: scoreClassifiedJob(classification, row.seniority ?? undefined).score,
     isActive: shouldPersistClassifiedJob(classification),
-  };
-};
+  }
+}
 
-const writeUpdates = async (
-  db: RootDb,
-  updates: readonly JobUpdate[],
-): Promise<void> => {
-  const column = <T>(select: (update: JobUpdate) => T) => updates.map(select);
+const writeUpdates = async (db: RootDb, updates: readonly JobUpdate[]): Promise<void> => {
+  const column = <T>(select: (update: JobUpdate) => T) => updates.map(select)
 
   await db.$executeRaw(Prisma.sql`
     UPDATE jobs SET
@@ -96,8 +88,8 @@ const writeUpdates = async (
       ${column((update) => update.isActive)}::boolean[]
     ) AS t(id, technologies, seniority, role_focus, geographies, score, is_active)
     WHERE jobs.id = t.id
-  `);
-};
+  `)
+}
 
 /**
  * One batch per call, recursing on the last id read. Keyset pagination needs
@@ -110,15 +102,15 @@ const reclassifyFrom = async (
   cursor: string | undefined,
   accumulated: ReclassifyActiveJobsResult,
 ): Promise<ReclassifyActiveJobsResult> => {
-  const rows = await readBatch(db, cursor);
-  const lastId = rows.at(-1)?.id;
+  const rows = await readBatch(db, cursor)
+  const lastId = rows.at(-1)?.id
   if (lastId === undefined) {
-    return accumulated;
+    return accumulated
   }
 
-  const updates = rows.map(toUpdate);
+  const updates = rows.map(toUpdate)
   if (!dryRun) {
-    await writeUpdates(db, updates);
+    await writeUpdates(db, updates)
   }
 
   return reclassifyFrom(db, dryRun, lastId, {
@@ -129,8 +121,8 @@ const reclassifyFrom = async (
         .filter((update) => !update.isActive)
         .map((update) => `${update.id} | ${update.title}`),
     ],
-  });
-};
+  })
+}
 
 export const reclassifyActiveJobs = (
   db: RootDb,
@@ -139,4 +131,4 @@ export const reclassifyActiveJobs = (
   reclassifyFrom(db, options.dryRun === true, undefined, {
     reclassified: 0,
     deactivated: [],
-  });
+  })

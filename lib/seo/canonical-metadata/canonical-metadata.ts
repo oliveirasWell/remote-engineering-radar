@@ -1,6 +1,6 @@
-import type { Metadata } from 'next';
-import { localizedPath } from '@/lib/i18n/localized-path/localized-path';
-import { DEFAULT_LOCALE, LOCALES, type Locale } from '@/lib/i18n/messages';
+import type { Metadata } from "next"
+import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "@/lib/i18n/messages"
 
 /**
  * Only normalized, substantive filters belong in canonicals. Filtered views
@@ -17,21 +17,18 @@ export const canonicalMetadata = (
     Object.entries(filters)
       .filter(([, value]) => value !== undefined)
       .map(([key, value]) => [key, String(value)]),
-  ).toString();
-  const sharedPath = search ? `${path}?${search}` : path;
+  ).toString()
+  const sharedPath = search ? `${path}?${search}` : path
   return {
     alternates: {
       canonical: localizedPath(locale, sharedPath),
       languages: {
         ...Object.fromEntries(
-          LOCALES.map((language) => [
-            language,
-            localizedPath(language, sharedPath),
-          ]),
+          LOCALES.map((language) => [language, localizedPath(language, sharedPath)]),
         ),
-        'x-default': localizedPath(DEFAULT_LOCALE, sharedPath),
+        "x-default": localizedPath(DEFAULT_LOCALE, sharedPath),
       },
     },
     robots: { index: index ?? !search, follow: true },
-  };
-};
+  }
+}

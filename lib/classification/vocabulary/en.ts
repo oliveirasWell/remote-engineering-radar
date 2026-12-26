@@ -1,4 +1,4 @@
-import type { ClassificationVocabulary } from './types';
+import type { ClassificationVocabulary } from "./types"
 
 export const EN_VOCABULARY: ClassificationVocabulary = {
   remote: {
@@ -154,9 +154,7 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
   geography: {
     brazil: [/\bbrazil\b/i],
     latam: [/\blatam\b|\blatin america\b|\bsouth america\b/i],
-    americas: [
-      /\bamericas\b|\bnorth america\b|\bunited states\b|\busa\b|\bcanada\b/i,
-    ],
+    americas: [/\bamericas\b|\bnorth america\b|\bunited states\b|\busa\b|\bcanada\b/i],
     worldwide: [/\bworldwide\b|\banywhere\b|\bglobal remote\b/i],
   },
-};
+}

@@ -1,15 +1,15 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
-import { SheetBackdrop } from './SheetBackdrop.js';
-import { SheetBody } from './SheetBody.js';
-import { SheetHeader } from './SheetHeader.js';
-import { SheetPanel } from './SheetPanel.js';
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { SheetBackdrop } from "./SheetBackdrop.js"
+import { SheetBody } from "./SheetBody.js"
+import { SheetHeader } from "./SheetHeader.js"
+import { SheetPanel } from "./SheetPanel.js"
 
 const meta = {
-  title: 'Sheet',
+  title: "Sheet",
   component: SheetPanel,
-} satisfies Meta<typeof SheetPanel>;
+} satisfies Meta<typeof SheetPanel>
 
-export default meta;
+export default meta
 
 export const BottomSheet: StoryObj<typeof meta> = {
   render: () => (
@@ -20,4 +20,4 @@ export const BottomSheet: StoryObj<typeof meta> = {
       </SheetPanel>
     </SheetBackdrop>
   ),
-};
+}

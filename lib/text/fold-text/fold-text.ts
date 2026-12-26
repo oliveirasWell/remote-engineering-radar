@@ -6,5 +6,5 @@
 export const foldText = (value: string): string =>
   value
     .toLowerCase()
-    .normalize('NFD')
-    .replaceAll(/\p{Diacritic}/gu, '');
+    .normalize("NFD")
+    .replaceAll(/\p{Diacritic}/gu, "")

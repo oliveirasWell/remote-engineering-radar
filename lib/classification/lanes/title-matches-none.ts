@@ -1,4 +1,4 @@
-import type { LaneRule } from './types';
+import type { LaneRule } from "./types"
 
 /**
  * The title names none of `terms`. One exclusion for every lane: a competing
@@ -8,4 +8,4 @@ import type { LaneRule } from './types';
 export const titleMatchesNone =
   (terms: readonly RegExp[]): LaneRule =>
   (input) =>
-    !terms.some((term) => term.test(input.title));
+    !terms.some((term) => term.test(input.title))

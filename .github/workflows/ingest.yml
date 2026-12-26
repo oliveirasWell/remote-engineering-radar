@@ -2,7 +2,7 @@ name: Ingest
 
 on:
   schedule:
-    - cron: '0 11 * * *'
+    - cron: "0 11 * * *"
   workflow_dispatch:
     inputs:
       operation:
@@ -16,9 +16,9 @@ on:
           - resolve-baseline
           - deploy-migrations
       confirmation:
-        description: 'Enter PREPARE PRODUCTION BASELINE for prepare-baseline or RESOLVE PRODUCTION BASELINE for resolve-baseline'
+        description: "Enter PREPARE PRODUCTION BASELINE for prepare-baseline or RESOLVE PRODUCTION BASELINE for resolve-baseline"
         type: string
-        default: ''
+        default: ""
   push:
     branches: [main]
 

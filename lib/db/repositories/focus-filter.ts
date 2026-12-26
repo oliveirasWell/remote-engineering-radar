@@ -1,4 +1,4 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from "@prisma/client"
 import {
   AI_ROLE_FOCUS,
   DATA_ANNOTATION_ROLE_FOCUS,
@@ -8,8 +8,8 @@ import {
   PRODUCT_ROLE_FOCUS,
   REACT_ROLE_FOCUS,
   RECRUITING_ROLE_FOCUS,
-} from '@/lib/classification/constants';
-import type { LaneRoleFocus } from '@/lib/classification/lanes/types';
+} from "@/lib/classification/constants"
+import type { LaneRoleFocus } from "@/lib/classification/lanes/types"
 import {
   JOB_FOCUS_AI,
   JOB_FOCUS_CLOUD_OPS,
@@ -20,7 +20,7 @@ import {
   JOB_FOCUS_PRODUCT,
   JOB_FOCUS_RECRUITING,
   type JobFocusSlug,
-} from '@/lib/jobs/constants';
+} from "@/lib/jobs/constants"
 
 /**
  * Every chip is the presence of its lane's role focus, and a job is on at
@@ -36,11 +36,7 @@ const TRACK_ROLE_FOCUS: Readonly<Record<JobFocusSlug, LaneRoleFocus>> = {
   [JOB_FOCUS_DATA_ANNOTATION]: DATA_ANNOTATION_ROLE_FOCUS,
   [JOB_FOCUS_PRODUCT]: PRODUCT_ROLE_FOCUS,
   [JOB_FOCUS_RECRUITING]: RECRUITING_ROLE_FOCUS,
-};
+}
 
-export const focusFilter = (
-  focus: JobFocusSlug | undefined,
-): Prisma.JobWhereInput =>
-  focus === undefined
-    ? {}
-    : { roleFocus: { array_contains: [TRACK_ROLE_FOCUS[focus]] } };
+export const focusFilter = (focus: JobFocusSlug | undefined): Prisma.JobWhereInput =>
+  focus === undefined ? {} : { roleFocus: { array_contains: [TRACK_ROLE_FOCUS[focus]] } }

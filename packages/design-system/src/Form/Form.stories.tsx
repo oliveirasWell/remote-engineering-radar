@@ -1,18 +1,18 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
-import { FormField } from './FormField.js';
-import { Input } from './Input.js';
-import { Label } from './Label.js';
-import { Select } from './Select.js';
-import { Textarea } from './Textarea.js';
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { FormField } from "./FormField.js"
+import { Input } from "./Input.js"
+import { Label } from "./Label.js"
+import { Select } from "./Select.js"
+import { Textarea } from "./Textarea.js"
 
 const meta = {
-  title: 'Form',
+  title: "Form",
   component: Input,
-} satisfies Meta<typeof Input>;
+} satisfies Meta<typeof Input>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<typeof meta>
 
 export const Fields: Story = {
   render: () => (
@@ -34,8 +34,8 @@ export const Fields: Story = {
       </FormField>
     </form>
   ),
-};
+}
 
 export const Disabled: Story = {
-  args: { disabled: true, 'aria-label': 'Email' },
-};
+  args: { disabled: true, "aria-label": "Email" },
+}
