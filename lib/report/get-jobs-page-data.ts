@@ -152,6 +152,7 @@ export const getJobDetailData = async (id: string): Promise<JobDetailData> => {
         reasons: scored.reasons,
         description: job.description,
         source: job.source,
+        countries: job.countries,
       },
     };
   } catch (error) {

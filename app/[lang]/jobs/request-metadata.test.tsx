@@ -109,7 +109,7 @@ describe('metadata and page request reads', () => {
         params: Promise.resolve({ id: TEST_JOB_ID.toUpperCase(), lang: 'en' }),
       }),
       resolvePageSection(
-        Detail({ params: Promise.resolve({ id: TEST_JOB_ID }) }),
+        Detail({ params: Promise.resolve({ id: TEST_JOB_ID, lang: 'en' }) }),
       ),
     ]);
     expect(getJobDetailData).toHaveBeenCalledExactlyOnceWith(TEST_JOB_ID);

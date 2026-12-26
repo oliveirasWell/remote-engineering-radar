@@ -75,7 +75,7 @@ describe('JobDetailPage translation', () => {
       job: { ...detailJob, reasons },
     });
     const page = JobDetailPage({
-      params: Promise.resolve({ id: detailJob.id }),
+      params: Promise.resolve({ id: detailJob.id, lang: I18N_TEST.portuguese }),
     });
     render(
       <I18nProvider locale="pt-BR">
@@ -99,7 +99,10 @@ describe('JobDetailPage translation', () => {
       const { jobDetail, jobs } = messagesFor('pt-BR');
       vi.mocked(getJobDetailData).mockResolvedValue(data);
       const page = JobDetailPage({
-        params: Promise.resolve({ id: detailJob.id }),
+        params: Promise.resolve({
+          id: detailJob.id,
+          lang: I18N_TEST.portuguese,
+        }),
       });
       render(
         <I18nProvider locale="pt-BR">
@@ -144,7 +147,11 @@ describe('JobDetailPage cache boundary', () => {
     'throws notFound without calling the reader for malformed id %j',
     async (id) => {
       await expect(
-        resolvePageSection(JobDetailPage({ params: Promise.resolve({ id }) })),
+        resolvePageSection(
+          JobDetailPage({
+            params: Promise.resolve({ id, lang: I18N_TEST.english }),
+          }),
+        ),
       ).rejects.toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' });
       expect(getJobDetailData).not.toHaveBeenCalled();
     },
@@ -156,7 +163,12 @@ describe('JobDetailPage cache boundary', () => {
       const id = TEST_JOB_ID.replace('-4789-', `-${version}789-`);
       await expect(
         resolvePageSection(
-          JobDetailPage({ params: Promise.resolve({ id: id.toUpperCase() }) }),
+          JobDetailPage({
+            params: Promise.resolve({
+              id: id.toUpperCase(),
+              lang: I18N_TEST.english,
+            }),
+          }),
         ),
       ).rejects.toMatchObject({ digest: 'NEXT_HTTP_ERROR_FALLBACK;404' });
 
@@ -181,6 +193,7 @@ describe('JobDetailPage cache boundary', () => {
           postedAt: null,
           clickCount: 0,
           reasons: [],
+          countries: [],
         },
       });
 
@@ -245,9 +258,44 @@ describe('JobDetailPage cache boundary', () => {
       alternates: { canonical: `/jobs/${TEST_JOB_ID}` },
       robots: { index: true, follow: true },
     });
-    expect(metadata.description).toContain(detailJob.title);
-    expect(metadata.description).toContain(detailJob.companyName);
+    expect(metadata.description).toBe(
+      'Senior Frontend Engineer at Acme Robotics. Work model: remote. Technologies: React, TypeScript, GraphQL. Location: LATAM.',
+    );
     expect(getJobDetailData).toHaveBeenCalledExactlyOnceWith(TEST_JOB_ID);
+  });
+});
+
+describe('job metadata and structured data', () => {
+  it('describes a Portuguese job from its own fields and leaves out missing ones', async () => {
+    vi.mocked(getJobDetailData).mockResolvedValueOnce({
+      job: { ...detailJob, technologies: [], location: 'Remote' },
+    });
+    const { description } = await detailRoute.generateMetadata({
+      params: Promise.resolve({ id: TEST_JOB_ID, lang: I18N_TEST.portuguese }),
+    });
+    expect(description).toBe(
+      'Senior Frontend Engineer na Acme Robotics. Modelo de trabalho: remoto.',
+    );
+  });
+
+  it('renders the breadcrumb and job posting as JSON-LD', async () => {
+    vi.mocked(getJobDetailData).mockResolvedValue({ job: detailJob });
+    const { container } = render(
+      <I18nProvider locale="pt-BR">
+        {await resolvePageSection(
+          JobDetailPage({
+            params: Promise.resolve({
+              id: detailJob.id,
+              lang: I18N_TEST.portuguese,
+            }),
+          }),
+        )}
+      </I18nProvider>,
+    );
+    const types = [
+      ...container.querySelectorAll('script[type="application/ld+json"]'),
+    ].map((script) => JSON.parse(script.textContent ?? '')['@type']);
+    expect(types).toStrictEqual(['BreadcrumbList', 'JobPosting']);
   });
 });
 
@@ -255,7 +303,7 @@ describe('save to the members area', () => {
   const renderDetail = async () => {
     vi.mocked(getJobDetailData).mockResolvedValue({ job: detailJob });
     const page = JobDetailPage({
-      params: Promise.resolve({ id: detailJob.id }),
+      params: Promise.resolve({ id: detailJob.id, lang: I18N_TEST.portuguese }),
     });
     render(
       <I18nProvider locale="pt-BR">

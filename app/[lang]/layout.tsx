@@ -11,7 +11,7 @@ import { isLocale, LOCALES, messagesFor } from '@/lib/i18n/messages';
 import { routeLocale } from '@/lib/i18n/route-locale/route-locale';
 import { siteOrigin } from '@/lib/seo/site-origin/site-origin';
 import { getLatestIngestNewJobs } from '@/lib/report/get-latest-ingest-new-jobs';
-import { OPEN_GRAPH_LOCALES } from './constants';
+import { OPEN_GRAPH_LOCALES, SHARE_IMAGE } from './constants';
 import '../globals.css';
 
 const inter = Inter({
@@ -36,11 +36,13 @@ export const generateMetadata = async ({
     },
     description: app.description,
     // Title and description are intentionally omitted here so Next inherits each
-    // route's own values, and images come from the opengraph-image file convention.
+    // route's own values. This object replaces the parent segment's openGraph,
+    // including the image app/opengraph-image.jpg adds there, so name it again.
     openGraph: {
       type: 'website',
       siteName: app.name,
       locale: OPEN_GRAPH_LOCALES[locale],
+      images: [{ ...SHARE_IMAGE, alt: app.shareImageAlt }],
     },
     twitter: { card: 'summary_large_image' },
   };
