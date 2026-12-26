@@ -8,6 +8,10 @@ import {
 } from './constants';
 import type { DataMigration } from './types';
 
+const reclassify: DataMigration['up'] = async (db) => {
+  await reclassifyActiveJobs(db);
+};
+
 /**
  * Applied once, in order, after `prisma migrate deploy`. A migration here
  * runs the current classifier, so it must only be registered in the same
@@ -16,9 +20,7 @@ import type { DataMigration } from './types';
 export const DATA_MIGRATIONS: readonly DataMigration[] = [
   {
     name: LANE_STRATEGIES_DATA_MIGRATION,
-    up: async (db) => {
-      await reclassifyActiveJobs(db);
-    },
+    up: reclassify,
   },
   {
     name: LEGACY_GEOGRAPHY_COUNTRIES_DATA_MIGRATION,
@@ -28,14 +30,10 @@ export const DATA_MIGRATIONS: readonly DataMigration[] = [
   },
   {
     name: LANE_RULES_DATA_MIGRATION,
-    up: async (db) => {
-      await reclassifyActiveJobs(db);
-    },
+    up: reclassify,
   },
   {
     name: AI_LANES_DATA_MIGRATION,
-    up: async (db) => {
-      await reclassifyActiveJobs(db);
-    },
+    up: reclassify,
   },
 ];

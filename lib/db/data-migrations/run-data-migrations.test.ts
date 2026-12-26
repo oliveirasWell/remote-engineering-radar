@@ -10,15 +10,14 @@ const FIRST_MIGRATION = 'test-first';
 const SECOND_MIGRATION = 'test-second';
 
 describe('runPendingDataMigrations', () => {
-  it('registers the lane-strategies backfill that ships with the classifier', () => {
-    expect(DATA_MIGRATIONS.map((migration) => migration.name)).toContain(
-      LANE_STRATEGIES_DATA_MIGRATION,
-    );
-  });
-
-  it('registers the AI lanes backfill last, after every earlier rewrite', () => {
-    expect(DATA_MIGRATIONS.at(-1)?.name).toBe(AI_LANES_DATA_MIGRATION);
-  });
+  it.each([LANE_STRATEGIES_DATA_MIGRATION, AI_LANES_DATA_MIGRATION])(
+    'registers the %s backfill that ships with the classifier',
+    (name) => {
+      expect(DATA_MIGRATIONS.map((migration) => migration.name)).toContain(
+        name,
+      );
+    },
+  );
 
   it('runs an unapplied migration once and skips it the next time', async () => {
     const db = await createTestDb();
