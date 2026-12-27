@@ -80,13 +80,13 @@ importers:
         specifier: 9.0.0
         version: 9.0.0(supports-color@8.1.1)
       '@oliveiraswell/eslint-config':
-        specifier: workspace:0.0.0
+        specifier: workspace:0.1.0
         version: link:packages/eslint-config
       '@oliveiraswell/eslint-config-next':
-        specifier: workspace:0.0.0
+        specifier: workspace:0.1.0
         version: link:packages/eslint-config-next
       '@oliveiraswell/eslint-config-node':
-        specifier: workspace:0.0.0
+        specifier: workspace:0.1.0
         version: link:packages/eslint-config-node
       '@tailwindcss/postcss':
         specifier: 4.3.3
@@ -243,7 +243,7 @@ importers:
   packages/eslint-config-next:
     dependencies:
       '@oliveiraswell/eslint-config':
-        specifier: workspace:0.0.0
+        specifier: workspace:0.1.0
         version: link:../eslint-config
       eslint:
         specifier: '>=9.39.5 <10'
@@ -258,7 +258,7 @@ importers:
   packages/eslint-config-node:
     dependencies:
       '@oliveiraswell/eslint-config':
-        specifier: workspace:0.0.0
+        specifier: workspace:0.1.0
         version: link:../eslint-config
       eslint:
         specifier: '>=9.39.5 <10'

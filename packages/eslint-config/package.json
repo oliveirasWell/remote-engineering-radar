@@ -1,6 +1,6 @@
 {
   "name": "@oliveiraswell/eslint-config",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shared ESLint rules and Prettier options for JavaScript and TypeScript: simple, functional code.",
   "repository": {
     "type": "git",

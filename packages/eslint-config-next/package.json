@@ -1,6 +1,6 @@
 {
   "name": "@oliveiraswell/eslint-config-next",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shared ESLint rules for React and Next.js code.",
   "repository": {
     "type": "git",
@@ -14,7 +14,7 @@
     "CHANGELOG.md"
   ],
   "dependencies": {
-    "@oliveiraswell/eslint-config": "workspace:0.0.0",
+    "@oliveiraswell/eslint-config": "workspace:0.1.0",
     "eslint-config-next": "16.5.3"
   },
   "peerDependencies": {
