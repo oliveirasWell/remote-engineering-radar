@@ -1,7 +1,8 @@
 import { collectRawResponse, isRawCaptureActive } from './raw-fetch-context';
 
 export const SOURCE_REQUEST_TIMEOUT_MS = 15_000;
-export const SOURCE_MAX_RESPONSE_BYTES = 5_000_000;
+// Greenhouse and Ashby return a whole board in one response.
+export const SOURCE_MAX_RESPONSE_BYTES = 20_000_000;
 const SOURCE_MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 250;
 const MAX_RETRY_DELAY_MS = 5_000;
