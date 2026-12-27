@@ -1,13 +1,13 @@
-'use client';
+"use client"
 
-import type { JobCountrySlug, JobFocusSlug } from '@/lib/jobs/constants';
-import type { CompaniesPageItem } from '@/lib/report/get-companies-page-data';
-import { isSafeExternalUrl } from '@/lib/urls/external-url';
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import { CompanyCard } from '../CompanyCard/CompanyCard';
-import { CompanyJobs } from '../CompanyJobs/CompanyJobs';
-import { CompanySummary } from '../CompanySummary/CompanySummary';
-import { useCompanyDetails } from './use-company-details';
+import type { JobCountrySlug, JobFocusSlug } from "@/lib/jobs/constants"
+import type { CompaniesPageItem } from "@/lib/report/get-companies-page-data"
+import { isSafeExternalUrl } from "@/lib/urls/external-url"
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { CompanyCard } from "../CompanyCard/CompanyCard"
+import { CompanyJobs } from "../CompanyJobs/CompanyJobs"
+import { CompanySummary } from "../CompanySummary/CompanySummary"
+import { useCompanyDetails } from "./use-company-details"
 
 export const CompanyRow = ({
   company,
@@ -16,21 +16,21 @@ export const CompanyRow = ({
   updatedAt,
   allJobsHref,
 }: {
-  company: CompaniesPageItem;
-  country?: JobCountrySlug;
-  focus?: JobFocusSlug;
-  updatedAt: Date | null;
-  allJobsHref: string;
+  company: CompaniesPageItem
+  country?: JobCountrySlug
+  focus?: JobFocusSlug
+  updatedAt: Date | null
+  allJobsHref: string
 }) => {
-  const { messages } = useI18n();
-  const details = useCompanyDetails({ company, country, focus, updatedAt });
+  const { messages } = useI18n()
+  const details = useCompanyDetails({ company, country, focus, updatedAt })
 
   return (
     <details
       className="group border-b border-border pb-4"
       onToggle={(event) => {
         if (event.currentTarget.open) {
-          details.open();
+          details.open()
         }
       }}
     >
@@ -58,20 +58,18 @@ export const CompanyRow = ({
             <div className="mt-4">
               <p className="text-sm font-medium">{messages.home.evidence}</p>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
-                {details.company.signalSourceUrls
-                  .filter(isSafeExternalUrl)
-                  .map((url) => (
-                    <li key={url}>
-                      <a
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-muted-foreground underline underline-offset-2"
-                      >
-                        {url}
-                      </a>
-                    </li>
-                  ))}
+                {details.company.signalSourceUrls.filter(isSafeExternalUrl).map((url) => (
+                  <li key={url}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-muted-foreground underline underline-offset-2"
+                    >
+                      {url}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
           ) : null}
@@ -86,7 +84,7 @@ export const CompanyRow = ({
       )}
       {!details.ready && details.failed && (
         <div role="alert" className="py-3 text-sm">
-          {messages.report.detailsError}{' '}
+          {messages.report.detailsError}{" "}
           <button type="button" onClick={details.retry} className="underline">
             {messages.globalError.retry}
           </button>
@@ -98,5 +96,5 @@ export const CompanyRow = ({
         </p>
       )}
     </details>
-  );
-};
+  )
+}

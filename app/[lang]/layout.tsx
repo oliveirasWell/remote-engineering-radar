@@ -1,33 +1,31 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import type { ReactNode } from 'react';
-import { Inter } from 'next/font/google';
-import { GoogleAnalytics } from '@/components/observability/GoogleAnalytics/GoogleAnalytics';
-import { I18nProvider } from '@/components/i18n/I18nProvider/I18nProvider';
-import { SiteHeader } from '@/components/site/SiteHeader/SiteHeader';
-import { SiteFooter } from '@/components/site/SiteFooter/SiteFooter';
-import { LatestIngestNotice } from '@/components/report/LatestIngestNotice/LatestIngestNotice';
-import { isLocale, LOCALES, messagesFor } from '@/lib/i18n/messages';
-import { routeLocale } from '@/lib/i18n/route-locale/route-locale';
-import { siteOrigin } from '@/lib/seo/site-origin/site-origin';
-import { getLatestIngestNewJobs } from '@/lib/report/get-latest-ingest-new-jobs';
-import { OPEN_GRAPH_LOCALES, SHARE_IMAGE } from './constants';
-import '../globals.css';
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import type { ReactNode } from "react"
+import { Inter } from "next/font/google"
+import { GoogleAnalytics } from "@/components/observability/GoogleAnalytics/GoogleAnalytics"
+import { I18nProvider } from "@/components/i18n/I18nProvider/I18nProvider"
+import { SiteHeader } from "@/components/site/SiteHeader/SiteHeader"
+import { SiteFooter } from "@/components/site/SiteFooter/SiteFooter"
+import { LatestIngestNotice } from "@/components/report/LatestIngestNotice/LatestIngestNotice"
+import { isLocale, LOCALES, messagesFor } from "@/lib/i18n/messages"
+import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
+import { siteOrigin } from "@/lib/seo/site-origin/site-origin"
+import { getLatestIngestNewJobs } from "@/lib/report/get-latest-ingest-new-jobs"
+import { OPEN_GRAPH_LOCALES, SHARE_IMAGE } from "./constants"
+import "../globals.css"
 
 const inter = Inter({
-  variable: '--font-inter',
-  subsets: ['latin'],
-});
+  variable: "--font-inter",
+  subsets: ["latin"],
+})
 
-type LangParams = { params: Promise<{ lang: string }> };
+type LangParams = { params: Promise<{ lang: string }> }
 
-export const generateStaticParams = () => LOCALES.map((lang) => ({ lang }));
+export const generateStaticParams = () => LOCALES.map((lang) => ({ lang }))
 
-export const generateMetadata = async ({
-  params,
-}: LangParams): Promise<Metadata> => {
-  const locale = await routeLocale(params);
-  const { app } = messagesFor(locale);
+export const generateMetadata = async ({ params }: LangParams): Promise<Metadata> => {
+  const locale = await routeLocale(params)
+  const { app } = messagesFor(locale)
   return {
     metadataBase: siteOrigin(),
     title: {
@@ -39,25 +37,22 @@ export const generateMetadata = async ({
     // route's own values. This object replaces the parent segment's openGraph,
     // including the image app/opengraph-image.jpg adds there, so name it again.
     openGraph: {
-      type: 'website',
+      type: "website",
       siteName: app.name,
       locale: OPEN_GRAPH_LOCALES[locale],
       images: [{ ...SHARE_IMAGE, alt: app.shareImageAlt }],
     },
-    twitter: { card: 'summary_large_image' },
-  };
-};
+    twitter: { card: "summary_large_image" },
+  }
+}
 
-const RootLayout = async ({
-  children,
-  params,
-}: LangParams & { children: ReactNode }) => {
-  const { lang } = await params;
+const RootLayout = async ({ children, params }: LangParams & { children: ReactNode }) => {
+  const { lang } = await params
   if (!isLocale(lang)) {
-    notFound();
+    notFound()
   }
 
-  const latestIngest = await getLatestIngestNewJobs();
+  const latestIngest = await getLatestIngestNewJobs()
 
   return (
     <html lang={lang} className={inter.variable}>
@@ -65,15 +60,13 @@ const RootLayout = async ({
         <GoogleAnalytics />
         <I18nProvider locale={lang}>
           <SiteHeader />
-          {latestIngest === null ? null : (
-            <LatestIngestNotice {...latestIngest} />
-          )}
+          {latestIngest === null ? null : <LatestIngestNotice {...latestIngest} />}
           {children}
           <SiteFooter />
         </I18nProvider>
       </body>
     </html>
-  );
-};
+  )
+}
 
-export default RootLayout;
+export default RootLayout

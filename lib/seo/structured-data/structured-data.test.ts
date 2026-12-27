@@ -1,61 +1,62 @@
-import { TEST_REPORT_JOB } from '@/components/report/test-fixtures';
-import { DEFAULT_SITE_ORIGIN } from '../constants';
-import { breadcrumbData, jobPostingData } from './structured-data';
+import { TEST_REPORT_JOB } from "@/components/report/test-fixtures"
+import { DEFAULT_SITE_ORIGIN } from "../constants"
+import { breadcrumbData, jobPostingData } from "./structured-data"
 
-beforeEach(() => vi.stubEnv('SITE_URL', DEFAULT_SITE_ORIGIN));
-afterEach(() => vi.unstubAllEnvs());
+beforeEach(() => vi.stubEnv("SITE_URL", DEFAULT_SITE_ORIGIN))
+afterEach(() => vi.unstubAllEnvs())
 
-describe('jobPostingData', () => {
-  it('states only what the listing states', () => {
+describe("jobPostingData", () => {
+  it("states only what the listing states", () => {
     expect(
       jobPostingData({
         ...TEST_REPORT_JOB,
-        description: 'Build <fast> apps.\nR&D team.',
-        countries: ['brazil', 'united-states'],
+        description: "Build <fast> apps.\nR&D team.",
+        countries: ["brazil", "united-states"],
       }),
     ).toStrictEqual({
-      '@context': 'https://schema.org',
-      '@type': 'JobPosting',
+      "@context": "https://schema.org",
+      "@type": "JobPosting",
       title: TEST_REPORT_JOB.title,
-      description: 'Build &lt;fast&gt; apps.<br>R&amp;D team.',
+      description: "Build &lt;fast&gt; apps.<br>R&amp;D team.",
       datePosted: TEST_REPORT_JOB.postedAt.toISOString(),
       hiringOrganization: {
-        '@type': 'Organization',
+        "@type": "Organization",
         name: TEST_REPORT_JOB.company.name,
         sameAs: TEST_REPORT_JOB.company.websiteUrl,
       },
-      jobLocationType: 'TELECOMMUTE',
+      jobLocationType: "TELECOMMUTE",
       applicantLocationRequirements: [
-        { '@type': 'Country', name: 'Brazil' },
-        { '@type': 'Country', name: 'United States' },
+        { "@type": "Country", name: "Brazil" },
+        { "@type": "Country", name: "United States" },
       ],
-    });
-  });
+    })
+  })
 
   it.each([
-    ['no publication date', { postedAt: null }],
-    ['no description', { description: ' ' }],
-    ['only a search snippet', { source: 'jooble' }],
-    ['no company', { company: null }],
-    ['an on-site role without a street address', { remotePolicy: 'onsite' }],
-    ['no stated country', { countries: [] }],
-    ['a region', { countries: ['latam'] }],
-    ['a region beside a country', { countries: ['brazil', 'worldwide'] }],
-    ['a place that is no known country', { countries: ['denver', 'colombia'] }],
-  ])('is omitted with %s', (_reason, change) => {
-    expect(jobPostingData({ ...TEST_REPORT_JOB, ...change })).toBeNull();
-  });
-});
+    ["no publication date", { postedAt: null }],
+    ["no description", { description: " " }],
+    ["only a search snippet", { source: "jooble" }],
+    ["no company", { company: null }],
+    ["an on-site role without a street address", { remotePolicy: "onsite" }],
+    ["no stated country", { countries: [] }],
+    ["a region", { countries: ["latam"] }],
+    ["a region beside a country", { countries: ["brazil", "worldwide"] }],
+    ["a place that is no known country", { countries: ["denver", "colombia"] }],
+  ])("is omitted with %s", (_reason, change) => {
+    expect(jobPostingData({ ...TEST_REPORT_JOB, ...change })).toBeNull()
+  })
+})
 
-it('links the localized path from the home page to the job', () => {
-  const { id, title } = TEST_REPORT_JOB;
+it("links the localized path from the home page to the job", () => {
+  const { id, title } = TEST_REPORT_JOB
   expect(
-    breadcrumbData({ id, title }, 'pt-BR').itemListElement.map(
-      ({ position, item }) => [position, item],
-    ),
+    breadcrumbData({ id, title }, "pt-BR").itemListElement.map(({ position, item }) => [
+      position,
+      item,
+    ]),
   ).toStrictEqual([
     [1, `${DEFAULT_SITE_ORIGIN}/pt-BR`],
     [2, `${DEFAULT_SITE_ORIGIN}/pt-BR/jobs`],
     [3, `${DEFAULT_SITE_ORIGIN}/pt-BR/jobs/${id}`],
-  ]);
-});
+  ])
+})

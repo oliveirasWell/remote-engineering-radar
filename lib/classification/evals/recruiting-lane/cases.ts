@@ -6,315 +6,304 @@
  * rather than guessed.
  */
 export type RecruitingLaneCase = {
-  title: string;
-  description?: string;
-  recruiting: boolean;
-  source:
-    | 'greenhouse'
-    | 'ashby'
-    | 'jobicy'
-    | 'getonbrd'
-    | 'himalayas'
-    | 'jooble'
-    | 'synthetic';
-};
+  title: string
+  description?: string
+  recruiting: boolean
+  source: "greenhouse" | "ashby" | "jobicy" | "getonbrd" | "himalayas" | "jooble" | "synthetic"
+}
 
 export const RECRUITING_LANE_CASES: readonly RecruitingLaneCase[] = [
   // Recruiting roles.
   {
-    title: 'Principal Executive Recruiter',
+    title: "Principal Executive Recruiter",
     recruiting: true,
-    source: 'greenhouse',
+    source: "greenhouse",
   },
-  { title: 'Recruiter, GTM (EMEA)', recruiting: true, source: 'greenhouse' },
-  { title: 'Recruiter, R&D', recruiting: true, source: 'greenhouse' },
-  { title: 'Recruiter, Sales (AMER)', recruiting: true, source: 'greenhouse' },
+  { title: "Recruiter, GTM (EMEA)", recruiting: true, source: "greenhouse" },
+  { title: "Recruiter, R&D", recruiting: true, source: "greenhouse" },
+  { title: "Recruiter, Sales (AMER)", recruiting: true, source: "greenhouse" },
   {
-    title: 'Senior Recruiter, Public Sector GTM',
+    title: "Senior Recruiter, Public Sector GTM",
     recruiting: true,
-    source: 'greenhouse',
-  },
-  {
-    title: 'Manager, Sales Recruiting (AMER)',
-    recruiting: true,
-    source: 'greenhouse',
+    source: "greenhouse",
   },
   {
-    title: 'Contract Talent Acquisition Sourcer, Sales (APJ)',
+    title: "Manager, Sales Recruiting (AMER)",
     recruiting: true,
-    source: 'greenhouse',
-  },
-  { title: 'Recruiting Coordinator', recruiting: true, source: 'ashby' },
-  {
-    title: 'Director, GTM & G&A Recruiting',
-    recruiting: true,
-    source: 'ashby',
+    source: "greenhouse",
   },
   {
-    title: 'Senior Recruiter| United States | Remote',
+    title: "Contract Talent Acquisition Sourcer, Sales (APJ)",
     recruiting: true,
-    source: 'ashby',
+    source: "greenhouse",
+  },
+  { title: "Recruiting Coordinator", recruiting: true, source: "ashby" },
+  {
+    title: "Director, GTM & G&A Recruiting",
+    recruiting: true,
+    source: "ashby",
   },
   {
-    title: 'Senior Sales Recruiter | EST | Remote',
+    title: "Senior Recruiter| United States | Remote",
     recruiting: true,
-    source: 'ashby',
-  },
-  { title: 'Recruiter, Locum Tenens', recruiting: true, source: 'ashby' },
-  {
-    title: 'Business Recruiter - International Sales (UK/EMEA)',
-    recruiting: true,
-    source: 'jobicy',
-  },
-  { title: 'Lead Talent Partner', recruiting: true, source: 'jobicy' },
-  {
-    title: 'Mid/Senior Talent Acquisition Specialist (Remote - Poland)',
-    recruiting: true,
-    source: 'jobicy',
-  },
-  { title: 'Sourcer, Business Recruiting', recruiting: true, source: 'jobicy' },
-  { title: 'Founding Recruiter', recruiting: true, source: 'jobicy' },
-  { title: 'Contract Technical Recruiter', recruiting: true, source: 'jobicy' },
-  {
-    title: 'Talent Acquisition Specialist (1year Limited Term)',
-    recruiting: true,
-    source: 'jobicy',
-  },
-  { title: 'Director, Talent Acquisition', recruiting: true, source: 'jobicy' },
-  {
-    title: 'Binance Accelerator Program - HR Talent Acquisition',
-    recruiting: true,
-    source: 'jobicy',
+    source: "ashby",
   },
   {
-    title: 'Talent Acquisition Strategist',
+    title: "Senior Sales Recruiter | EST | Remote",
     recruiting: true,
-    source: 'jobicy',
+    source: "ashby",
   },
-  { title: 'Reclutador/a TI con IA', recruiting: true, source: 'getonbrd' },
+  { title: "Recruiter, Locum Tenens", recruiting: true, source: "ashby" },
   {
-    title: 'Recruiter (English Fluency Required)',
+    title: "Business Recruiter - International Sales (UK/EMEA)",
     recruiting: true,
-    source: 'getonbrd',
+    source: "jobicy",
   },
-  { title: 'Senior Recruiter', recruiting: true, source: 'himalayas' },
+  { title: "Lead Talent Partner", recruiting: true, source: "jobicy" },
   {
-    title: 'Sr. Technical Sourcing Recruiter, Product & Engineering',
+    title: "Mid/Senior Talent Acquisition Specialist (Remote - Poland)",
     recruiting: true,
-    source: 'himalayas',
+    source: "jobicy",
   },
+  { title: "Sourcer, Business Recruiting", recruiting: true, source: "jobicy" },
+  { title: "Founding Recruiter", recruiting: true, source: "jobicy" },
+  { title: "Contract Technical Recruiter", recruiting: true, source: "jobicy" },
   {
-    title: '1099 Recruiting Sourcing Specialist | Remote',
+    title: "Talent Acquisition Specialist (1year Limited Term)",
     recruiting: true,
-    source: 'himalayas',
+    source: "jobicy",
   },
+  { title: "Director, Talent Acquisition", recruiting: true, source: "jobicy" },
   {
-    title: 'Talent Acquisition Specialist - Distribution Services',
+    title: "Binance Accelerator Program - HR Talent Acquisition",
     recruiting: true,
-    source: 'himalayas',
-  },
-  { title: 'Tech Recruiter', recruiting: true, source: 'synthetic' },
-  { title: 'Recrutador(a) Tech Pleno', recruiting: true, source: 'synthetic' },
-  {
-    title: 'Analista de Recrutamento e Seleção',
-    recruiting: true,
-    source: 'synthetic',
+    source: "jobicy",
   },
   {
-    title: 'Especialista em Aquisição de Talentos',
+    title: "Talent Acquisition Strategist",
     recruiting: true,
-    source: 'synthetic',
+    source: "jobicy",
+  },
+  { title: "Reclutador/a TI con IA", recruiting: true, source: "getonbrd" },
+  {
+    title: "Recruiter (English Fluency Required)",
+    recruiting: true,
+    source: "getonbrd",
+  },
+  { title: "Senior Recruiter", recruiting: true, source: "himalayas" },
+  {
+    title: "Sr. Technical Sourcing Recruiter, Product & Engineering",
+    recruiting: true,
+    source: "himalayas",
   },
   {
-    title: 'Business Partner de Atração de Talentos',
+    title: "1099 Recruiting Sourcing Specialist | Remote",
     recruiting: true,
-    source: 'synthetic',
+    source: "himalayas",
   },
   {
-    title: 'Technical Sourcer (Remote, LATAM)',
+    title: "Talent Acquisition Specialist - Distribution Services",
     recruiting: true,
-    source: 'synthetic',
+    source: "himalayas",
   },
-  { title: 'Headhunter de Tecnologia', recruiting: true, source: 'synthetic' },
+  { title: "Tech Recruiter", recruiting: true, source: "synthetic" },
+  { title: "Recrutador(a) Tech Pleno", recruiting: true, source: "synthetic" },
+  {
+    title: "Analista de Recrutamento e Seleção",
+    recruiting: true,
+    source: "synthetic",
+  },
+  {
+    title: "Especialista em Aquisição de Talentos",
+    recruiting: true,
+    source: "synthetic",
+  },
+  {
+    title: "Business Partner de Atração de Talentos",
+    recruiting: true,
+    source: "synthetic",
+  },
+  {
+    title: "Technical Sourcer (Remote, LATAM)",
+    recruiting: true,
+    source: "synthetic",
+  },
+  { title: "Headhunter de Tecnologia", recruiting: true, source: "synthetic" },
 
   // Not recruiting: other HR, procurement "sourcing", marketing and talent pools.
   {
-    title: 'Senior Talent Brand Manager',
+    title: "Senior Talent Brand Manager",
     recruiting: false,
-    source: 'greenhouse',
+    source: "greenhouse",
   },
-  { title: 'Talent Brand Manager', recruiting: false, source: 'greenhouse' },
+  { title: "Talent Brand Manager", recruiting: false, source: "greenhouse" },
   {
-    title: 'Principal Strategic Sourcing Lead - Technology',
+    title: "Principal Strategic Sourcing Lead - Technology",
     recruiting: false,
-    source: 'greenhouse',
-  },
-  {
-    title:
-      'Grupo QuintoAndar | Banco de Talentos | Analista de Crédito Imobiliário',
-    recruiting: false,
-    source: 'ashby',
+    source: "greenhouse",
   },
   {
-    title: 'Banco de Talentos Diversos - Inclusão de Pessoas com Deficiência',
+    title: "Grupo QuintoAndar | Banco de Talentos | Analista de Crédito Imobiliário",
     recruiting: false,
-    source: 'ashby',
+    source: "ashby",
   },
   {
-    title: 'Senior People Operations Associate',
+    title: "Banco de Talentos Diversos - Inclusão de Pessoas com Deficiência",
     recruiting: false,
-    source: 'jobicy',
-  },
-  { title: 'Employee Relations Advisor', recruiting: false, source: 'jobicy' },
-  {
-    title: 'Strategic Sourcing Lead – Fulfillment - Brazil',
-    recruiting: false,
-    source: 'jobicy',
+    source: "ashby",
   },
   {
-    title: 'Director, Global People Analytics',
+    title: "Senior People Operations Associate",
     recruiting: false,
-    source: 'jobicy',
+    source: "jobicy",
+  },
+  { title: "Employee Relations Advisor", recruiting: false, source: "jobicy" },
+  {
+    title: "Strategic Sourcing Lead – Fulfillment - Brazil",
+    recruiting: false,
+    source: "jobicy",
   },
   {
-    title: 'HR Technology & Analytics Specialist',
+    title: "Director, Global People Analytics",
     recruiting: false,
-    source: 'jobicy',
-  },
-  { title: 'Senior Benefits Specialist', recruiting: false, source: 'jobicy' },
-  { title: 'Clinical Growth SDR', recruiting: false, source: 'jobicy' },
-  { title: 'Human Resources Generalist', recruiting: false, source: 'jobicy' },
-  {
-    title: 'Senior Director, GTM People Business Partner',
-    recruiting: false,
-    source: 'jobicy',
-  },
-  { title: 'HRIS Manager', recruiting: false, source: 'jobicy' },
-  {
-    title: 'International HRBP / Líder Gestión Personas Internacional',
-    recruiting: false,
-    source: 'getonbrd',
+    source: "jobicy",
   },
   {
-    title: 'Analista de Remuneraciones',
+    title: "HR Technology & Analytics Specialist",
     recruiting: false,
-    source: 'getonbrd',
+    source: "jobicy",
+  },
+  { title: "Senior Benefits Specialist", recruiting: false, source: "jobicy" },
+  { title: "Clinical Growth SDR", recruiting: false, source: "jobicy" },
+  { title: "Human Resources Generalist", recruiting: false, source: "jobicy" },
+  {
+    title: "Senior Director, GTM People Business Partner",
+    recruiting: false,
+    source: "jobicy",
+  },
+  { title: "HRIS Manager", recruiting: false, source: "jobicy" },
+  {
+    title: "International HRBP / Líder Gestión Personas Internacional",
+    recruiting: false,
+    source: "getonbrd",
   },
   {
-    title: 'Consultor de Implementación de Nómina',
+    title: "Analista de Remuneraciones",
     recruiting: false,
-    source: 'getonbrd',
-  },
-  { title: 'Sourcing Manager', recruiting: false, source: 'himalayas' },
-  { title: 'People Partner', recruiting: false, source: 'himalayas' },
-  {
-    title: 'Senior Product Marketing Manager - Recruitment Cloud',
-    recruiting: false,
-    source: 'himalayas',
+    source: "getonbrd",
   },
   {
-    title: 'Senior Game Designer - Wordscapes - Peoplefun',
+    title: "Consultor de Implementación de Nómina",
     recruiting: false,
-    source: 'himalayas',
+    source: "getonbrd",
+  },
+  { title: "Sourcing Manager", recruiting: false, source: "himalayas" },
+  { title: "People Partner", recruiting: false, source: "himalayas" },
+  {
+    title: "Senior Product Marketing Manager - Recruitment Cloud",
+    recruiting: false,
+    source: "himalayas",
   },
   {
-    title: 'Analista de Departamento Pessoal',
+    title: "Senior Game Designer - Wordscapes - Peoplefun",
     recruiting: false,
-    source: 'synthetic',
+    source: "himalayas",
+  },
+  {
+    title: "Analista de Departamento Pessoal",
+    recruiting: false,
+    source: "synthetic",
   },
 
   // French franchise postings: on-site, commission-only, not a remote job.
   {
-    title: 'Consultant en recrutement indépendant H/F - Nanterre',
+    title: "Consultant en recrutement indépendant H/F - Nanterre",
     recruiting: false,
-    source: 'himalayas',
+    source: "himalayas",
   },
   {
-    title: 'Consultant en recrutement indépendant H/F - Grenoble',
+    title: "Consultant en recrutement indépendant H/F - Grenoble",
     recruiting: false,
-    source: 'himalayas',
+    source: "himalayas",
   },
   {
-    title: 'Consultant en recrutement indépendant H/F - Rennes',
+    title: "Consultant en recrutement indépendant H/F - Rennes",
     recruiting: false,
-    source: 'himalayas',
+    source: "himalayas",
   },
 
   // Brazilian titles from the Jooble partner API, 2026-11-20.
   {
-    title:
-      'Analista de Recrutamento e Seleção Jr./Pleno (PcD) - Tech Recruiter - SP',
+    title: "Analista de Recrutamento e Seleção Jr./Pleno (PcD) - Tech Recruiter - SP",
     recruiting: true,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title: 'Assistente de Recrutamento e Seleção',
+    title: "Assistente de Recrutamento e Seleção",
     recruiting: true,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title: 'Estágio em Recrutamento e Seleção',
+    title: "Estágio em Recrutamento e Seleção",
     recruiting: true,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title: 'Headhunter - Recrutamento e Seleção',
+    title: "Headhunter - Recrutamento e Seleção",
     recruiting: true,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title: 'Talent Acquisition (Recruiter) Expert',
+    title: "Talent Acquisition (Recruiter) Expert",
     recruiting: true,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title: 'Tech Recruiter Sênior - 90 - MG',
+    title: "Tech Recruiter Sênior - 90 - MG",
     recruiting: true,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title: 'Recrutador(a) Freelance PJ',
+    title: "Recrutador(a) Freelance PJ",
     recruiting: true,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title: 'Recrutador De Clientes',
+    title: "Recrutador De Clientes",
     recruiting: false,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title: 'Recrutador De Clientes Presencial',
+    title: "Recrutador De Clientes Presencial",
     recruiting: false,
-    source: 'jooble',
+    source: "jooble",
   },
   {
-    title:
-      'MBA Pathways Operations Manager - 2027, Amazon University Talent Acquisition',
+    title: "MBA Pathways Operations Manager - 2027, Amazon University Talent Acquisition",
     recruiting: false,
-    source: 'jooble',
+    source: "jooble",
   },
 
   // Engineering jobs whose product or team is recruiting.
   {
-    title: 'Senior Software Engineer, Recruiting Platform',
+    title: "Senior Software Engineer, Recruiting Platform",
     recruiting: false,
-    source: 'synthetic',
+    source: "synthetic",
   },
   {
-    title: 'Frontend Developer - Talent Acquisition Tools',
+    title: "Frontend Developer - Talent Acquisition Tools",
     recruiting: false,
-    source: 'synthetic',
+    source: "synthetic",
   },
   {
-    title: 'Product Designer, Recruiter Experience',
+    title: "Product Designer, Recruiter Experience",
     recruiting: false,
-    source: 'synthetic',
+    source: "synthetic",
   },
   {
-    title: 'Senior React Developer',
-    description:
-      'You will build the React app recruiters use to source candidates.',
+    title: "Senior React Developer",
+    description: "You will build the React app recruiters use to source candidates.",
     recruiting: false,
-    source: 'synthetic',
+    source: "synthetic",
   },
-];
+]

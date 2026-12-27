@@ -41,7 +41,7 @@ entry" Wellington asked to lint, so it is the point rather than the cost.
 
   ```md
   ---
-  '@oliveiraswell/ds': minor
+  "@oliveiraswell/ds": minor
   ---
 
   Add `Combobox` with keyboard navigation and an `aria-activedescendant` list.

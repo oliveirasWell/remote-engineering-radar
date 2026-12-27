@@ -1,31 +1,23 @@
-'use client';
+"use client"
 
-import Link from 'next/link';
-import { useState } from 'react';
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import {
-  DEFAULT_JOB_SORT,
-  JOB_SORT_OPTIONS,
-  type JobSort,
-} from '@/lib/jobs/constants';
-import type { ReportJobCard } from '@/lib/report/types';
-import { JobCard } from '../JobCard/JobCard';
-import { JOB_COMPARATORS } from './constants';
+import Link from "next/link"
+import { useState } from "react"
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { DEFAULT_JOB_SORT, JOB_SORT_OPTIONS, type JobSort } from "@/lib/jobs/constants"
+import type { ReportJobCard } from "@/lib/report/types"
+import { JobCard } from "../JobCard/JobCard"
+import { JOB_COMPARATORS } from "./constants"
 
 type CompanyJobsProps = {
-  jobs: ReportJobCard[];
-  totalJobs: number;
-  allJobsHref: string;
-};
+  jobs: ReportJobCard[]
+  totalJobs: number
+  allJobsHref: string
+}
 
-export const CompanyJobs = ({
-  jobs,
-  totalJobs,
-  allJobsHref,
-}: CompanyJobsProps) => {
-  const { messages } = useI18n();
-  const [sort, setSort] = useState<JobSort>(DEFAULT_JOB_SORT);
-  const sortedJobs = [...jobs].sort(JOB_COMPARATORS[sort]);
+export const CompanyJobs = ({ jobs, totalJobs, allJobsHref }: CompanyJobsProps) => {
+  const { messages } = useI18n()
+  const [sort, setSort] = useState<JobSort>(DEFAULT_JOB_SORT)
+  const sortedJobs = [...jobs].sort(JOB_COMPARATORS[sort])
 
   return (
     <div className="mt-4">
@@ -58,5 +50,5 @@ export const CompanyJobs = ({
         </Link>
       ) : null}
     </div>
-  );
-};
+  )
+}

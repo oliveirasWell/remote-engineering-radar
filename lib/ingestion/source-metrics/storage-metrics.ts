@@ -1,10 +1,10 @@
-import { Prisma } from '@prisma/client';
-import type { Db } from '@/lib/db/client';
+import { Prisma } from "@prisma/client"
+import type { Db } from "@/lib/db/client"
 
 export type StorageMetrics = {
-  databaseBytes: number;
-  activeJobsByWorkModel: Record<string, number>;
-};
+  databaseBytes: number
+  activeJobsByWorkModel: Record<string, number>
+}
 
 /**
  * Database size and active jobs per work model, to watch storage as Brazilian
@@ -16,20 +16,17 @@ export const readStorageMetrics = async (db: Db): Promise<StorageMetrics> => {
       Prisma.sql`SELECT pg_database_size(current_database())::float8 AS bytes`,
     ),
     db.job.groupBy({
-      by: ['remotePolicy'],
+      by: ["remotePolicy"],
       where: { isActive: true },
       _count: { _all: true },
     }),
-  ]);
+  ])
   return {
     databaseBytes: size?.bytes ?? 0,
     activeJobsByWorkModel: Object.fromEntries(
       workModels
-        .map(
-          ({ remotePolicy, _count }) =>
-            [remotePolicy ?? 'unknown', _count._all] as const,
-        )
+        .map(({ remotePolicy, _count }) => [remotePolicy ?? "unknown", _count._all] as const)
         .toSorted(([left], [right]) => left.localeCompare(right)),
     ),
-  };
-};
+  }
+}

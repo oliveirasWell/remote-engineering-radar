@@ -2,7 +2,7 @@
 
 # Remote Engineering Radar
 
-Public radar for remote software engineering jobs. Next.js App Router, React, TypeScript, and Tailwind CSS on Vercel; Prisma and PostgreSQL (Supabase); a GraphQL Yoga API; Vitest. GitHub Actions ingests, deduplicates, and scores jobs. `app/` holds routes, `components/` UI, `lib/` domain code and source adapters, `scripts/` CLIs, `packages/design-system` the published `@oliveiraswell/ds`, and `specs/` requirements and decisions.
+Public radar for remote software engineering jobs. Next.js App Router, React, TypeScript, and Tailwind CSS on Vercel; Prisma and PostgreSQL (Supabase); a GraphQL Yoga API; Vitest. GitHub Actions ingests, deduplicates, and scores jobs. `app/` holds routes, `components/` UI, `lib/` domain code and source adapters, `scripts/` CLIs, `packages/design-system` the published `@oliveiraswell/ds`, `packages/eslint-config*` the published lint configs, and `specs/` requirements and decisions.
 
 ## Checks
 
@@ -26,7 +26,7 @@ CI runs `release:check` (PRs only), `db:deploy` on a throwaway database, `qualit
 - Never touch the production database or its environment variables. Merging to `main` runs `.github/workflows/ingest.yml`, which applies migrations to production and then ingests.
 - `pnpm db:dev`, `db:deploy`, and `ingest` read `.env.local`; keep it pointed at the local database. Create migrations with `pnpm db:dev`. `pnpm db:reset` deletes local data.
 - Vercel deploys in parallel with the migration, so keep migrations backward compatible.
-- Published `packages/design-system` changes need `pnpm changeset`; internal ones use the `no-release` label.
+- Published `packages/*` changes need `pnpm changeset`; internal ones use the `no-release` label.
 - Never commit secrets or machine-local files (`.env*` except `.env.example`, `.claude/settings.local.json`, `.serena/`). Never expose server secrets through `NEXT_PUBLIC_*`.
 
 ## Git and pull requests

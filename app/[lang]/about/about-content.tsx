@@ -1,18 +1,14 @@
-'use client';
+"use client"
 
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import { PageTitle } from '@oliveiraswell/ds';
-import {
-  CONTACT_EMAIL,
-  PERSONAL_SITE_URL,
-  REPOSITORY_URL,
-} from '@/components/site/constants';
-import { isSafeExternalUrl } from '@/lib/urls/external-url';
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { PageTitle } from "@oliveiraswell/ds"
+import { CONTACT_EMAIL, PERSONAL_SITE_URL, REPOSITORY_URL } from "@/components/site/constants"
+import { isSafeExternalUrl } from "@/lib/urls/external-url"
 
 export const AboutContent = () => {
   const {
     messages: { about, navigation },
-  } = useI18n();
+  } = useI18n()
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-6 py-16">
@@ -27,10 +23,7 @@ export const AboutContent = () => {
           {about.sources.map((source) => (
             <li key={source.name} className="text-muted-foreground">
               <span className="font-medium text-foreground">{source.name}</span>
-              <span className="text-muted-foreground">
-                {' '}
-                — {source.description}
-              </span>
+              <span className="text-muted-foreground"> — {source.description}</span>
             </li>
           ))}
         </ul>
@@ -51,17 +44,14 @@ export const AboutContent = () => {
         <h2 className="text-xl font-semibold">{about.contactTitle}</h2>
         <p className="text-muted-foreground">{about.contact}</p>
         <p className="text-muted-foreground">
-          {about.contactEmailLabel}:{' '}
-          <a
-            href={`mailto:${CONTACT_EMAIL}`}
-            className="underline underline-offset-2"
-          >
+          {about.contactEmailLabel}:{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2">
             {CONTACT_EMAIL}
           </a>
         </p>
         {isSafeExternalUrl(PERSONAL_SITE_URL) ? (
           <p className="text-muted-foreground">
-            {about.contactSiteLabel}:{' '}
+            {about.contactSiteLabel}:{" "}
             <a
               href={PERSONAL_SITE_URL}
               target="_blank"
@@ -88,5 +78,5 @@ export const AboutContent = () => {
         ) : null}
       </section>
     </main>
-  );
-};
+  )
+}

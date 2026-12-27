@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Button } from '../Button/Button.js';
-import { SheetBody } from '../Sheet/SheetBody.js';
-import { SheetHeader } from '../Sheet/SheetHeader.js';
-import { Dialog } from './Dialog.js';
+import { useState } from "react"
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { Button } from "../Button/Button.js"
+import { SheetBody } from "../Sheet/SheetBody.js"
+import { SheetHeader } from "../Sheet/SheetHeader.js"
+import { Dialog } from "./Dialog.js"
 
 const Demo = () => {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false)
   return (
     <>
       <Button onClick={() => setOpen(true)}>Open dialog</Button>
@@ -20,14 +20,14 @@ const Demo = () => {
         </Dialog>
       ) : null}
     </>
-  );
-};
+  )
+}
 
 const meta = {
-  title: 'Dialog',
+  title: "Dialog",
   component: Demo,
-} satisfies Meta<typeof Demo>;
+} satisfies Meta<typeof Demo>
 
-export default meta;
+export default meta
 
-export const Modal: StoryObj<typeof meta> = {};
+export const Modal: StoryObj<typeof meta> = {}

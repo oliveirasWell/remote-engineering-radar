@@ -3,7 +3,7 @@ export const JsonLd = ({ data }: { data: object }) => (
   <script
     type="application/ld+json"
     dangerouslySetInnerHTML={{
-      __html: JSON.stringify(data).replaceAll('<', String.raw`\u003c`),
+      __html: JSON.stringify(data).replaceAll("<", String.raw`\u003c`),
     }}
   />
-);
+)

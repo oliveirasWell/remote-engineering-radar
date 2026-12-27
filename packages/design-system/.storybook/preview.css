@@ -1,9 +1,9 @@
-@import 'tailwindcss';
-@import '../theme.css';
-@source '../src';
+@import "tailwindcss";
+@import "../theme.css";
+@source "../src";
 
 :root {
-  --font-inter: 'Inter Variable';
+  --font-inter: "Inter Variable";
 }
 
 body {

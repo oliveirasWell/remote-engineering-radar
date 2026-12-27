@@ -10,16 +10,16 @@ pnpm add @oliveiraswell/ds
 ```
 
 ```css
-@import 'tailwindcss';
-@import '@oliveiraswell/ds/theme.css';
-@source '../node_modules/@oliveiraswell/ds';
+@import "tailwindcss";
+@import "@oliveiraswell/ds/theme.css";
+@source "../node_modules/@oliveiraswell/ds";
 ```
 
 The theme reads `--font-inter` for `font-sans`; load Inter under that variable,
 for example with `next/font`.
 
 ```tsx
-import { Button, FormField, Input, Label } from '@oliveiraswell/ds';
+import { Button, FormField, Input, Label } from "@oliveiraswell/ds"
 ```
 
 No component ships visible or accessible text: pass every string, so each app

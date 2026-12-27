@@ -1,23 +1,23 @@
-import { Prisma } from '@prisma/client';
-import type { Db } from '../client';
+import { Prisma } from "@prisma/client"
+import type { Db } from "../client"
 
-export type Ats = 'greenhouse' | 'ashby' | 'lever';
+export type Ats = "greenhouse" | "ashby" | "lever"
 
 /**
  * Evidence that a company hires is any active job not already read from its
  * own board. Not only aggregators: once a Himalayas copy retires because
  * another source lists it (SPEC-036), that copy is the evidence left.
  */
-const DIRECT_BOARD_SOURCES: readonly Ats[] = ['greenhouse', 'ashby', 'lever'];
+const DIRECT_BOARD_SOURCES: readonly Ats[] = ["greenhouse", "ashby", "lever"]
 
-type BoardCandidate = { id: string; name: string };
+type BoardCandidate = { id: string; name: string }
 type VerifiedBoard = {
-  ats: Ats;
-  slug: string;
-  companyId: string;
-  companyName: string;
-  softwareCount: number;
-};
+  ats: Ats
+  slug: string
+  companyId: string
+  companyName: string
+  softwareCount: number
+}
 
 export const createAtsBoardsRepository = (db: Db) => ({
   listCandidates: async (checkedBefore: Date): Promise<BoardCandidate[]> =>
@@ -44,7 +44,7 @@ export const createAtsBoardsRepository = (db: Db) => ({
           companyId,
           isActive: true,
           source: { notIn: [...DIRECT_BOARD_SOURCES] },
-          roleFocus: { array_contains: ['software'] },
+          roleFocus: { array_contains: ["software"] },
         },
         select: { title: true },
       })
@@ -54,14 +54,10 @@ export const createAtsBoardsRepository = (db: Db) => ({
     await db.company.update({
       where: { id: companyId },
       data: { boardCheckedAt: now },
-    });
+    })
   },
 
-  insertVerified: async (
-    ats: Ats,
-    slug: string,
-    companyId: string,
-  ): Promise<boolean> =>
+  insertVerified: async (ats: Ats, slug: string, companyId: string): Promise<boolean> =>
     (
       await db.atsBoard.createMany({
         data: [{ ats, slug, companyId }],
@@ -83,4 +79,4 @@ export const createAtsBoardsRepository = (db: Db) => ({
 
   remove: async (ats: Ats, slug: string): Promise<boolean> =>
     (await db.atsBoard.deleteMany({ where: { ats, slug } })).count > 0,
-});
+})

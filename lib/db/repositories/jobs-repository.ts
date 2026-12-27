@@ -1,48 +1,40 @@
-import { Prisma, type Job as PrismaJob } from '@prisma/client';
-import { LANE_ROLE_FOCUS_VALUES } from '@/lib/classification/lanes/lane-strategies';
-import type { JobGeography } from '@/lib/classification/types';
+import { Prisma, type Job as PrismaJob } from "@prisma/client"
+import { LANE_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
+import type { JobGeography } from "@/lib/classification/types"
 import {
   JOB_MAX_AGE_MS,
   REMOTE_POLICY_REMOTE,
   type JobCountrySlug,
   type JobFocusSlug,
   type JobSort,
-} from '@/lib/jobs/constants';
-import { contentHash } from '@/lib/jobs/content-hash';
-import type { Job, JobCard, NewJob } from '@/lib/jobs/types';
-import { SITEMAP_MAX_JOBS } from '@/lib/seo/constants';
-import type { Db } from '../client';
-import { runInTransaction } from '../run-in-transaction';
-import { countryFilter } from './country-filter';
-import { focusFilter } from './focus-filter';
-import { coalescedPostedAtFilter } from './posted-at-filter';
-import { JOB_ORDER_BY, JOB_UPSERT_BATCH_SIZE } from './constants';
+} from "@/lib/jobs/constants"
+import { contentHash } from "@/lib/jobs/content-hash"
+import type { Job, JobCard, NewJob } from "@/lib/jobs/types"
+import { SITEMAP_MAX_JOBS } from "@/lib/seo/constants"
+import type { Db } from "../client"
+import { runInTransaction } from "../run-in-transaction"
+import { countryFilter } from "./country-filter"
+import { focusFilter } from "./focus-filter"
+import { coalescedPostedAtFilter } from "./posted-at-filter"
+import { JOB_ORDER_BY, JOB_UPSERT_BATCH_SIZE } from "./constants"
 
-const HIMALAYAS_SOURCE = 'himalayas';
-const AGGREGATOR_SOURCES = [HIMALAYAS_SOURCE, 'jobicy'] as const;
-const DIRECT_BOARD_SOURCES = ['greenhouse', 'ashby', 'lever'] as const;
+const HIMALAYAS_SOURCE = "himalayas"
+const AGGREGATOR_SOURCES = [HIMALAYAS_SOURCE, "jobicy"] as const
+const DIRECT_BOARD_SOURCES = ["greenhouse", "ashby", "lever"] as const
 
 const toStringArray = (column: string, value: Prisma.JsonValue): string[] => {
-  if (
-    !Array.isArray(value) ||
-    !value.every((item) => typeof item === 'string')
-  ) {
-    throw new Error(
-      `Invalid jobs.${column} JSON: expected an array of strings`,
-    );
+  if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
+    throw new Error(`Invalid jobs.${column} JSON: expected an array of strings`)
   }
 
-  return [...value];
-};
+  return [...value]
+}
 
 const toGeographies = (value: Prisma.JsonValue): JobGeography[] =>
-  toStringArray('geographies', value).filter(
+  toStringArray("geographies", value).filter(
     (entry): entry is JobGeography =>
-      entry === 'brazil' ||
-      entry === 'latam' ||
-      entry === 'americas' ||
-      entry === 'worldwide',
-  );
+      entry === "brazil" || entry === "latam" || entry === "americas" || entry === "worldwide",
+  )
 
 /** Every column a list view renders — notably not `description`. */
 const jobCardColumns = {
@@ -64,17 +56,17 @@ const jobCardColumns = {
   firstSeenAt: true,
   isActive: true,
   clickCount: true,
-} as const;
+} as const
 
-type JobCardRow = Prisma.JobGetPayload<{ select: typeof jobCardColumns }>;
+type JobCardRow = Prisma.JobGetPayload<{ select: typeof jobCardColumns }>
 
 const toJobCard = (row: JobCardRow): JobCard => ({
   ...row,
-  technologies: toStringArray('technologies', row.technologies),
+  technologies: toStringArray("technologies", row.technologies),
   geographies: toGeographies(row.geographies),
-  countries: toStringArray('countries', row.countries),
-  roleFocus: toStringArray('roleFocus', row.roleFocus),
-});
+  countries: toStringArray("countries", row.countries),
+  roleFocus: toStringArray("roleFocus", row.roleFocus),
+})
 
 const toJob = (row: PrismaJob): Job => ({
   ...toJobCard(row),
@@ -82,15 +74,15 @@ const toJob = (row: PrismaJob): Job => ({
   lastSeenAt: row.lastSeenAt,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
-});
+})
 
 type CompanyJobsOptions = {
-  maxAgeMs?: number;
-  now?: Date;
-  activeOnly?: boolean;
-  country?: JobCountrySlug;
-  focus?: JobFocusSlug;
-};
+  maxAgeMs?: number
+  now?: Date
+  activeOnly?: boolean
+  country?: JobCountrySlug
+  focus?: JobFocusSlug
+}
 
 const companyJobsWhere = (
   companyIds: string[],
@@ -98,110 +90,93 @@ const companyJobsWhere = (
 ): Prisma.JobWhereInput => {
   const freshness = (): Prisma.JobWhereInput => {
     if (options?.maxAgeMs !== undefined) {
-      const now = options.now ?? new Date();
+      const now = options.now ?? new Date()
       return {
         isActive: true,
         remotePolicy: REMOTE_POLICY_REMOTE,
-        ...coalescedPostedAtFilter(
-          'gte',
-          new Date(now.getTime() - options.maxAgeMs),
-        ),
-      };
+        ...coalescedPostedAtFilter("gte", new Date(now.getTime() - options.maxAgeMs)),
+      }
     }
-    return options?.activeOnly ? { isActive: true } : {};
-  };
+    return options?.activeOnly ? { isActive: true } : {}
+  }
 
   return {
     companyId: { in: companyIds },
-    AND: [
-      freshness(),
-      countryFilter(options?.country),
-      focusFilter(options?.focus),
-    ],
-  };
-};
+    AND: [freshness(), countryFilter(options?.country), focusFilter(options?.focus)],
+  }
+}
 
 type RankedJob = {
-  id: string;
-  companyId: string;
-  postedAt: Date | null;
-  firstSeenAt: Date;
-  score: number;
-};
+  id: string
+  companyId: string
+  postedAt: Date | null
+  firstSeenAt: Date
+  score: number
+}
 
 /** Most recently posted first, then the higher score. */
 const newestFirst = (left: RankedJob, right: RankedJob): number => {
-  const leftMs = (left.postedAt ?? left.firstSeenAt).getTime();
-  const rightMs = (right.postedAt ?? right.firstSeenAt).getTime();
-  return rightMs === leftMs ? right.score - left.score : rightMs - leftMs;
-};
+  const leftMs = (left.postedAt ?? left.firstSeenAt).getTime()
+  const rightMs = (right.postedAt ?? right.firstSeenAt).getTime()
+  return rightMs === leftMs ? right.score - left.score : rightMs - leftMs
+}
 
 const keepPerCompany = (sorted: RankedJob[], limit: number): string[] => {
-  const kept = new Map<string, number>();
+  const kept = new Map<string, number>()
   return sorted
     .filter((job) => {
-      const count = kept.get(job.companyId) ?? 0;
-      kept.set(job.companyId, count + 1);
-      return count < limit;
+      const count = kept.get(job.companyId) ?? 0
+      kept.set(job.companyId, count + 1)
+      return count < limit
     })
-    .map((job) => job.id);
-};
+    .map((job) => job.id)
+}
 
 const escapeLikePattern = (value: string): string =>
-  value.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
+  value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")
 
 type ActiveJobsOptions = {
-  minimumScore?: number;
-  technology?: string;
-  seniority?: string;
-  remotePolicy?: string;
-  country?: JobCountrySlug;
-  focus?: JobFocusSlug;
-  company?: string;
-  location?: string;
-  maxAgeMs?: number;
-  now?: Date;
-};
+  minimumScore?: number
+  technology?: string
+  seniority?: string
+  remotePolicy?: string
+  country?: JobCountrySlug
+  focus?: JobFocusSlug
+  company?: string
+  location?: string
+  maxAgeMs?: number
+  now?: Date
+}
 
 /** The jobs the site lists; one definition for the list and its count. */
 const activeJobsWhere = (options?: ActiveJobsOptions): Prisma.JobWhereInput => {
-  const now = options?.now ?? new Date();
+  const now = options?.now ?? new Date()
   return {
     isActive: true,
     remotePolicy: options?.remotePolicy ?? REMOTE_POLICY_REMOTE,
-    ...(options?.minimumScore === undefined
-      ? {}
-      : { score: { gte: options.minimumScore } }),
+    ...(options?.minimumScore === undefined ? {} : { score: { gte: options.minimumScore } }),
     ...(options?.seniority ? { seniority: options.seniority } : {}),
     ...(options?.company ? { company: { slug: options.company } } : {}),
     ...(options?.location
       ? {
           location: {
             contains: escapeLikePattern(options.location),
-            mode: 'insensitive' as const,
+            mode: "insensitive" as const,
           },
         }
       : {}),
-    ...(options?.technology
-      ? { technologies: { array_contains: [options.technology] } }
-      : {}),
+    ...(options?.technology ? { technologies: { array_contains: [options.technology] } } : {}),
     AND: [
       countryFilter(options?.country),
       focusFilter(options?.focus),
       options?.maxAgeMs === undefined
         ? {}
-        : coalescedPostedAtFilter(
-            'gte',
-            new Date(now.getTime() - options.maxAgeMs),
-          ),
+        : coalescedPostedAtFilter("gte", new Date(now.getTime() - options.maxAgeMs)),
     ],
-  };
-};
+  }
+}
 
-const createData = (
-  input: NewJob,
-  now: Date,
-): Prisma.JobUncheckedCreateInput => ({
+const createData = (input: NewJob, now: Date): Prisma.JobUncheckedCreateInput => ({
   companyId: input.companyId,
   source: input.source,
   sourceJobId: input.sourceJobId,
@@ -220,19 +195,15 @@ const createData = (
   firstSeenAt: input.firstSeenAt ?? now,
   lastSeenAt: input.lastSeenAt ?? now,
   isActive: input.isActive ?? true,
-});
+})
 
 const chunkRows = <T>(rows: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(rows.length / size) }, (_, index) =>
     rows.slice(index * size, index * size + size),
-  );
+  )
 
-const upsertJobBatch = (
-  db: Db,
-  rows: readonly NewJob[],
-  now: Date,
-): Promise<number> => {
-  const column = <T>(select: (input: NewJob) => T): T[] => rows.map(select);
+const upsertJobBatch = (db: Db, rows: readonly NewJob[], now: Date): Promise<number> => {
+  const column = <T>(select: (input: NewJob) => T): T[] => rows.map(select)
 
   return db.$executeRaw(Prisma.sql`
     INSERT INTO jobs (
@@ -297,28 +268,27 @@ const upsertJobBatch = (
       last_seen_at = EXCLUDED.last_seen_at,
       is_active = EXCLUDED.is_active,
       updated_at = ${now}
-  `);
-};
+  `)
+}
 
 const writeJobBatches = async (
   db: Db,
   batches: readonly (readonly NewJob[])[],
   now: Date,
 ): Promise<number> => {
-  const [batch, ...rest] = batches;
+  const [batch, ...rest] = batches
   return batch === undefined
     ? 0
-    : (await upsertJobBatch(db, batch, now)) +
-        (await writeJobBatches(db, rest, now));
-};
+    : (await upsertJobBatch(db, batch, now)) + (await writeJobBatches(db, rest, now))
+}
 
 export const createJobsRepository = (db: Db) => ({
   create: async (input: NewJob): Promise<Job> =>
     toJob(await db.job.create({ data: createData(input, new Date()) })),
 
   findById: async (id: string): Promise<Job | null> => {
-    const row = await db.job.findUnique({ where: { id } });
-    return row ? toJob(row) : null;
+    const row = await db.job.findUnique({ where: { id } })
+    return row ? toJob(row) : null
   },
 
   listSitemapJobs: async (now: Date = new Date()): Promise<{ id: string }[]> =>
@@ -327,10 +297,7 @@ export const createJobsRepository = (db: Db) => ({
         isActive: true,
         remotePolicy: REMOTE_POLICY_REMOTE,
         AND: [
-          coalescedPostedAtFilter(
-            'gte',
-            new Date(now.getTime() - JOB_MAX_AGE_MS),
-          ),
+          coalescedPostedAtFilter("gte", new Date(now.getTime() - JOB_MAX_AGE_MS)),
           {
             OR: LANE_ROLE_FOCUS_VALUES.map((lane) => ({
               roleFocus: { array_contains: [lane] },
@@ -343,14 +310,11 @@ export const createJobsRepository = (db: Db) => ({
       take: SITEMAP_MAX_JOBS,
     }),
 
-  findBySourceJobId: async (
-    source: string,
-    sourceJobId: string,
-  ): Promise<Job | null> => {
+  findBySourceJobId: async (source: string, sourceJobId: string): Promise<Job | null> => {
     const row = await db.job.findUnique({
       where: { source_sourceJobId: { source, sourceJobId } },
-    });
-    return row ? toJob(row) : null;
+    })
+    return row ? toJob(row) : null
   },
 
   listByCompanyId: async (companyId: string): Promise<Job[]> =>
@@ -361,11 +325,11 @@ export const createJobsRepository = (db: Db) => ({
     options?: CompanyJobsOptions & { perCompanyLimit?: number },
   ): Promise<JobCard[]> => {
     if (companyIds.length === 0) {
-      return [];
+      return []
     }
 
-    const where = companyJobsWhere(companyIds, options);
-    const perCompanyLimit = options?.perCompanyLimit;
+    const where = companyJobsWhere(companyIds, options)
+    const perCompanyLimit = options?.perCompanyLimit
     // Prisma cannot take N rows per group, so rank on a few narrow columns
     // first and load full cards only for the rows that are kept.
     const keptIds =
@@ -385,14 +349,14 @@ export const createJobsRepository = (db: Db) => ({
               })
             ).sort(newestFirst),
             perCompanyLimit,
-          );
+          )
 
     const rows = await db.job.findMany({
       where: keptIds ? { id: { in: keptIds } } : where,
       select: jobCardColumns,
-    });
+    })
 
-    return rows.map(toJobCard).sort(newestFirst);
+    return rows.map(toJobCard).sort(newestFirst)
   },
 
   countByCompanyIds: async (
@@ -400,15 +364,15 @@ export const createJobsRepository = (db: Db) => ({
     options?: CompanyJobsOptions,
   ): Promise<Map<string, number>> => {
     if (companyIds.length === 0) {
-      return new Map();
+      return new Map()
     }
 
     const groups = await db.job.groupBy({
-      by: ['companyId'],
+      by: ["companyId"],
       where: companyJobsWhere(companyIds, options),
       _count: { _all: true },
-    });
-    return new Map(groups.map((group) => [group.companyId, group._count._all]));
+    })
+    return new Map(groups.map((group) => [group.companyId, group._count._all]))
   },
 
   listActiveByScore: async (
@@ -417,10 +381,10 @@ export const createJobsRepository = (db: Db) => ({
     const rows = await db.job.findMany({
       where: activeJobsWhere(options),
       select: jobCardColumns,
-      orderBy: JOB_ORDER_BY[options?.sort ?? 'relevance'],
+      orderBy: JOB_ORDER_BY[options?.sort ?? "relevance"],
       ...(options?.limit === undefined ? {} : { take: options.limit }),
-    });
-    return rows.map(toJobCard);
+    })
+    return rows.map(toJobCard)
   },
 
   countActive: async (options?: ActiveJobsOptions): Promise<number> =>
@@ -432,9 +396,9 @@ export const createJobsRepository = (db: Db) => ({
         where: { id },
         data: { clickCount: { increment: 1 } },
         select: { clickCount: true },
-      });
+      })
       if (!row) {
-        return null;
+        return null
       }
 
       await tx.$executeRaw(Prisma.sql`
@@ -442,16 +406,16 @@ export const createJobsRepository = (db: Db) => ({
         VALUES (${id}::uuid, (now() AT TIME ZONE 'UTC')::date, 1)
         ON CONFLICT (job_id, day)
         DO UPDATE SET click_count = job_daily_clicks.click_count + 1
-      `);
-      return row.clickCount;
+      `)
+      return row.clickCount
     }),
 
   updateScore: async (id: string, score: number): Promise<Job | null> => {
     const [row] = await db.job.updateManyAndReturn({
       where: { id },
       data: { score, updatedAt: new Date() },
-    });
-    return row ? toJob(row) : null;
+    })
+    return row ? toJob(row) : null
   },
 
   /**
@@ -465,15 +429,12 @@ export const createJobsRepository = (db: Db) => ({
     // ON CONFLICT DO UPDATE errors when one statement hits a key twice.
     const rows = [
       ...new Map(
-        inputs.map((input) => [
-          `${input.source}\u0000${input.sourceJobId}`,
-          input,
-        ]),
+        inputs.map((input) => [`${input.source}\u0000${input.sourceJobId}`, input]),
       ).values(),
-    ];
+    ]
     return rows.length === 0
       ? 0
-      : writeJobBatches(db, chunkRows(rows, JOB_UPSERT_BATCH_SIZE), new Date());
+      : writeJobBatches(db, chunkRows(rows, JOB_UPSERT_BATCH_SIZE), new Date())
   },
 
   /** Stored canonical hashes. A missing id is new; a null hash counts as changed. */
@@ -500,9 +461,7 @@ export const createJobsRepository = (db: Db) => ({
       where: {
         source,
         isActive: true,
-        ...(sourceJobIds.length === 0
-          ? {}
-          : { sourceJobId: { notIn: sourceJobIds } }),
+        ...(sourceJobIds.length === 0 ? {} : { sourceJobId: { notIn: sourceJobIds } }),
       },
       data: { isActive: false, updatedAt: new Date() },
       select: { companyId: true },
@@ -513,13 +472,13 @@ export const createJobsRepository = (db: Db) => ({
     sourceJobIds: string[],
   ): Promise<{ companyId: string }[]> => {
     if (sourceJobIds.length === 0) {
-      return [];
+      return []
     }
     return db.job.updateManyAndReturn({
       where: { source, sourceJobId: { in: sourceJobIds }, isActive: true },
       data: { isActive: false, updatedAt: new Date() },
       select: { companyId: true },
-    });
+    })
   },
 
   deactivateOlderThan: async (
@@ -529,7 +488,7 @@ export const createJobsRepository = (db: Db) => ({
     db.job.updateManyAndReturn({
       where: {
         isActive: true,
-        ...coalescedPostedAtFilter('lt', new Date(now.getTime() - maxAgeMs)),
+        ...coalescedPostedAtFilter("lt", new Date(now.getTime() - maxAgeMs)),
       },
       data: { isActive: false, updatedAt: now },
       select: { companyId: true },
@@ -596,18 +555,12 @@ export const createJobsRepository = (db: Db) => ({
     `),
 
   /** Rows are only ever deactivated, so without this the table grows forever. */
-  deleteInactiveOlderThan: async (
-    retentionMs: number,
-    now: Date = new Date(),
-  ): Promise<number> =>
+  deleteInactiveOlderThan: async (retentionMs: number, now: Date = new Date()): Promise<number> =>
     (
       await db.job.deleteMany({
         where: {
           isActive: false,
-          ...coalescedPostedAtFilter(
-            'lt',
-            new Date(now.getTime() - retentionMs),
-          ),
+          ...coalescedPostedAtFilter("lt", new Date(now.getTime() - retentionMs)),
         },
       })
     ).count,
@@ -616,10 +569,10 @@ export const createJobsRepository = (db: Db) => ({
     const [row] = await db.job.updateManyAndReturn({
       where: { id },
       data: { isActive: false, updatedAt: new Date() },
-    });
-    return row ? toJob(row) : null;
+    })
+    return row ? toJob(row) : null
   },
 
   deleteById: async (id: string): Promise<boolean> =>
     (await db.job.deleteMany({ where: { id } })).count > 0,
-});
+})

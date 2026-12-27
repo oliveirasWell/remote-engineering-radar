@@ -7,9 +7,9 @@ import {
   PRODUCT_ROLE_FOCUS,
   REACT_ROLE_FOCUS,
   RECRUITING_ROLE_FOCUS,
-} from '../constants';
-import { VOCABULARY } from '../vocabulary/vocabulary';
-import { anyOf } from './any-of';
+} from "../constants"
+import { VOCABULARY } from "../vocabulary/vocabulary"
+import { anyOf } from "./any-of"
 import {
   AI_POSITIONS,
   AI_TITLE_VETOES,
@@ -29,24 +29,23 @@ import {
   REACT_TITLE_ANCHORS,
   REACT_TITLE_VETOES,
   RECRUITING_TITLE_VETOES,
-} from './constants';
-import { titleAnchorOrBodyPlusN } from './title-anchor-or-body-plus-n';
-import { titleMatchesNone } from './title-matches-none';
-import type { LaneInput, LaneRoleFocus, LaneRule, LaneStrategy } from './types';
+} from "./constants"
+import { titleAnchorOrBodyPlusN } from "./title-anchor-or-body-plus-n"
+import { titleMatchesNone } from "./title-matches-none"
+import type { LaneInput, LaneRoleFocus, LaneRule, LaneStrategy } from "./types"
 
 const namesForwardDeployed = anyOf({
   terms: VOCABULARY.forwardDeployedTitle,
   titleOnly: true,
-});
+})
 const namesDeploymentEngineer = anyOf({
   terms: DEPLOYMENT_ENGINEER_TITLES,
   titleOnly: true,
-});
-const describesForwardDeployed = anyOf({ terms: FORWARD_DEPLOYED_BODY_TERMS });
+})
+const describesForwardDeployed = anyOf({ terms: FORWARD_DEPLOYED_BODY_TERMS })
 
 const isForwardDeployed: LaneRule = (input) =>
-  namesForwardDeployed(input) ||
-  (namesDeploymentEngineer(input) && describesForwardDeployed(input));
+  namesForwardDeployed(input) || (namesDeploymentEngineer(input) && describesForwardDeployed(input))
 
 /**
  * First lane whose rules all pass wins. Order is narrowest claim first: a
@@ -119,14 +118,15 @@ const LANE_STRATEGIES: readonly LaneStrategy[] = [
       }),
     ],
   },
-];
+]
 
 const allRulesPass = (lane: LaneStrategy, input: LaneInput): boolean =>
-  lane.rules.every((rule) => rule(input));
+  lane.rules.every((rule) => rule(input))
 
 /** Every value a lane can write, for the rules that ask "is this on a track?". */
-export const LANE_ROLE_FOCUS_VALUES: readonly LaneRoleFocus[] =
-  LANE_STRATEGIES.map((lane) => lane.roleFocus);
+export const LANE_ROLE_FOCUS_VALUES: readonly LaneRoleFocus[] = LANE_STRATEGIES.map(
+  (lane) => lane.roleFocus,
+)
 
 export const laneRoleFocus = (input: LaneInput): LaneRoleFocus | undefined =>
-  LANE_STRATEGIES.find((lane) => allRulesPass(lane, input))?.roleFocus;
+  LANE_STRATEGIES.find((lane) => allRulesPass(lane, input))?.roleFocus

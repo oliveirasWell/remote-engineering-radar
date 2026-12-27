@@ -1,16 +1,16 @@
-import { dropLegacyGeographyCountries } from '@/lib/ingestion/drop-legacy-geography-countries';
-import { reclassifyActiveJobs } from '@/lib/ingestion/reclassify-active-jobs';
+import { dropLegacyGeographyCountries } from "@/lib/ingestion/drop-legacy-geography-countries"
+import { reclassifyActiveJobs } from "@/lib/ingestion/reclassify-active-jobs"
 import {
   AI_LANES_DATA_MIGRATION,
   LANE_RULES_DATA_MIGRATION,
   LANE_STRATEGIES_DATA_MIGRATION,
   LEGACY_GEOGRAPHY_COUNTRIES_DATA_MIGRATION,
-} from './constants';
-import type { DataMigration } from './types';
+} from "./constants"
+import type { DataMigration } from "./types"
 
-const reclassify: DataMigration['up'] = async (db) => {
-  await reclassifyActiveJobs(db);
-};
+const reclassify: DataMigration["up"] = async (db) => {
+  await reclassifyActiveJobs(db)
+}
 
 /**
  * Applied once, in order, after `prisma migrate deploy`. A migration here
@@ -25,7 +25,7 @@ export const DATA_MIGRATIONS: readonly DataMigration[] = [
   {
     name: LEGACY_GEOGRAPHY_COUNTRIES_DATA_MIGRATION,
     up: async (db) => {
-      await dropLegacyGeographyCountries(db);
+      await dropLegacyGeographyCountries(db)
     },
   },
   {
@@ -36,4 +36,4 @@ export const DATA_MIGRATIONS: readonly DataMigration[] = [
     name: AI_LANES_DATA_MIGRATION,
     up: reclassify,
   },
-];
+]

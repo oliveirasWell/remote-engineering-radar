@@ -1,25 +1,23 @@
-'use client';
+"use client"
 
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import { editorialFor } from '@/lib/i18n/editorial';
-import { LOCALE_COOKIE } from '@/lib/i18n/messages';
-import { gaMeasurementId } from '@/components/observability/GoogleAnalytics/constants';
-import { CONTACT_EMAIL } from '@/components/site/constants';
-import { PageTitle } from '@oliveiraswell/ds';
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { editorialFor } from "@/lib/i18n/editorial"
+import { LOCALE_COOKIE } from "@/lib/i18n/messages"
+import { gaMeasurementId } from "@/components/observability/GoogleAnalytics/constants"
+import { CONTACT_EMAIL } from "@/components/site/constants"
+import { PageTitle } from "@oliveiraswell/ds"
 
-const TEXT_LINK = 'text-muted-foreground underline underline-offset-2';
+const TEXT_LINK = "text-muted-foreground underline underline-offset-2"
 
 export const PrivacyContent = () => {
-  const { locale, messages } = useI18n();
-  const { privacy } = editorialFor(locale);
-  const measurementId = gaMeasurementId();
+  const { locale, messages } = useI18n()
+  const { privacy } = editorialFor(locale)
+  const measurementId = gaMeasurementId()
   const facts = [
     { label: privacy.cookieLabel, value: LOCALE_COOKIE },
-    ...(measurementId
-      ? [{ label: privacy.analyticsLabel, value: measurementId }]
-      : []),
+    ...(measurementId ? [{ label: privacy.analyticsLabel, value: measurementId }] : []),
     { label: messages.about.contactEmailLabel, value: CONTACT_EMAIL },
-  ];
+  ]
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-6 py-16">
@@ -54,5 +52,5 @@ export const PrivacyContent = () => {
         ))}
       </dl>
     </main>
-  );
-};
+  )
+}
