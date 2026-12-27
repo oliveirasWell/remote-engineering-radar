@@ -33,8 +33,8 @@ Spark, Airflow or Java was also dropped by `isUnrelatedStack` before storage.
 ## Sources
 
 - Board seeds for companies with remote AI or forward deployed roles, checked
-  on 2026-12-25. Anthropic, Databricks, Nebius and OpenAI are left out because
-  their boards exceed `SOURCE_MAX_RESPONSE_BYTES`; Snowflake is within 1% of it.
+  on 2026-12-25. Anthropic, Databricks, Nebius and OpenAI were left out because
+  their boards exceeded the 5 MB response limit of the time.
 - The Himalayas browse feed covers about eight hours, so the adapter also reads
   its search API: five queries, at most five pages each. Only results on these
   two lanes are kept. A failed query keeps everything already read. Replaying
