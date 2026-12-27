@@ -33,12 +33,7 @@ manual start by the npm owner, once. See
 
 `@oliveiraswell/eslint-config/prettier` has the shared options: no semicolons, double
 quotes, 100 columns, trailing commas. Of the quote and width combinations, this one
-changed the fewest lines across the five repos. It is CommonJS because binterview is on
-Prettier 2.
+changed the fewest lines in existing code. It is CommonJS so that Prettier 2 can load it.
 
 A repo points the `prettier` key of its `package.json` to it. A repo with its own options,
 such as the Tailwind plugin, spreads it in `prettier.config.mjs`.
-
-## Consumers
-
-This repo, gym-coach, social-media-poster, radar-area and binterview.
