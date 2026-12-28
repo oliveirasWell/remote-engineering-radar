@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS public.job_daily_clicks (
         REFERENCES public.jobs(id) ON DELETE CASCADE ON UPDATE NO ACTION
 );
 CREATE INDEX IF NOT EXISTS job_daily_clicks_day_click_count_idx ON public.job_daily_clicks(day, click_count DESC);
+CREATE INDEX IF NOT EXISTS jobs_active_remote_policy_first_seen_at_idx ON public.jobs(is_active, remote_policy, first_seen_at);
 ALTER TABLE public.job_daily_clicks ENABLE ROW LEVEL SECURITY;
 
 DO $$

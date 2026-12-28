@@ -21,7 +21,10 @@ describe("legacy Prisma baseline preparation SQL", () => {
         id uuid PRIMARY KEY,
         company_id uuid NOT NULL REFERENCES companies(id),
         title text NOT NULL,
-        technologies jsonb NOT NULL DEFAULT '[]'::jsonb
+        technologies jsonb NOT NULL DEFAULT '[]'::jsonb,
+        remote_policy text,
+        first_seen_at timestamptz,
+        is_active boolean
       );
       CREATE TABLE hiring_signals (id integer PRIMARY KEY, description text);
       CREATE SCHEMA drizzle;
@@ -109,6 +112,9 @@ describe("legacy Prisma baseline preparation SQL", () => {
         role_focus: [],
         click_count: 0,
         content_hash: null,
+        remote_policy: null,
+        first_seen_at: null,
+        is_active: null,
       },
     ])
     await db.exec(`
