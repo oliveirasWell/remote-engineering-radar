@@ -12,6 +12,7 @@ import {
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from "../lib/ingestion/constants"
 import { readKeepRawPages, readRawRetentionDays } from "../lib/ingestion/raw-pages/constants"
 import { runIngestion, type IngestionResult } from "../lib/ingestion/run-ingestion"
+import { saveWeeklySnapshots } from "../lib/report/save-weekly-snapshots"
 import { createAshbyAdapter } from "../lib/sources/ashby/ashby-adapter"
 import { ASHBY_BOARD_NAMES, ASHBY_SEED_COMPANY_NAMES } from "../lib/sources/ashby/constants"
 import { buildFetchSet, type FetchBoard } from "../lib/sources/board-discovery/build-fetch-set"
@@ -225,6 +226,7 @@ const main = async () => {
         INGEST_SOURCE_CONCURRENCY,
       ),
     })
+    await saveWeeklySnapshots(db)
     console.log(JSON.stringify(result, null, 2))
     finishIngest(result)
   } finally {

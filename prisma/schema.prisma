@@ -85,6 +85,20 @@ model JobDailyClick {
   @@map("job_daily_clicks")
 }
 
+/// Weekly report numbers, kept after ingest deletes the jobs behind them.
+model WeeklyMarketSnapshot {
+  /// ISO week, such as 2026-W37.
+  week         String   @id @db.Text
+  start        DateTime @db.Date
+  total        Int
+  companyCount Int      @map("company_count")
+  /// Top companies, technologies and countries, plus focus and seniority counts.
+  breakdowns   Json     @db.JsonB
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("weekly_market_snapshots")
+}
+
 model HiringSignal {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   companyId   String   @map("company_id") @db.Uuid
