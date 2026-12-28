@@ -1,3 +1,4 @@
+import { REPOSITORY_URL } from "@/components/site/constants"
 import type { ScoreWeightGroupId } from "@/lib/scoring/weight-rows/weight-rows"
 import { DEFAULT_LOCALE, type Locale } from "./messages"
 
@@ -40,11 +41,13 @@ export type Editorial = {
     analyticsLabel: string
   }
   terms: EditorialDocument
-  contact: EditorialDocument & { issuesLabel: string }
+  contact: EditorialDocument
 }
 
 const AD_SETTINGS_URL = "https://adssettings.google.com"
 const AD_CHOICES_URL = "https://www.aboutads.info/choices/"
+const PARTNER_SITES_URL = "https://policies.google.com/technologies/partner-sites"
+const ISSUES_URL = `${REPOSITORY_URL}/issues`
 
 const WEIGHT_LABELS_EN: Record<string, string> = {
   senior: "Senior",
@@ -143,7 +146,7 @@ const EN_EDITORIAL: Editorial = {
           { label: "AboutAds choices (www.aboutads.info)", href: AD_CHOICES_URL },
           {
             label: "How Google uses data from sites that use its services",
-            href: "https://policies.google.com/technologies/partner-sites",
+            href: PARTNER_SITES_URL,
           },
         ],
       },
@@ -243,9 +246,9 @@ const EN_EDITORIAL: Editorial = {
           "Replies usually take a few days and are not guaranteed for general messages. Privacy requests are answered within the deadlines set by the applicable law.",
           "GitHub issues are public, so do not put personal data in them.",
         ],
+        links: [{ label: "Report an issue on GitHub", href: ISSUES_URL }],
       },
     ],
-    issuesLabel: "Report an issue on GitHub",
   },
 }
 
@@ -347,7 +350,7 @@ const PT_EDITORIAL: Editorial = {
           { label: "Opções da AboutAds (www.aboutads.info)", href: AD_CHOICES_URL },
           {
             label: "Como o Google usa dados de sites que utilizam seus serviços",
-            href: "https://policies.google.com/technologies/partner-sites",
+            href: PARTNER_SITES_URL,
           },
         ],
       },
@@ -446,9 +449,9 @@ const PT_EDITORIAL: Editorial = {
           "As respostas costumam levar alguns dias e não são garantidas para mensagens gerais. Pedidos de privacidade são respondidos nos prazos previstos na lei aplicável.",
           "As issues do GitHub são públicas, então não inclua dados pessoais nelas.",
         ],
+        links: [{ label: "Abrir uma issue no GitHub", href: ISSUES_URL }],
       },
     ],
-    issuesLabel: "Abrir uma issue no GitHub",
   },
 }
 
