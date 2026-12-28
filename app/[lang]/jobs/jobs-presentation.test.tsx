@@ -28,6 +28,7 @@ const report = (filters: JobFilters, total = TOTAL) => (
   />
 )
 const link = (name: string) => screen.getByRole("link", { name })
+const queryLink = (name: string) => screen.queryByRole("link", { name })
 
 describe("JobsReport", () => {
   it("offers a labelled search that keeps its value and resets the page on submit", () => {
@@ -67,8 +68,8 @@ describe("JobsReport", () => {
 
   it("stops at the first page, the last page, and the page cap", () => {
     const { rerender } = render(report({}))
-    const previous = () => screen.queryByRole("link", { name: JOBS_PAGE_COPY.previousPage })
-    const next = () => screen.queryByRole("link", { name: JOBS_PAGE_COPY.nextPage })
+    const previous = () => queryLink(JOBS_PAGE_COPY.previousPage)
+    const next = () => queryLink(JOBS_PAGE_COPY.nextPage)
     expect(previous()).not.toBeInTheDocument()
     expect(next()).toBeInTheDocument()
 

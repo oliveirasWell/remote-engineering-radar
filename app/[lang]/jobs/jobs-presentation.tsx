@@ -6,7 +6,7 @@ import { JobCard } from "@/components/report/JobCard/JobCard"
 import { Button, PageTitle } from "@oliveiraswell/ds"
 import type { JobFilters, JobsPageData } from "@/lib/report/get-jobs-page-data"
 import { TECHNOLOGY_NAMES } from "@/lib/classification/constants"
-import { JOB_FOCUS_FILTER_OPTIONS, type JobFocusSlug } from "@/lib/jobs/constants"
+import { JOB_FOCUS_FILTER_OPTIONS } from "@/lib/jobs/constants"
 import { GUIDE_PATH } from "@/lib/seo/constants"
 import { singleIndexableFilter } from "@/lib/seo/indexable-filter/indexable-filter"
 import Link from "next/link"
@@ -14,8 +14,7 @@ import { JOB_SEARCH_MAX_LENGTH, JOBS_MAX_PAGE, JOBS_PAGE_LIMIT } from "./constan
 
 const CHIP_BASE = "inline-flex min-h-[44px] items-center"
 const ACTIVE_CHIP = `${CHIP_BASE} font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]`
-const TEXT_LINK = "text-muted-foreground underline underline-offset-2"
-const INACTIVE_CHIP = `${CHIP_BASE} ${TEXT_LINK}`
+const INACTIVE_CHIP = `${CHIP_BASE} text-muted-foreground underline underline-offset-2`
 
 const jobsHref = (filters: JobFilters) => {
   const entries: Array<[string, string | number | undefined]> = [
@@ -39,16 +38,6 @@ const jobsHref = (filters: JobFilters) => {
 }
 
 /**
- * Track switching keeps the filters and search already applied, so a country
- * or seniority choice survives moving between focus areas. The page resets.
- */
-const focusFilters = (filters: JobFilters, focus: JobFocusSlug | undefined): JobFilters => ({
-  ...filters,
-  focus,
-  page: undefined,
-})
-
-/**
  * Crawlers may walk the views that can be indexed, page by page. Any other
  * combination is always noindex, so following it only costs requests.
  */
@@ -56,25 +45,6 @@ const crawlRel = (filters: JobFilters) => {
   const view = { ...filters, limit: undefined, page: undefined }
   return jobsHref(view) === "/jobs" || singleIndexableFilter(view) ? undefined : "nofollow"
 }
-
-const EmptyState = ({
-  text,
-  action,
-  href,
-  rel,
-}: {
-  text: string
-  action: string
-  href: string
-  rel?: string
-}) => (
-  <div className="flex flex-col items-start text-sm text-muted-foreground">
-    <p>{text}</p>
-    <Link href={href} rel={rel} className={INACTIVE_CHIP}>
-      {action}
-    </Link>
-  </div>
-)
 
 export const JobsReport = ({
   data,
@@ -102,6 +72,10 @@ export const JobsReport = ({
     href: localizedPath(locale, jobsHref(target)),
     rel: crawlRel(target),
   })
+  const [emptyText, emptyAction, emptyTarget] =
+    data.total === 0
+      ? [messages.jobs.empty, messages.jobs.clearFilters, {}]
+      : [messages.jobs.emptyPage, messages.jobs.firstPage, firstPage]
 
   return (
     <>
@@ -111,9 +85,10 @@ export const JobsReport = ({
         </p>
       ) : null}
 
+      {/* Switching focus keeps the other filters and the search; the page resets. */}
       <nav aria-label={messages.jobs.focusLabel} className="flex flex-wrap gap-3 text-sm">
         <Link
-          {...jobsLink(focusFilters(filters, undefined))}
+          {...jobsLink({ ...firstPage, focus: undefined })}
           className={filters.focus ? INACTIVE_CHIP : ACTIVE_CHIP}
         >
           {messages.jobs.focusAll}
@@ -121,7 +96,7 @@ export const JobsReport = ({
         {JOB_FOCUS_FILTER_OPTIONS.map((option) => (
           <Link
             key={option.slug}
-            {...jobsLink(focusFilters(filters, option.slug))}
+            {...jobsLink({ ...firstPage, focus: option.slug })}
             className={filters.focus === option.slug ? ACTIVE_CHIP : INACTIVE_CHIP}
           >
             {messages.focus[option.slug]}
@@ -184,20 +159,6 @@ export const JobsReport = ({
       </section>
 
       <section>
-        {data.total === 0 ? (
-          <EmptyState
-            text={messages.jobs.empty}
-            action={messages.jobs.clearFilters}
-            {...jobsLink({})}
-          />
-        ) : null}
-        {data.total > 0 && page > pages ? (
-          <EmptyState
-            text={messages.jobs.emptyPage}
-            action={messages.jobs.firstPage}
-            {...jobsLink(firstPage)}
-          />
-        ) : null}
         {page <= pages ? (
           <>
             <p className="text-sm text-muted-foreground">
@@ -207,7 +168,14 @@ export const JobsReport = ({
               <JobCard key={job.id} job={job} />
             ))}
           </>
-        ) : null}
+        ) : (
+          <div className="flex flex-col items-start text-sm text-muted-foreground">
+            <p>{emptyText}</p>
+            <Link {...jobsLink(emptyTarget)} className={INACTIVE_CHIP}>
+              {emptyAction}
+            </Link>
+          </div>
+        )}
       </section>
 
       {pages > 1 && page <= pages ? (

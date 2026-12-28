@@ -94,10 +94,11 @@ describe("getJobsPageData", () => {
       [undefined, 2, 3, 4].map((page) => getJobsPageData({ page, limit: 2 })),
     )
 
+    const sorted = ids.toSorted()
     expect(pages.map(({ jobs }) => jobs.map((job) => job.id))).toEqual([
-      ids.toSorted().slice(0, 2),
-      ids.toSorted().slice(2, 4),
-      ids.toSorted().slice(4),
+      sorted.slice(0, 2),
+      sorted.slice(2, 4),
+      sorted.slice(4),
       [],
     ])
     expect(pages.map(({ total }) => total)).toEqual([5, 5, 5, 5])

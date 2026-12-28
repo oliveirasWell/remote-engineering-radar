@@ -132,8 +132,11 @@ const keepPerCompany = (sorted: RankedJob[], limit: number): string[] => {
     .map((job) => job.id)
 }
 
-const escapeLikePattern = (value: string): string =>
-  value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")
+/** Case-insensitive substring match; LIKE wildcards in the value stay literal. */
+const containsText = (value: string) => ({
+  contains: value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_"),
+  mode: "insensitive" as const,
+})
 
 type ActiveJobsOptions = {
   minimumScore?: number
@@ -151,16 +154,10 @@ type ActiveJobsOptions = {
 
 /** Every word must appear in the job title or the company name. */
 const searchFilters = ({ query = "" }: ActiveJobsOptions = {}): Prisma.JobWhereInput[] =>
-  query
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => {
-      const match = {
-        contains: escapeLikePattern(word),
-        mode: "insensitive" as const,
-      }
-      return { OR: [{ title: match }, { company: { name: match } }] }
-    })
+  (query.match(/\S+/g) ?? []).map((word) => {
+    const match = containsText(word)
+    return { OR: [{ title: match }, { company: { name: match } }] }
+  })
 
 /** The jobs the site lists; one definition for the list and its count. */
 const activeJobsWhere = (options?: ActiveJobsOptions): Prisma.JobWhereInput => {
@@ -171,14 +168,7 @@ const activeJobsWhere = (options?: ActiveJobsOptions): Prisma.JobWhereInput => {
     ...(options?.minimumScore === undefined ? {} : { score: { gte: options.minimumScore } }),
     ...(options?.seniority ? { seniority: options.seniority } : {}),
     ...(options?.company ? { company: { slug: options.company } } : {}),
-    ...(options?.location
-      ? {
-          location: {
-            contains: escapeLikePattern(options.location),
-            mode: "insensitive" as const,
-          },
-        }
-      : {}),
+    ...(options?.location ? { location: containsText(options.location) } : {}),
     ...(options?.technology ? { technologies: { array_contains: [options.technology] } } : {}),
     AND: [
       countryFilter(options?.country),
@@ -401,8 +391,8 @@ export const createJobsRepository = (db: Db) => ({
       where: activeJobsWhere(options),
       select: jobCardColumns,
       orderBy: JOB_ORDER_BY[options?.sort ?? "relevance"],
-      ...(options?.limit === undefined ? {} : { take: options.limit }),
-      skip: options?.offset ?? 0,
+      take: options?.limit,
+      skip: options?.offset,
     })
     return rows.map(toJobCard)
   },
