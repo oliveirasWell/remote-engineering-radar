@@ -69,6 +69,11 @@ export type CompanyProfile = CompanyFacets & {
   jobs: ReportJobCard[]
 }
 
+export type HubStats = CompanyFacets & {
+  total: number
+  companies: { name: string; slug: string; openJobs: number }[]
+}
+
 export type LatestIngest = {
   newJobs: number
   completedAt: Date

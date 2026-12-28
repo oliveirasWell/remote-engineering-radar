@@ -139,8 +139,10 @@ describe("sitemap", () => {
     vi.mocked(getDb).mockReturnValue({
       job: { findMany: vi.fn(async () => []) },
     } as unknown as ReturnType<typeof getDb>)
-    vi.mocked(filterJobCount).mockImplementation(async ({ country }) =>
-      country === brazil.slug ? MIN_INDEXABLE_JOBS : MIN_INDEXABLE_JOBS - 1,
+    vi.mocked(filterJobCount).mockImplementation(async ({ country, seniority }) =>
+      country === brazil.slug || seniority === "senior"
+        ? MIN_INDEXABLE_JOBS
+        : MIN_INDEXABLE_JOBS - 1,
     )
 
     const urls = (await sitemap()).map(({ url }) => url)
@@ -167,6 +169,9 @@ describe("sitemap", () => {
         `/pt-BR?country=${brazil.slug}`,
         `/jobs?country=${brazil.slug}`,
         `/pt-BR/jobs?country=${brazil.slug}`,
+        // Only /jobs filters by seniority, so the companies view is not listed.
+        "/jobs?seniority=senior",
+        "/pt-BR/jobs?seniority=senior",
       ].map((path) => new URL(path, DEFAULT_SITE_ORIGIN).href),
     )
   })

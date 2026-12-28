@@ -95,6 +95,25 @@ describe("search metadata", () => {
     })
   })
 
+  it("indexes a single seniority filter only with enough jobs", async () => {
+    const read = () =>
+      jobsMetadata({
+        params: EN_ROUTE_PARAMS,
+        searchParams: Promise.resolve({ seniority: "senior" }),
+      })
+
+    await expect(read()).resolves.toMatchObject({
+      title: seo.seniorityJobsTitle("senior"),
+      description: seo.seniorityJobsDescription("senior"),
+      alternates: { canonical: "/jobs?seniority=senior" },
+      robots: { index: true },
+    })
+    expect(filterJobCount).toHaveBeenCalledWith({ seniority: "senior" })
+
+    vi.mocked(filterJobCount).mockResolvedValueOnce(MIN_INDEXABLE_JOBS - 1)
+    await expect(read()).resolves.toMatchObject({ robots: { index: false } })
+  })
+
   it("keeps thin, combined, and extra-filter views out of the index", async () => {
     vi.mocked(filterJobCount).mockResolvedValueOnce(MIN_INDEXABLE_JOBS - 1)
     const thin = await jobsMetadata({

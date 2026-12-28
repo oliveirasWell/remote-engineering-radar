@@ -9,7 +9,7 @@ const COUNTRY_SLUGS: ReadonlySet<string> = new Set(
 const isCountrySlug = (value: string): value is JobCountrySlug => COUNTRY_SLUGS.has(value)
 
 /** The values named by most jobs, ties broken alphabetically. */
-const mostFrequent = <T extends string>(values: T[]): T[] =>
+export const mostFrequent = <T extends string>(values: T[]): T[] =>
   [...Map.groupBy(values, (value) => value)]
     .sort(([left, a], [right, b]) => b.length - a.length || left.localeCompare(right))
     .slice(0, TOP_FACETS)

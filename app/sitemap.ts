@@ -16,14 +16,15 @@ import { INDEXABLE_FILTERS } from "@/lib/seo/indexable-filter/indexable-filter"
 import { sitemapJobs } from "@/lib/seo/sitemap-jobs"
 import { siteOrigin } from "@/lib/seo/site-origin/site-origin"
 
-/** Query strings of the single-filter views that are indexed. */
-const sitemapFilters = async (): Promise<string[]> => {
+/** Paths of the single-filter views that are indexed. */
+const sitemapFilterPaths = async (): Promise<string[]> => {
   const counts = await Promise.all(INDEXABLE_FILTERS.map((filter) => filterJobCount(filter)))
-  return INDEXABLE_FILTERS.filter((_filter, index) => counts[index] >= MIN_INDEXABLE_JOBS).map(
-    (filter) =>
-      new URLSearchParams(
-        filter.country ? { country: filter.country } : { focus: filter.focus },
-      ).toString(),
+  return INDEXABLE_FILTERS.filter((_filter, index) => counts[index] >= MIN_INDEXABLE_JOBS).flatMap(
+    (filter) => {
+      const query = new URLSearchParams(Object.entries(filter)).toString()
+      // The companies view does not filter by seniority.
+      return filter.seniority ? [`/jobs?${query}`] : [`/?${query}`, `/jobs?${query}`]
+    },
   )
 }
 
@@ -31,7 +32,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   // Keep the build DB-free while bounding the runtime query's cache lifetime.
   await connection()
   const jobs = await sitemapJobs()
-  const indexableFilters = await sitemapFilters()
+  const filterPaths = await sitemapFilterPaths()
   const companies = await getCompanyDirectoryData()
   const origin = siteOrigin()
   // Ingestion updates updatedAt on every sighting, not only content changes.
@@ -46,7 +47,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     CONTACT_PATH,
     COMPANIES_PATH,
     ...companies.map(({ slug }) => companyPath(slug)),
-    ...indexableFilters.flatMap((query) => [`/?${query}`, `/jobs?${query}`]),
+    ...filterPaths,
     ...jobs.map(({ id }) => `/jobs/${id}`),
   ].flatMap((path) => {
     const languages = Object.fromEntries(

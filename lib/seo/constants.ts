@@ -4,7 +4,7 @@ export const SITE_URL_ERROR =
   "SITE_URL must be an absolute HTTP(S) origin without credentials, path, query, or fragment."
 
 /**
- * A single country or focus view is indexed only with at least this many
+ * A single country, focus, or seniority view is indexed only with at least this many
  * jobs, so search engines never see near-empty pages.
  */
 export const MIN_INDEXABLE_JOBS = 10

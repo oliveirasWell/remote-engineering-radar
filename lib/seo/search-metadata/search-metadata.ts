@@ -18,8 +18,16 @@ const baseCopy = (view: SearchView, messages: Messages): { title: string; descri
 const filterCopy = (
   view: SearchView,
   filter: IndexableFilter,
-  { seo, countries, focus: tracks }: Messages,
+  { seo, countries, focus: tracks, seniority: levels }: Messages,
 ) => {
+  // Only /jobs filters by seniority.
+  if (filter.seniority) {
+    const level = levels[filter.seniority]
+    return {
+      title: seo.seniorityJobsTitle(level),
+      description: seo.seniorityJobsDescription(level),
+    }
+  }
   if (filter.country) {
     const place = countries[filter.country]
     return view === "companies"
@@ -46,7 +54,8 @@ const filterCopy = (
 
 /**
  * Title, description, canonical, language alternates, and robots for a
- * report view. The unfiltered view and single country or focus views with
+ * report view. The unfiltered view and single country, focus, or seniority
+ * views with
  * enough jobs are indexed; every other combination is noindex.
  */
 export const searchMetadata = async (
