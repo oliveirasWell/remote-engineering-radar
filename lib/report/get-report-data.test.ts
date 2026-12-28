@@ -29,7 +29,7 @@ describe.each([
   {
     operation: "jobs",
     read: () => getJobsPageData(),
-    empty: { jobs: [] },
+    empty: { jobs: [], total: 0 },
   },
   {
     operation: "job detail",
