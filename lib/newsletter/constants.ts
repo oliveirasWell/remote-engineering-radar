@@ -24,3 +24,6 @@ const NEWSLETTER_REQUIRES_PREFIX = "Newsletter requires "
 
 export const newsletterRequiresMessage = (missing: readonly string[]) =>
   `${NEWSLETTER_REQUIRES_PREFIX}${missing.join(", ")}`
+
+/** Well past the 48-hour confirmation link. */
+export const NEVER_CONFIRMED_RETENTION_MS = 7 * 86_400_000

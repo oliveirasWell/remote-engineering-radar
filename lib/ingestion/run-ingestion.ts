@@ -429,13 +429,17 @@ export const runIngestion = async (options: {
   const storeRawPages = options.saveRawPages ?? saveRawPages
   // A failed source keeps its pages so the run can be replayed; the next
   // clean run clears them.
-  const keepRawPages =
-    options.keepRawPages === true || sourceResults.some((source) => source.error !== undefined)
+  const failedSources = new Set(
+    sourceResults.flatMap((source) => (source.error === undefined ? [] : [source.name])),
+  )
+  const keepRawPages = options.keepRawPages === true || failedSources.size > 0
   try {
     await (keepRawPages
       ? storeRawPages(options.db, {
           runId,
-          pages: captures,
+          pages: options.keepRawPages
+            ? captures
+            : captures.filter((page) => failedSources.has(page.source)),
           retentionDays: options.rawRetentionDays ?? INGEST_RAW_RETENTION_DAYS,
           now,
         })
