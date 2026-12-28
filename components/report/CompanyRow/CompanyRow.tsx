@@ -1,5 +1,8 @@
 "use client"
 
+import Link from "next/link"
+import { companyPath } from "@/lib/companies/company-path"
+import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import type { JobCountrySlug, JobFocusSlug } from "@/lib/jobs/constants"
 import type { CompaniesPageItem } from "@/lib/report/get-companies-page-data"
 import { isSafeExternalUrl } from "@/lib/urls/external-url"
@@ -22,7 +25,7 @@ export const CompanyRow = ({
   updatedAt: Date | null
   allJobsHref: string
 }) => {
-  const { messages } = useI18n()
+  const { locale, messages } = useI18n()
   const details = useCompanyDetails({ company, country, focus, updatedAt })
 
   return (
@@ -54,6 +57,12 @@ export const CompanyRow = ({
       {details.ready && (
         <>
           <CompanyCard company={details.company} />
+          <Link
+            href={localizedPath(locale, companyPath(company.slug))}
+            className="text-sm text-muted-foreground underline underline-offset-2"
+          >
+            {messages.companies.profile}
+          </Link>
           {details.company.signalSourceUrls.length > 0 ? (
             <div className="mt-4">
               <p className="text-sm font-medium">{messages.home.evidence}</p>
