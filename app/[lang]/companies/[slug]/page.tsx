@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/seo/JsonLd/JsonLd"
 import { companyPath } from "@/lib/companies/company-path"
 import { messagesFor } from "@/lib/i18n/messages"
 import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
+import { newsletterEnabled } from "@/lib/newsletter/newsletter-enabled/newsletter-enabled"
 import { getCompanyProfileData } from "@/lib/report/get-company-profile-data"
 import { canonicalMetadata } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import { companyBreadcrumbData, companyData } from "@/lib/seo/structured-data/structured-data"
@@ -36,7 +37,7 @@ const Company = async ({ params }: CompanyPageProps) => {
     <>
       <JsonLd data={companyBreadcrumbData(profile.company, locale)} />
       <JsonLd data={companyData(profile.company, locale)} />
-      <CompanyProfileReport profile={profile} />
+      <CompanyProfileReport profile={profile} newsletterEnabled={newsletterEnabled()} />
     </>
   )
 }

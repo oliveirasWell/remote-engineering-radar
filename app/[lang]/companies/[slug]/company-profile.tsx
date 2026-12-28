@@ -2,11 +2,18 @@
 
 import { PageTitle } from "@oliveiraswell/ds"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 import { JobCard } from "@/components/report/JobCard/JobCard"
 import type { CompanyProfile } from "@/lib/report/types"
 import { isSafeExternalUrl } from "@/lib/urls/external-url"
 
-export const CompanyProfileReport = ({ profile }: { profile: CompanyProfile }) => {
+export const CompanyProfileReport = ({
+  profile,
+  newsletterEnabled,
+}: {
+  profile: CompanyProfile
+  newsletterEnabled: boolean
+}) => {
   const { messages } = useI18n()
   const { company, jobs, signalDescriptions } = profile
   const facets = [
@@ -57,6 +64,7 @@ export const CompanyProfileReport = ({ profile }: { profile: CompanyProfile }) =
           <JobCard key={job.id} job={job} />
         ))}
       </section>
+      <NewsletterSignup context="company" enabled={newsletterEnabled} />
     </>
   )
 }

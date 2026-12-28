@@ -15,7 +15,7 @@ import type { CompaniesPageData } from "@/lib/report/get-companies-page-data"
 import { GUIDE_PATH } from "@/lib/seo/constants"
 import { COMPANY_SORTS, type CompanySort } from "./home-constants"
 import Link from "next/link"
-import { Button, Input } from "@oliveiraswell/ds"
+import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 
 const ACTIVE_TAB =
   "inline-flex min-h-[44px] items-center font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]"
@@ -51,96 +51,6 @@ const companyJobsHref = (
   return `/jobs?${params.toString()}`
 }
 
-const SubscribeLane = ({
-  focus,
-  country,
-}: {
-  focus: JobFocusSlug
-  country: JobCountrySlug | undefined
-}) => {
-  const { locale, messages } = useI18n()
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle")
-  const statusMessages: Record<string, string> = {
-    sent: messages.newsletter.sent,
-    error: messages.newsletter.error,
-  }
-
-  const subscribe = async (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setStatus("sending")
-    const form = event.currentTarget
-    const email = new FormData(form).get("email")
-    try {
-      const response = await fetch("/api/newsletter/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          focus,
-          country: country ?? null,
-          locale,
-        }),
-      })
-      setStatus(response.ok ? "sent" : "error")
-      if (response.ok) {
-        form.reset()
-      }
-    } catch {
-      setStatus("error")
-    }
-  }
-
-  return (
-    <section className="rounded border border-border bg-card p-4">
-      <h2 className="font-semibold">{messages.newsletter.title}</h2>
-      <p className="text-sm text-muted-foreground">{messages.newsletter.description}</p>
-      <form onSubmit={subscribe} className="mt-3 flex flex-wrap items-end gap-2">
-        <label className="flex flex-1 flex-col gap-1 text-sm">
-          {messages.newsletter.email}
-          <Input name="email" type="email" required maxLength={254} autoComplete="email" />
-        </label>
-        <Button type="submit" disabled={status === "sending"} variant="primary">
-          {status === "sending" ? messages.newsletter.sending : messages.newsletter.submit}
-        </Button>
-      </form>
-      <p aria-live="polite" className="mt-2 text-sm">
-        {statusMessages[status] ?? null}
-      </p>
-    </section>
-  )
-}
-
-/**
- * The members area signs the reader in and manages the digest; this link
- * carries the lane the reader is looking at. A plain anchor: another app.
- */
-const AreaLaneEmailLink = ({
-  areaUrl,
-  focus,
-  country,
-}: {
-  areaUrl: string
-  focus: JobFocusSlug
-  country: JobCountrySlug | undefined
-}) => {
-  const { locale, messages } = useI18n()
-  const url = new URL("/newsletter", areaUrl)
-  url.searchParams.set("focus", focus)
-  if (country) {
-    url.searchParams.set("country", country)
-  }
-  url.searchParams.set("locale", locale)
-  return (
-    <a
-      href={url.toString()}
-      rel="nofollow"
-      className="inline-flex min-h-[44px] items-center self-start font-medium text-foreground underline underline-offset-2"
-    >
-      {messages.newsletter.emailInArea}
-    </a>
-  )
-}
-
 export const CompaniesReport = ({
   data,
   newsletterEnabled = false,
@@ -149,24 +59,7 @@ export const CompaniesReport = ({
   newsletterEnabled?: boolean
 }) => {
   const { locale, messages } = useI18n()
-  // Inlined at build time; set only where the members area is live.
-  const areaUrl = process.env.NEXT_PUBLIC_AREA_URL
   const [sort, setSort] = useState<CompanySort>("default")
-  const laneEmail = (() => {
-    if (!data.focus) {
-      return null
-    }
-    if (areaUrl) {
-      return <AreaLaneEmailLink areaUrl={areaUrl} focus={data.focus} country={data.country} />
-    }
-    return newsletterEnabled ? (
-      <SubscribeLane
-        key={`${data.focus}:${data.country ?? ""}`}
-        focus={data.focus}
-        country={data.country}
-      />
-    ) : null
-  })()
   const companies = [...data.companies].sort(COMPANY_SORTS[sort])
   const scope = [
     data.focus ? messages.focus[data.focus] : null,
@@ -214,7 +107,14 @@ export const CompaniesReport = ({
           </Link>
         ))}
       </nav>
-      {laneEmail}
+      {data.focus ? (
+        <NewsletterSignup
+          key={`${data.focus}:${data.country ?? ""}`}
+          enabled={newsletterEnabled}
+          focus={data.focus}
+          country={data.country}
+        />
+      ) : null}
       <section aria-labelledby="companies-to-watch">
         <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id="companies-to-watch" className="text-xl font-semibold">

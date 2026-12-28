@@ -32,6 +32,10 @@ vi.mock("@/lib/report/get-jobs-page-data", () => ({
 
 vi.mock("@/lib/report/get-hub-stats", () => ({ getHubStats: vi.fn() }))
 
+vi.mock("@/lib/newsletter/newsletter-enabled/newsletter-enabled", () => ({
+  newsletterEnabled: () => true,
+}))
+
 const HUB_STATS = {
   total: 12,
   companies: [{ name: "Acme Robotics", slug: "acme-robotics", openJobs: 4 }],
@@ -84,6 +88,9 @@ describe("JobsPage", () => {
       )
       expect(hub.getByText("React")).toBeInTheDocument()
       expect(hub.getByText(messages.countries.latam)).toBeInTheDocument()
+      expect(
+        screen.getByRole("region", { name: messages.newsletter.contexts.hub.title }),
+      ).toBeInTheDocument()
     },
   )
 
@@ -94,6 +101,9 @@ describe("JobsPage", () => {
 
       expect(getHubStats).not.toHaveBeenCalled()
       expect(screen.queryByText(EN_MESSAGES.hub.curation)).not.toBeInTheDocument()
+      expect(
+        screen.queryByRole("region", { name: EN_MESSAGES.newsletter.contexts.hub.title }),
+      ).not.toBeInTheDocument()
     },
   )
 
