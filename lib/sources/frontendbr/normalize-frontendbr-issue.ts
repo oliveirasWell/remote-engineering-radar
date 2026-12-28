@@ -1,16 +1,16 @@
-import type { NormalizedJob } from '../types';
-import { RELEVANT_TECHNOLOGY_NAMES } from '../../classification/constants';
-import { FRONTENDBR_SOURCE_NAME } from './constants';
+import type { NormalizedJob } from "../types"
+import { RELEVANT_TECHNOLOGY_NAMES } from "../../classification/constants"
+import { FRONTENDBR_SOURCE_NAME } from "./constants"
 
 export type FrontendBrIssue = {
-  number?: unknown;
-  title?: unknown;
-  html_url?: unknown;
-  created_at?: unknown;
-  labels?: unknown;
-  body?: unknown;
-  pull_request?: unknown;
-};
+  number?: unknown
+  title?: unknown
+  html_url?: unknown
+  created_at?: unknown
+  labels?: unknown
+  body?: unknown
+  pull_request?: unknown
+}
 
 /**
  * Both scales are ordered least to most. When an issue carries conflicting
@@ -18,121 +18,111 @@ export type FrontendBrIssue = {
  * Modality explicitly stated in the title is handled separately.
  */
 type ClassificationRule = {
-  value: string;
-  labels: readonly string[];
-};
+  value: string
+  labels: readonly string[]
+}
 
 const SENIORITY_RULES = [
-  { value: 'junior', labels: ['estágio', 'júnior'] },
-  { value: 'mid', labels: ['pleno'] },
-  { value: 'senior', labels: ['sênior'] },
-  { value: 'staff', labels: ['especialista'] },
-] as const satisfies readonly ClassificationRule[];
+  { value: "junior", labels: ["estágio", "júnior"] },
+  { value: "mid", labels: ["pleno"] },
+  { value: "senior", labels: ["sênior"] },
+  { value: "staff", labels: ["especialista"] },
+] as const satisfies readonly ClassificationRule[]
 
 const REMOTE_POLICY_RULES = [
   {
-    value: 'onsite',
-    labels: ['alocado'],
+    value: "onsite",
+    labels: ["alocado"],
     locationPattern: /\b(alocado|onsite|on-site|presencial)\b/,
     locationPriority: 2,
   },
   {
-    value: 'hybrid',
-    labels: ['híbrido'],
+    value: "hybrid",
+    labels: ["híbrido"],
     locationPattern: /\b(hibrido|hybrid)\b/,
     locationPriority: 0,
   },
   {
-    value: 'remote',
-    labels: ['remoto'],
+    value: "remote",
+    labels: ["remoto"],
     locationPattern: /\b(remoto|remote)\b/,
     locationPriority: 1,
   },
 ] as const satisfies readonly (ClassificationRule & {
-  locationPattern: RegExp;
-  locationPriority: number;
-})[];
+  locationPattern: RegExp
+  locationPriority: number
+})[]
 
 const REMOTE_POLICY_LOCATION_RULES = [...REMOTE_POLICY_RULES].sort(
   (left, right) => left.locationPriority - right.locationPriority,
-);
+)
 
-const COMPANY_SEPARATORS = [' na ', ' at ', ' - '];
-const TECHNOLOGY_NAMES = new Set(
-  [...RELEVANT_TECHNOLOGY_NAMES].map((name) => name.toLowerCase()),
-);
+const COMPANY_SEPARATORS = [" na ", " at ", " - "]
+const TECHNOLOGY_NAMES = new Set([...RELEVANT_TECHNOLOGY_NAMES].map((name) => name.toLowerCase()))
 
 const PARENTHESIS_DEPTH_CHANGE: Readonly<Record<string, number>> = {
-  '(': 1,
-  ')': -1,
-};
+  "(": 1,
+  ")": -1,
+}
 
 /** Depth sticks below zero once a ')' closes nothing. */
 const hasBalancedParentheses = (value: string): boolean =>
   [...value].reduce(
-    (depth, character) =>
-      depth < 0 ? depth : depth + (PARENTHESIS_DEPTH_CHANGE[character] ?? 0),
+    (depth, character) => (depth < 0 ? depth : depth + (PARENTHESIS_DEPTH_CHANGE[character] ?? 0)),
     0,
-  ) === 0;
+  ) === 0
 
 const asString = (value: unknown): string | undefined => {
-  if (typeof value !== 'string') {
-    return undefined;
+  if (typeof value !== "string") {
+    return undefined
   }
 
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : undefined
+}
 
 const readLabelNames = (value: unknown): string[] =>
   Array.isArray(value)
     ? value
         .map((label) =>
-          typeof label === 'string'
-            ? label
-            : asString((label as { name?: unknown })?.name),
+          typeof label === "string" ? label : asString((label as { name?: unknown })?.name),
         )
         .filter((name): name is string => Boolean(name))
         .map((name) => name.toLowerCase())
-    : [];
+    : []
 
 const highestRanked = (
   labelNames: string[],
   rules: readonly ClassificationRule[],
 ): string | undefined => {
-  const names = new Set(labelNames);
-  return rules.findLast((rule) => rule.labels.some((label) => names.has(label)))
-    ?.value;
-};
+  const names = new Set(labelNames)
+  return rules.findLast((rule) => rule.labels.some((label) => names.has(label)))?.value
+}
 
-const readRemotePolicyFromLocation = (
-  location: string | undefined,
-): string | undefined => {
+const readRemotePolicyFromLocation = (location: string | undefined): string | undefined => {
   const normalized = location
-    ?.normalize('NFD')
-    .replaceAll(/\p{Diacritic}/gu, '')
-    .toLowerCase();
+    ?.normalize("NFD")
+    .replaceAll(/\p{Diacritic}/gu, "")
+    .toLowerCase()
 
   return normalized
-    ? REMOTE_POLICY_LOCATION_RULES.find((rule) =>
-        rule.locationPattern.test(normalized),
-      )?.value
-    : undefined;
-};
+    ? REMOTE_POLICY_LOCATION_RULES.find((rule) => rule.locationPattern.test(normalized))?.value
+    : undefined
+}
 
 const splitOnSeparator = (
   remainder: string,
   separator: string,
 ): { title: string; company: string } | undefined => {
-  const index = remainder.toLowerCase().lastIndexOf(separator);
+  const index = remainder.toLowerCase().lastIndexOf(separator)
   if (index <= 0) {
-    return undefined;
+    return undefined
   }
 
-  const title = asString(remainder.slice(0, index));
-  const company = asString(remainder.slice(index + separator.length));
-  return title && company ? { title, company } : undefined;
-};
+  const title = asString(remainder.slice(0, index))
+  const company = asString(remainder.slice(index + separator.length))
+  return title && company ? { title, company } : undefined
+}
 
 /**
  * frontendbr/vagas titles follow `[Local] Cargo na EMPRESA`, but posts drift to
@@ -142,74 +132,68 @@ const splitOnSeparator = (
 const splitTitle = (
   rawTitle: string,
 ): { location?: string; title: string; company: string } | null => {
-  const bracket = rawTitle.match(/^\s*\[([^\]]*)\]\s*/);
-  const location = bracket ? asString(bracket[1]) : undefined;
-  const remainder = bracket
-    ? rawTitle.slice(bracket[0].length).trim()
-    : rawTitle.trim();
+  const bracket = rawTitle.match(/^\s*\[([^\]]*)\]\s*/)
+  const location = bracket ? asString(bracket[1]) : undefined
+  const remainder = bracket ? rawTitle.slice(bracket[0].length).trim() : rawTitle.trim()
 
   const separated = COMPANY_SEPARATORS.map((separator) =>
     splitOnSeparator(remainder, separator),
-  ).find((split) => split !== undefined);
+  ).find((split) => split !== undefined)
   if (separated) {
-    return { location, ...separated };
+    return { location, ...separated }
   }
 
-  const parentheticalThenCompany = remainder.match(
-    /^(.+\([^()]+\))\s+([^()]+)$/,
-  );
-  const parentheticalTitle = asString(parentheticalThenCompany?.[1]);
-  const suffixCompany = asString(parentheticalThenCompany?.[2]);
+  const parentheticalThenCompany = remainder.match(/^(.+\([^()]+\))\s+([^()]+)$/)
+  const parentheticalTitle = asString(parentheticalThenCompany?.[1])
+  const suffixCompany = asString(parentheticalThenCompany?.[2])
   if (
     parentheticalTitle &&
     suffixCompany &&
     hasBalancedParentheses(parentheticalTitle) &&
     !TECHNOLOGY_NAMES.has(suffixCompany.toLowerCase())
   ) {
-    return { location, title: parentheticalTitle, company: suffixCompany };
+    return { location, title: parentheticalTitle, company: suffixCompany }
   }
 
-  const trailingParenthesis = remainder.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
-  const title = asString(trailingParenthesis?.[1]);
-  const company = asString(trailingParenthesis?.[2]);
+  const trailingParenthesis = remainder.match(/^(.+?)\s*\(([^()]+)\)\s*$/)
+  const title = asString(trailingParenthesis?.[1])
+  const company = asString(trailingParenthesis?.[2])
   return title && company && !TECHNOLOGY_NAMES.has(company.toLowerCase())
     ? { location, title, company }
-    : null;
-};
+    : null
+}
 
 const readPostedAt = (value: unknown): Date | undefined => {
-  const raw = asString(value);
+  const raw = asString(value)
   if (!raw) {
-    return undefined;
+    return undefined
   }
 
-  const date = new Date(raw);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-};
+  const date = new Date(raw)
+  return Number.isNaN(date.getTime()) ? undefined : date
+}
 
-export const normalizeFrontendBrIssue = (
-  issue: FrontendBrIssue,
-): NormalizedJob | null => {
+export const normalizeFrontendBrIssue = (issue: FrontendBrIssue): NormalizedJob | null => {
   if (issue.pull_request) {
-    return null;
+    return null
   }
 
   const sourceJobId =
-    typeof issue.number === 'number' && Number.isFinite(issue.number)
+    typeof issue.number === "number" && Number.isFinite(issue.number)
       ? String(issue.number)
-      : undefined;
-  const rawTitle = asString(issue.title);
-  const url = asString(issue.html_url);
+      : undefined
+  const rawTitle = asString(issue.title)
+  const url = asString(issue.html_url)
   if (!sourceJobId || !rawTitle || !url) {
-    return null;
+    return null
   }
 
-  const parts = splitTitle(rawTitle);
+  const parts = splitTitle(rawTitle)
   if (!parts) {
-    return null;
+    return null
   }
 
-  const labelNames = readLabelNames(issue.labels);
+  const labelNames = readLabelNames(issue.labels)
 
   return {
     source: FRONTENDBR_SOURCE_NAME,
@@ -225,8 +209,8 @@ export const normalizeFrontendBrIssue = (
       highestRanked(labelNames, REMOTE_POLICY_RULES),
     description: asString(issue.body),
     technologies: [],
-    countries: ['brazil'],
+    countries: ["brazil"],
     seniority: highestRanked(labelNames, SENIORITY_RULES),
     postedAt: readPostedAt(issue.created_at),
-  };
-};
+  }
+}

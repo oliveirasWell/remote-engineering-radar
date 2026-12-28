@@ -1,10 +1,10 @@
-import type { ClassificationVocabulary } from './types';
+import type { ClassificationVocabulary } from "./types"
 
 /**
  * "Modelo de trabalho: híbrido", "regime remoto". Not a bare "trabalho":
  * benefit blurbs say "cultura de trabalho híbrido" on remote jobs.
  */
-const WORK_MODEL = String.raw`\b(?:modelo|regime)(?:\s+de\s+trabalho)?\s*:?\s*["“”']?`;
+const WORK_MODEL = String.raw`\b(?:modelo|regime)(?:\s+de\s+trabalho)?\s*:?\s*["“”']?`
 
 export const PT_VOCABULARY: ClassificationVocabulary = {
   remote: {
@@ -16,14 +16,11 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
     body: {
       remote: [
         /\b100\s*%\s*remot[oa]\b/i,
-        new RegExp(`${WORK_MODEL}remot[oa]\\b`, 'i'),
+        new RegExp(`${WORK_MODEL}remot[oa]\\b`, "i"),
         /\bvaga\s+remota\b/i,
       ],
-      hybrid: [new RegExp(`${WORK_MODEL}hibrid[oa]\\b`, 'i')],
-      onsite: [
-        new RegExp(`${WORK_MODEL}presencial\\b`, 'i'),
-        /\brotina\s+presencial\b/i,
-      ],
+      hybrid: [new RegExp(`${WORK_MODEL}hibrid[oa]\\b`, "i")],
+      onsite: [new RegExp(`${WORK_MODEL}presencial\\b`, "i"), /\brotina\s+presencial\b/i],
     },
     benefitNoise: [
       /\bauxilio\s+home[\s-]?office\b(?:\s*\([^)]*\))?/i,
@@ -51,9 +48,7 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
     backend: [],
     mobile: [],
   },
-  cloudOpsTitle: [
-    /\bengenheir[oa]\s+de\s+(?:plataforma|infraestrutura|confiabilidade)\b/i,
-  ],
+  cloudOpsTitle: [/\bengenheir[oa]\s+de\s+(?:plataforma|infraestrutura|confiabilidade)\b/i],
   annotationTitle: [
     /\banotador(?:a|es|\(a\))?(?=\W|$)/i,
     /\btreinador(?:a|\(a\))?\s+de\s+ia\b/i,
@@ -71,6 +66,15 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
     /\brecrutamento\b/i,
     /\b(?:aquisicao|atracao)\s+de\s+talentos\b/i,
   ],
+  aiTitle: [
+    // Only after a Portuguese job noun: "Des Moines, IA" is Iowa.
+    /\bia\b(?<=\b(?:engenheir|desenvolvedor|arquitet|cientista).*)/i,
+    /\binteligencia\s+artificial\b/i,
+    /\baprendizado\s+(?:de\s+maquina|profundo)\b/i,
+    /\bvisao\s+computacional\b/i,
+    /\bprocessamento\s+de\s+linguagem\s+natural\b/i,
+  ],
+  forwardDeployedTitle: [/\b(?:ia|inteligencia\s+artificial)\s+aplicada\b/i],
   softwareTitle: [
     /\bdesenvolvedor(?:a|\(a\))?(?=\W|$)/i,
     /\bprogramador(?:a|\(a\))?(?=\W|$)/i,
@@ -96,12 +100,8 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
   relocation: [/\b(?:realocacao|relocacao)\b/i],
   geography: {
     brazil: [/\bbrasil\b/i, /\bsao paulo\b/i],
-    latam: [
-      /\bamerica\s+latina\b/i,
-      /\blatinoamerica\b/i,
-      /\bamerica\s+do\s+sul\b/i,
-    ],
+    latam: [/\bamerica\s+latina\b/i, /\blatinoamerica\b/i, /\bamerica\s+do\s+sul\b/i],
     americas: [],
     worldwide: [],
   },
-};
+}

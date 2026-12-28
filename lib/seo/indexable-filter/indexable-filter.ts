@@ -3,17 +3,16 @@ import {
   JOB_FOCUS_FILTER_OPTIONS,
   type JobCountrySlug,
   type JobFocusSlug,
-} from '@/lib/jobs/constants';
+} from "@/lib/jobs/constants"
 
 export type IndexableFilter =
-  | { country: JobCountrySlug; focus?: undefined }
-  | { country?: undefined; focus: JobFocusSlug };
+  { country: JobCountrySlug; focus?: undefined } | { country?: undefined; focus: JobFocusSlug }
 
 /** Every single-filter view search engines may see, if it has enough jobs. */
 export const INDEXABLE_FILTERS: readonly IndexableFilter[] = [
   ...JOB_COUNTRY_FILTER_OPTIONS.map(({ slug }) => ({ country: slug })),
   ...JOB_FOCUS_FILTER_OPTIONS.map(({ slug }) => ({ focus: slug })),
-];
+]
 
 /**
  * The view's filter when it is exactly one country or one focus and nothing
@@ -22,10 +21,8 @@ export const INDEXABLE_FILTERS: readonly IndexableFilter[] = [
 export const singleIndexableFilter = (
   filters: Record<string, string | number | undefined>,
 ): IndexableFilter | undefined => {
-  const { country, focus, ...rest } = filters;
+  const { country, focus, ...rest } = filters
   return Object.values(rest).some((value) => value !== undefined)
     ? undefined
-    : INDEXABLE_FILTERS.find(
-        (filter) => filter.country === country && filter.focus === focus,
-      );
-};
+    : INDEXABLE_FILTERS.find((filter) => filter.country === country && filter.focus === focus)
+}

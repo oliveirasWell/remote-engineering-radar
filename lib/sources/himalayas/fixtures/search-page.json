@@ -1,0 +1,59 @@
+{
+  "jobs": [
+    {
+      "title": "Forward Deployed Engineer",
+      "excerpt": "Forward Deployed Engineer",
+      "companyName": "Northwind Labs",
+      "companySlug": "northwind",
+      "companyLogo": "https://cdn-images.himalayas.app/nq2r7bd5k1v8gh3xw4pc6tj9szm0",
+      "employmentType": "Full Time",
+      "seniority": ["Entry-level"],
+      "locationRestrictions": ["Costa Rica", "Dominican Republic", "Mexico"],
+      "timezoneRestrictions": [-6, -5, -4],
+      "categories": ["Technical-Support-Engineering"],
+      "parentCategories": [],
+      "description": "<p>Ship with customers.</p>",
+      "pubDate": 1788497307,
+      "expiryDate": 1793681307,
+      "applicationLink": "https://himalayas.app/companies/northwind/jobs/forward-deployed-engineer",
+      "guid": "https://himalayas.app/companies/northwind/jobs/forward-deployed-engineer"
+    },
+    {
+      "title": "Machine Learning Engineer",
+      "excerpt": "Machine Learning Engineer",
+      "companyName": "Northwind Labs",
+      "companySlug": "northwind",
+      "companyLogo": "https://cdn-images.himalayas.app/nq2r7bd5k1v8gh3xw4pc6tj9szm0",
+      "employmentType": "Full Time",
+      "seniority": ["Entry-level"],
+      "locationRestrictions": ["Costa Rica", "Dominican Republic", "Mexico"],
+      "timezoneRestrictions": [-6, -5, -4],
+      "categories": ["Technical-Support-Engineering"],
+      "parentCategories": [],
+      "description": "<p>Train ranking models.</p>",
+      "pubDate": 1788497307,
+      "expiryDate": 1793681307,
+      "applicationLink": "https://himalayas.app/companies/northwind/jobs/machine-learning-engineer",
+      "guid": "https://himalayas.app/companies/northwind/jobs/machine-learning-engineer"
+    },
+    {
+      "title": "Strategic Account Manager",
+      "excerpt": "Strategic Account Manager",
+      "companyName": "Northwind Labs",
+      "companySlug": "northwind",
+      "companyLogo": "https://cdn-images.himalayas.app/nq2r7bd5k1v8gh3xw4pc6tj9szm0",
+      "employmentType": "Full Time",
+      "seniority": ["Entry-level"],
+      "locationRestrictions": ["Costa Rica", "Dominican Republic", "Mexico"],
+      "timezoneRestrictions": [-6, -5, -4],
+      "categories": ["Technical-Support-Engineering"],
+      "parentCategories": [],
+      "description": "<p>Sell our AI platform.</p>",
+      "pubDate": 1788497307,
+      "expiryDate": 1793681307,
+      "applicationLink": "https://himalayas.app/companies/northwind/jobs/account-manager",
+      "guid": "https://himalayas.app/companies/northwind/jobs/account-manager"
+    }
+  ],
+  "totalCount": 3
+}

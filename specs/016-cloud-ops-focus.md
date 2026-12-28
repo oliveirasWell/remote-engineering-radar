@@ -79,7 +79,7 @@ rankings, so the track selects its own table:
 ```ts
 const technologyWeights = classification.roleFocus.includes(PLATFORM_ROLE_FOCUS)
   ? SCORE_WEIGHTS.cloudTechnologies
-  : SCORE_WEIGHTS.technologies;
+  : SCORE_WEIGHTS.technologies
 ```
 
 `cloudTechnologies` mirrors the React weights (AWS 25, Kubernetes 20, Terraform 15,

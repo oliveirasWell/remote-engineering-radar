@@ -4,12 +4,7 @@
     "title": "[Remoto] React Front-End Developer Sênior na Sylision",
     "html_url": "https://github.com/frontendbr/vagas/issues/8542",
     "created_at": "2026-08-27T18:11:02Z",
-    "labels": [
-      { "name": "CLT" },
-      { "name": "PJ" },
-      { "name": "Remoto" },
-      { "name": "Sênior" }
-    ],
+    "labels": [{ "name": "CLT" }, { "name": "PJ" }, { "name": "Remoto" }, { "name": "Sênior" }],
     "body": "## Nossa empresa\n\n**Sylision**\n\nBuscamos uma pessoa desenvolvedora React com TypeScript para atuar em produtos de larga escala.\n\n## Requisitos\n\n- React.js\n- TypeScript\n- Node.js\n\n## Como se candidatar\n\nEnvie seu currículo para vagas@sylision.example"
   },
   {
@@ -52,12 +47,7 @@
     "title": "[Híbrido] Angular Front-End Developer Pleno na Sylision",
     "html_url": "https://github.com/frontendbr/vagas/issues/8545",
     "created_at": "2026-08-27T19:40:15Z",
-    "labels": [
-      { "name": "CLT" },
-      { "name": "Híbrido" },
-      { "name": "Pleno" },
-      { "name": "Remoto" }
-    ],
+    "labels": [{ "name": "CLT" }, { "name": "Híbrido" }, { "name": "Pleno" }, { "name": "Remoto" }],
     "body": "Vaga para pessoa desenvolvedora Angular pleno."
   }
 ]

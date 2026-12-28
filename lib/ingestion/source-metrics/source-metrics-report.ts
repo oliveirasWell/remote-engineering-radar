@@ -1,26 +1,24 @@
-import { Prisma } from '@prisma/client';
-import type { Db } from '@/lib/db/client';
+import { Prisma } from "@prisma/client"
+import type { Db } from "@/lib/db/client"
 
-const HIMALAYAS_SOURCE = 'himalayas';
-const DAY_MS = 86_400_000;
+const HIMALAYAS_SOURCE = "himalayas"
+const DAY_MS = 86_400_000
 
 export type SourceMetricsRow = {
-  source: string;
-  runs: number;
-  fetched: number;
-  eligible: number;
-  persisted: number;
-  newJobs: number;
-  medianAgeHours: number | null;
-  activeJobs: number;
-  alsoOnHimalayas: number;
-};
+  source: string
+  runs: number
+  fetched: number
+  eligible: number
+  persisted: number
+  newJobs: number
+  medianAgeHours: number | null
+  activeJobs: number
+  alsoOnHimalayas: number
+}
 
 /** Same title normalization as `deactivateAggregatorTwins`. */
 const normalizedTitle = (alias: string) =>
-  Prisma.raw(
-    `btrim(regexp_replace(lower(${alias}.title), '[^a-z0-9+#.]+', ' ', 'g'))`,
-  );
+  Prisma.raw(`btrim(regexp_replace(lower(${alias}.title), '[^a-z0-9+#.]+', ' ', 'g'))`)
 
 /**
  * Per source: averages over the runs of the last `days`, the stored active
@@ -56,7 +54,7 @@ export const buildSourceMetricsReport = async (
             SELECT 1 FROM jobs twin
             WHERE twin.source = ${HIMALAYAS_SOURCE} AND twin.is_active
               AND twin.company_id = job.company_id
-              AND ${normalizedTitle('twin')} = ${normalizedTitle('job')}
+              AND ${normalizedTitle("twin")} = ${normalizedTitle("job")}
           )
         ))::int AS "alsoOnHimalayas"
       FROM jobs job
@@ -69,4 +67,4 @@ export const buildSourceMetricsReport = async (
     FROM recent
     LEFT JOIN active ON active.source = recent.source
     ORDER BY recent.source
-  `);
+  `)

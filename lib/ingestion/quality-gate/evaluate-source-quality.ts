@@ -3,47 +3,38 @@ import {
   QUALITY_DROP_FETCHED,
   QUALITY_DROP_PERSISTED,
   type QualityDropReason,
-} from './constants';
+} from "./constants"
 
 export type SourceQualitySample = {
-  source: string;
-  fetched: number;
-  eligible: number;
-  persisted: number;
-  error: string | null;
-};
+  source: string
+  fetched: number
+  eligible: number
+  persisted: number
+  error: string | null
+}
 
 export type SourceQualityAlert = {
-  source: string;
-  reasons: QualityDropReason[];
-  fetched: number;
-  eligible: number;
-  persisted: number;
-  fetchedAverage: number;
-  eligibleAverage: number;
-  persistedAverage: number;
-};
+  source: string
+  reasons: QualityDropReason[]
+  fetched: number
+  eligible: number
+  persisted: number
+  fetchedAverage: number
+  eligibleAverage: number
+  persistedAverage: number
+}
 
 const average = (values: readonly number[]): number =>
-  values.reduce((sum, value) => sum + value, 0) / values.length;
+  values.reduce((sum, value) => sum + value, 0) / values.length
 
-const eligibleDropped = (
-  eligible: number,
-  eligibleAverage: number,
-  dropRatio: number,
-): boolean =>
-  eligibleAverage > 0 &&
-  (eligibleAverage - eligible) / eligibleAverage > dropRatio;
+const eligibleDropped = (eligible: number, eligibleAverage: number, dropRatio: number): boolean =>
+  eligibleAverage > 0 && (eligibleAverage - eligible) / eligibleAverage > dropRatio
 
-const bySourceName = (
-  left: SourceQualityAlert,
-  right: SourceQualityAlert,
-): number => left.source.localeCompare(right.source, 'en');
+const bySourceName = (left: SourceQualityAlert, right: SourceQualityAlert): number =>
+  left.source.localeCompare(right.source, "en")
 
-const optionalReason = (
-  include: boolean,
-  reason: QualityDropReason,
-): QualityDropReason[] => (include ? [reason] : []);
+const optionalReason = (include: boolean, reason: QualityDropReason): QualityDropReason[] =>
+  include ? [reason] : []
 
 /**
  * A source is healthy when enough successful runs in the window averaged
@@ -55,33 +46,27 @@ export const evaluateSourceQuality = (
   history: readonly SourceQualitySample[],
   options: { minRuns: number; eligibleDropRatio: number },
 ): SourceQualityAlert[] => {
-  const historyBySource = Map.groupBy(history, (row) => row.source);
+  const historyBySource = Map.groupBy(history, (row) => row.source)
   return current
     .flatMap((row) => {
-      const prior = (historyBySource.get(row.source) ?? []).filter(
-        (sample) => sample.error == null,
-      );
+      const prior = (historyBySource.get(row.source) ?? []).filter((sample) => sample.error == null)
       if (prior.length < options.minRuns) {
-        return [];
+        return []
       }
-      const fetchedAverage = average(prior.map((sample) => sample.fetched));
-      const persistedAverage = average(prior.map((sample) => sample.persisted));
-      const eligibleAverage = average(prior.map((sample) => sample.eligible));
+      const fetchedAverage = average(prior.map((sample) => sample.fetched))
+      const persistedAverage = average(prior.map((sample) => sample.persisted))
+      const eligibleAverage = average(prior.map((sample) => sample.eligible))
       if (fetchedAverage <= 0 || persistedAverage <= 0) {
-        return [];
+        return []
       }
       const reasons = [
         ...optionalReason(row.fetched === 0, QUALITY_DROP_FETCHED),
         ...optionalReason(row.persisted === 0, QUALITY_DROP_PERSISTED),
         ...optionalReason(
-          eligibleDropped(
-            row.eligible,
-            eligibleAverage,
-            options.eligibleDropRatio,
-          ),
+          eligibleDropped(row.eligible, eligibleAverage, options.eligibleDropRatio),
           QUALITY_DROP_ELIGIBLE,
         ),
-      ];
+      ]
       return reasons.length === 0
         ? []
         : [
@@ -95,10 +80,10 @@ export const evaluateSourceQuality = (
               eligibleAverage,
               persistedAverage,
             },
-          ];
+          ]
     })
-    .sort(bySourceName);
-};
+    .sort(bySourceName)
+}
 
 /**
  * A source that failed outright is reported but is not a quality drop: the
@@ -115,4 +100,4 @@ export const evaluateIngestQuality = (
     options,
   ),
   failedSources: current.filter((row) => row.error !== null),
-});
+})

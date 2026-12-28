@@ -1,78 +1,77 @@
-'use client';
+"use client"
 
-import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import { localizedPath } from '@/lib/i18n/localized-path/localized-path';
-import { JOB_CLICK_PATH } from '@/lib/jobs/constants';
-import { isSafeExternalUrl } from '@/lib/urls/external-url';
-import type { ReportJobCard } from '@/lib/report/types';
-import { formatRelativeTime } from '@/lib/report/format';
-import { hiddenJobsStore } from './hidden-jobs-store';
+import Link from "next/link"
+import { useEffect, useState, useSyncExternalStore } from "react"
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
+import { JOB_CLICK_PATH } from "@/lib/jobs/constants"
+import { isSafeExternalUrl } from "@/lib/urls/external-url"
+import type { ReportJobCard } from "@/lib/report/types"
+import { formatRelativeTime } from "@/lib/report/format"
+import { hiddenJobsStore } from "./hidden-jobs-store"
 
 type JobCardProps = {
-  job: ReportJobCard;
-};
+  job: ReportJobCard
+}
 
 export const JobCard = ({ job }: JobCardProps) => {
   const {
     locale,
     messages: { jobCard, remote, report },
-  } = useI18n();
+  } = useI18n()
   const isHidden = useSyncExternalStore(
     hiddenJobsStore.subscribe,
     () => hiddenJobsStore.has(job.id),
     () => false,
-  );
-  const [clickCount, setClickCount] = useState(job.clickCount);
-  const [now, setNow] = useState<Date | null>(null);
+  )
+  const [clickCount, setClickCount] = useState(job.clickCount)
+  const [now, setNow] = useState<Date | null>(null)
   useEffect(() => {
-    const timer = window.setTimeout(() => setNow(new Date()), 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+    const timer = window.setTimeout(() => setNow(new Date()), 0)
+    return () => window.clearTimeout(timer)
+  }, [])
   const remotePolicy =
-    new Map(Object.entries(remote)).get(job.remotePolicy ?? '') ??
-    job.remotePolicy;
-  const meta = [remotePolicy, job.location].filter(Boolean).join(' · ');
+    new Map(Object.entries(remote)).get(job.remotePolicy ?? "") ?? job.remotePolicy
+  const meta = [remotePolicy, job.location].filter(Boolean).join(" · ")
 
   const handleHide = () => {
     if (window.confirm(jobCard.hideConfirmation)) {
-      hiddenJobsStore.hide(job.id);
+      hiddenJobsStore.hide(job.id)
     }
-  };
+  }
 
   const revertClick = () => {
-    setClickCount((count) => Math.max(0, count - 1));
-  };
+    setClickCount((count) => Math.max(0, count - 1))
+  }
 
   const handleViewOriginal = () => {
-    setClickCount((count) => count + 1);
+    setClickCount((count) => count + 1)
     void fetch(JOB_CLICK_PATH, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ jobId: job.id }),
       keepalive: true,
     })
       .then(async (response) => {
         if (!response.ok) {
-          revertClick();
-          return;
+          revertClick()
+          return
         }
-        const payload: unknown = await response.json();
+        const payload: unknown = await response.json()
         if (
-          typeof payload === 'object' &&
+          typeof payload === "object" &&
           payload !== null &&
-          'clickCount' in payload &&
-          typeof payload.clickCount === 'number'
+          "clickCount" in payload &&
+          typeof payload.clickCount === "number"
         ) {
-          setClickCount(payload.clickCount);
+          setClickCount(payload.clickCount)
         }
       })
-      .catch(revertClick);
-  };
+      .catch(revertClick)
+  }
 
   if (isHidden) {
-    return null;
+    return null
   }
 
   return (
@@ -89,13 +88,11 @@ export const JobCard = ({ job }: JobCardProps) => {
         {job.companyName ?? jobCard.unknownCompany}
       </p>
       {job.technologies.length > 0 ? (
-        <p className="mt-2 text-sm">{job.technologies.join(' · ')}</p>
+        <p className="mt-2 text-sm">{job.technologies.join(" · ")}</p>
       ) : null}
-      {meta ? (
-        <p className="mt-1 text-sm text-muted-foreground">{meta}</p>
-      ) : null}
+      {meta ? <p className="mt-1 text-sm text-muted-foreground">{meta}</p> : null}
       <p className="mt-1 text-sm text-muted-foreground">
-        {jobCard.postedLabel}:{' '}
+        {jobCard.postedLabel}:{" "}
         <time dateTime={job.postedAt?.toISOString()}>
           {now
             ? formatRelativeTime(job.postedAt, now, locale)
@@ -128,5 +125,5 @@ export const JobCard = ({ job }: JobCardProps) => {
         </p>
       ) : null}
     </article>
-  );
-};
+  )
+}

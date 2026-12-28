@@ -1,2 +1,2 @@
-export { TabList } from './TabList.js';
-export { Tab } from './Tab.js';
+export { TabList } from "./TabList.js"
+export { Tab } from "./Tab.js"

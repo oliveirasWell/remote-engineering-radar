@@ -1,69 +1,61 @@
-'use client';
+"use client"
 
-import { useI18n } from '@/components/i18n/I18nProvider/I18nProvider';
-import { localizedPath } from '@/lib/i18n/localized-path/localized-path';
-import { JobCard } from '@/components/report/JobCard/JobCard';
-import { Button, PageTitle } from '@oliveiraswell/ds';
-import type { JobFilters, JobsPageData } from '@/lib/report/get-jobs-page-data';
-import { TECHNOLOGY_NAMES } from '@/lib/classification/constants';
-import {
-  JOB_FOCUS_FILTER_OPTIONS,
-  type JobFocusSlug,
-} from '@/lib/jobs/constants';
-import { GUIDE_PATH } from '@/lib/seo/constants';
-import { singleIndexableFilter } from '@/lib/seo/indexable-filter/indexable-filter';
-import Link from 'next/link';
-import {
-  JOB_SEARCH_MAX_LENGTH,
-  JOBS_MAX_PAGE,
-  JOBS_PAGE_LIMIT,
-} from './constants';
+import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
+import { JobCard } from "@/components/report/JobCard/JobCard"
+import { Button, PageTitle } from "@oliveiraswell/ds"
+import type { JobFilters, JobsPageData } from "@/lib/report/get-jobs-page-data"
+import { TECHNOLOGY_NAMES } from "@/lib/classification/constants"
+import { JOB_FOCUS_FILTER_OPTIONS, type JobFocusSlug } from "@/lib/jobs/constants"
+import { GUIDE_PATH } from "@/lib/seo/constants"
+import { singleIndexableFilter } from "@/lib/seo/indexable-filter/indexable-filter"
+import Link from "next/link"
+import { JOB_SEARCH_MAX_LENGTH, JOBS_MAX_PAGE, JOBS_PAGE_LIMIT } from "./constants"
 
-const CHIP_BASE = 'inline-flex min-h-[44px] items-center';
-const ACTIVE_CHIP = `${CHIP_BASE} font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]`;
-const TEXT_LINK = 'text-muted-foreground underline underline-offset-2';
-const INACTIVE_CHIP = `${CHIP_BASE} ${TEXT_LINK}`;
+const CHIP_BASE = "inline-flex min-h-[44px] items-center"
+const ACTIVE_CHIP = `${CHIP_BASE} font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]`
+const TEXT_LINK = "text-muted-foreground underline underline-offset-2"
+const INACTIVE_CHIP = `${CHIP_BASE} ${TEXT_LINK}`
 
 const jobsHref = (filters: JobFilters) => {
   const entries: Array<[string, string | number | undefined]> = [
-    ['technology', filters.technology],
-    ['seniority', filters.seniority],
-    ['remote', filters.remote],
-    ['country', filters.country],
-    ['minimumScore', filters.minimumScore],
-    ['company', filters.company],
-    ['focus', filters.focus],
-    ['q', filters.q],
-    ['page', filters.page],
-  ];
+    ["technology", filters.technology],
+    ["seniority", filters.seniority],
+    ["remote", filters.remote],
+    ["country", filters.country],
+    ["minimumScore", filters.minimumScore],
+    ["company", filters.company],
+    ["focus", filters.focus],
+    ["q", filters.q],
+    ["page", filters.page],
+  ]
   const params = new URLSearchParams(
     entries
       .filter(([, value]) => value !== undefined)
       .map(([name, value]) => [name, String(value)]),
-  );
-  const query = params.toString();
-  return query ? `/jobs?${query}` : '/jobs';
-};
+  )
+  const query = params.toString()
+  return query ? `/jobs?${query}` : "/jobs"
+}
 
 /**
  * Track switching keeps the filters and search already applied, so a country
  * or seniority choice survives moving between focus areas. The page resets.
  */
-const focusFilters = (
-  filters: JobFilters,
-  focus: JobFocusSlug | undefined,
-): JobFilters => ({ ...filters, focus, page: undefined });
+const focusFilters = (filters: JobFilters, focus: JobFocusSlug | undefined): JobFilters => ({
+  ...filters,
+  focus,
+  page: undefined,
+})
 
 /**
  * Crawlers may walk the views that can be indexed, page by page. Any other
  * combination is always noindex, so following it only costs requests.
  */
 const crawlRel = (filters: JobFilters) => {
-  const view = { ...filters, limit: undefined, page: undefined };
-  return jobsHref(view) === '/jobs' || singleIndexableFilter(view)
-    ? undefined
-    : 'nofollow';
-};
+  const view = { ...filters, limit: undefined, page: undefined }
+  return jobsHref(view) === "/jobs" || singleIndexableFilter(view) ? undefined : "nofollow"
+}
 
 const EmptyState = ({
   text,
@@ -71,10 +63,10 @@ const EmptyState = ({
   href,
   rel,
 }: {
-  text: string;
-  action: string;
-  href: string;
-  rel?: string;
+  text: string
+  action: string
+  href: string
+  rel?: string
 }) => (
   <div className="flex flex-col items-start text-sm text-muted-foreground">
     <p>{text}</p>
@@ -82,37 +74,34 @@ const EmptyState = ({
       {action}
     </Link>
   </div>
-);
+)
 
 export const JobsReport = ({
   data,
   filters,
   hasError,
 }: {
-  data: JobsPageData;
-  filters: JobFilters;
-  hasError?: boolean;
+  data: JobsPageData
+  filters: JobFilters
+  hasError?: boolean
 }) => {
-  const { locale, messages } = useI18n();
+  const { locale, messages } = useI18n()
   const fields = [
     {
-      name: 'technology',
+      name: "technology",
       options: TECHNOLOGY_NAMES.map((value) => [value, value]),
     },
-    { name: 'seniority', options: Object.entries(messages.seniority) },
-    { name: 'remote', options: Object.entries(messages.remote) },
-    { name: 'country', options: Object.entries(messages.countries) },
-  ] as const;
-  const { page = 1 } = filters;
-  const pages = Math.min(
-    Math.ceil(data.total / JOBS_PAGE_LIMIT),
-    JOBS_MAX_PAGE,
-  );
-  const firstPage = { ...filters, page: undefined };
+    { name: "seniority", options: Object.entries(messages.seniority) },
+    { name: "remote", options: Object.entries(messages.remote) },
+    { name: "country", options: Object.entries(messages.countries) },
+  ] as const
+  const { page = 1 } = filters
+  const pages = Math.min(Math.ceil(data.total / JOBS_PAGE_LIMIT), JOBS_MAX_PAGE)
+  const firstPage = { ...filters, page: undefined }
   const jobsLink = (target: JobFilters) => ({
     href: localizedPath(locale, jobsHref(target)),
     rel: crawlRel(target),
-  });
+  })
 
   return (
     <>
@@ -122,10 +111,7 @@ export const JobsReport = ({
         </p>
       ) : null}
 
-      <nav
-        aria-label={messages.jobs.focusLabel}
-        className="flex flex-wrap gap-3 text-sm"
-      >
+      <nav aria-label={messages.jobs.focusLabel} className="flex flex-wrap gap-3 text-sm">
         <Link
           {...jobsLink(focusFilters(filters, undefined))}
           className={filters.focus ? INACTIVE_CHIP : ACTIVE_CHIP}
@@ -136,9 +122,7 @@ export const JobsReport = ({
           <Link
             key={option.slug}
             {...jobsLink(focusFilters(filters, option.slug))}
-            className={
-              filters.focus === option.slug ? ACTIVE_CHIP : INACTIVE_CHIP
-            }
+            className={filters.focus === option.slug ? ACTIVE_CHIP : INACTIVE_CHIP}
           >
             {messages.focus[option.slug]}
           </Link>
@@ -150,33 +134,25 @@ export const JobsReport = ({
           {messages.jobs.filtersHeading}
         </h2>
         {/* Client navigation keeps uncontrolled fields; the key resets them. */}
-        <form
-          key={jobsHref(firstPage)}
-          className="grid gap-3 sm:grid-cols-2"
-          method="get"
-        >
+        <form key={jobsHref(firstPage)} className="grid gap-3 sm:grid-cols-2" method="get">
           <label className="flex flex-col gap-1 text-sm sm:col-span-2">
             <span>{messages.jobs.search}</span>
             <input
               name="q"
               type="search"
               maxLength={JOB_SEARCH_MAX_LENGTH}
-              defaultValue={filters.q ?? ''}
+              defaultValue={filters.q ?? ""}
               className="rounded border border-border bg-card px-3 py-2"
             />
           </label>
-          {filters.focus ? (
-            <input type="hidden" name="focus" value={filters.focus} />
-          ) : null}
-          {filters.company ? (
-            <input type="hidden" name="company" value={filters.company} />
-          ) : null}
+          {filters.focus ? <input type="hidden" name="focus" value={filters.focus} /> : null}
+          {filters.company ? <input type="hidden" name="company" value={filters.company} /> : null}
           {fields.map((field) => (
             <label key={field.name} className="flex flex-col gap-1 text-sm">
               <span>{messages.jobs[field.name]}</span>
               <select
                 name={field.name}
-                defaultValue={filters[field.name] ?? ''}
+                defaultValue={filters[field.name] ?? ""}
                 className="rounded border border-border bg-card px-3 py-2 disabled:opacity-50"
               >
                 <option value="">{messages.jobs.anyOption}</option>
@@ -195,11 +171,7 @@ export const JobsReport = ({
               type="number"
               min={0}
               max={100}
-              defaultValue={
-                filters.minimumScore === undefined
-                  ? ''
-                  : String(filters.minimumScore)
-              }
+              defaultValue={filters.minimumScore === undefined ? "" : String(filters.minimumScore)}
               className="rounded border border-border bg-card px-3 py-2 disabled:opacity-50"
             />
           </label>
@@ -265,16 +237,16 @@ export const JobsReport = ({
         </nav>
       ) : null}
     </>
-  );
-};
+  )
+}
 
 export const JobsHeading = () => {
-  const { locale, messages } = useI18n();
+  const { locale, messages } = useI18n()
   return (
     <header className="flex flex-col gap-2">
       <p className="text-sm text-muted-foreground">
         <Link
-          href={localizedPath(locale, '/')}
+          href={localizedPath(locale, "/")}
           className="text-muted-foreground underline underline-offset-2"
         >
           {messages.app.name}
@@ -290,5 +262,5 @@ export const JobsHeading = () => {
         {messages.navigation.guide}
       </Link>
     </header>
-  );
-};
+  )
+}

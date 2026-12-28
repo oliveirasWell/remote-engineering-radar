@@ -1,112 +1,98 @@
-import type { NormalizedJob } from '../types';
-import { isSafeExternalUrl } from '../../urls/external-url';
-import { GETONBRD_SOURCE_NAME } from './constants';
+import type { NormalizedJob } from "../types"
+import { isSafeExternalUrl } from "../../urls/external-url"
+import { GETONBRD_SOURCE_NAME } from "./constants"
 
 export type GetOnBrdCompanyRecord = {
   data?: {
     attributes?: {
-      name?: unknown;
-      web?: unknown;
-    };
-  };
-};
+      name?: unknown
+      web?: unknown
+    }
+  }
+}
 
 export type GetOnBrdJobRecord = {
-  id?: unknown;
+  id?: unknown
   attributes?: {
-    title?: unknown;
-    description?: unknown;
-    description_headline?: unknown;
-    functions?: unknown;
-    remote?: unknown;
-    remote_modality?: unknown;
-    countries?: unknown;
-    published_at?: unknown;
-    company?: GetOnBrdCompanyRecord;
-  };
+    title?: unknown
+    description?: unknown
+    description_headline?: unknown
+    functions?: unknown
+    remote?: unknown
+    remote_modality?: unknown
+    countries?: unknown
+    published_at?: unknown
+    company?: GetOnBrdCompanyRecord
+  }
   links?: {
-    public_url?: unknown;
-  };
-};
+    public_url?: unknown
+  }
+}
 
 export type GetOnBrdJobsPage = {
-  data?: unknown;
+  data?: unknown
   meta?: {
-    page?: unknown;
-    per_page?: unknown;
-    total_pages?: unknown;
-  };
-};
+    page?: unknown
+    per_page?: unknown
+    total_pages?: unknown
+  }
+}
 
 const asString = (value: unknown): string | undefined => {
-  if (typeof value !== 'string') {
-    return undefined;
+  if (typeof value !== "string") {
+    return undefined
   }
 
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : undefined
+}
 
 const readCountries = (value: unknown): string[] =>
   Array.isArray(value)
-    ? value
-        .map((entry) => asString(entry))
-        .filter((entry): entry is string => Boolean(entry))
-    : [];
+    ? value.map((entry) => asString(entry)).filter((entry): entry is string => Boolean(entry))
+    : []
 
 const readPostedAt = (value: unknown): Date | undefined =>
-  typeof value !== 'number' || !Number.isFinite(value)
-    ? undefined
-    : new Date(value * 1000);
+  typeof value === "number" && Number.isFinite(value) ? new Date(value * 1000) : undefined
 
 const readDescription = (
-  record: NonNullable<GetOnBrdJobRecord['attributes']>,
+  record: NonNullable<GetOnBrdJobRecord["attributes"]>,
 ): string | undefined => {
   const parts = [
     asString(record.description_headline),
     asString(record.description),
     asString(record.functions),
-  ].filter(Boolean);
+  ].filter(Boolean)
 
-  return parts.length > 0 ? parts.join('\n\n') : undefined;
-};
+  return parts.length > 0 ? parts.join("\n\n") : undefined
+}
 
-const isFullyRemote = (
-  record: NonNullable<GetOnBrdJobRecord['attributes']>,
-): boolean => {
+const isFullyRemote = (record: NonNullable<GetOnBrdJobRecord["attributes"]>): boolean => {
   if (record.remote !== true) {
-    return false;
+    return false
   }
 
-  const modality = asString(record.remote_modality)?.toLowerCase();
-  return modality !== 'hybrid' && modality !== 'onsite';
-};
+  const modality = asString(record.remote_modality)?.toLowerCase()
+  return modality !== "hybrid" && modality !== "onsite"
+}
 
-export const normalizeGetOnBrdJob = (
-  record: GetOnBrdJobRecord,
-): NormalizedJob | null => {
-  const attributes = record.attributes;
+export const normalizeGetOnBrdJob = (record: GetOnBrdJobRecord): NormalizedJob | null => {
+  const attributes = record.attributes
   if (!attributes || !isFullyRemote(attributes)) {
-    return null;
+    return null
   }
 
-  const sourceJobId = asString(record.id);
-  const title = asString(attributes.title);
-  const url = asString(record.links?.public_url);
-  const companyName = asString(attributes.company?.data?.attributes?.name);
+  const sourceJobId = asString(record.id)
+  const title = asString(attributes.title)
+  const url = asString(record.links?.public_url)
+  const companyName = asString(attributes.company?.data?.attributes?.name)
 
-  if (
-    !sourceJobId ||
-    !title ||
-    !url ||
-    !companyName ||
-    !isSafeExternalUrl(url)
-  ) {
-    return null;
+  if (!sourceJobId || !title || !url || !companyName || !isSafeExternalUrl(url)) {
+    return null
   }
 
-  const countries = readCountries(attributes.countries);
-  const location = countries.length > 0 ? countries.join(', ') : 'Remote';
+  const countries = readCountries(attributes.countries)
+  const location = countries.length > 0 ? countries.join(", ") : "Remote"
 
   return {
     source: GETONBRD_SOURCE_NAME,
@@ -118,10 +104,10 @@ export const normalizeGetOnBrdJob = (
     title,
     url,
     location,
-    remotePolicy: 'remote',
+    remotePolicy: "remote",
     description: readDescription(attributes),
     technologies: [],
     countries,
     postedAt: readPostedAt(attributes.published_at),
-  };
-};
+  }
+}
