@@ -19,6 +19,7 @@ export const EN_MESSAGES = {
     jobs: "Jobs",
     companyDirectory: "Company directory",
     guide: "How it works",
+    reports: "Weekly reports",
     about: "About",
     area: "Area",
     privacy: "Privacy",
@@ -148,6 +149,20 @@ export const EN_MESSAGES = {
       product: "Product manager and product owner roles.",
       recruiting: "Recruiter, sourcer and talent acquisition roles.",
     },
+  },
+  reports: {
+    title: "Weekly market reports",
+    introduction: "Remote tech jobs week by week, counted from the listings the radar has stored.",
+    empty: "No weekly report is available yet.",
+    back: "All weekly reports",
+    weekTitle: (week: string) => `Remote job market report ${week}`,
+    jobCount: (count: number) =>
+      `${count.toLocaleString("en")} remote ${count === 1 ? "job" : "jobs"}`,
+    overview: (range: string, jobs: number, companies: number) =>
+      `The radar holds ${jobs.toLocaleString("en")} remote ${jobs === 1 ? "job" : "jobs"} from ${companies.toLocaleString("en")} ${companies === 1 ? "company" : "companies"} dated ${range}.`,
+    inProgress: "This week is still in progress, so these numbers can change.",
+    method:
+      "Jobs count in the UTC week of their posting date, or of their first sighting when the source gives none. Links to jobs show what is listed today, not only this week.",
   },
   jobDetailMeta: {
     title: (title: string, company: string | null) => (company ? `${title} at ${company}` : title),
@@ -393,6 +408,7 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
     jobs: "Vagas",
     companyDirectory: "Diretório de empresas",
     guide: "Como funciona",
+    reports: "Relatórios semanais",
     about: "Sobre",
     area: "Área",
     privacy: "Privacidade",
@@ -526,6 +542,21 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
       product: "Vagas de product manager e product owner.",
       recruiting: "Vagas de recrutamento, sourcing e atração de talentos.",
     },
+  },
+  reports: {
+    title: "Relatórios semanais do mercado",
+    introduction:
+      "Vagas remotas de tecnologia semana a semana, contadas a partir dos anúncios que o radar guardou.",
+    empty: "Ainda não há relatório semanal disponível.",
+    back: "Todos os relatórios semanais",
+    weekTitle: (week: string) => `Relatório do mercado de vagas remotas ${week}`,
+    jobCount: (count: number) =>
+      `${count.toLocaleString("pt-BR")} ${count === 1 ? "vaga remota" : "vagas remotas"}`,
+    overview: (range: string, jobs: number, companies: number) =>
+      `O radar guarda ${jobs.toLocaleString("pt-BR")} ${jobs === 1 ? "vaga remota" : "vagas remotas"} de ${companies.toLocaleString("pt-BR")} ${companies === 1 ? "empresa" : "empresas"} no período de ${range}.`,
+    inProgress: "Esta semana ainda não terminou, então os números podem mudar.",
+    method:
+      "Cada vaga conta na semana (UTC) da data de publicação ou, quando a fonte não a informa, da primeira vez em que foi vista. Os links de vagas mostram o que está anunciado hoje, não só nesta semana.",
   },
   jobDetailMeta: {
     title: (title: string, company: string | null) => (company ? `${title} na ${company}` : title),

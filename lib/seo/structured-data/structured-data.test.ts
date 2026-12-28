@@ -1,10 +1,41 @@
 import { TEST_REPORT_JOB } from "@/components/report/test-fixtures"
+import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
+import { LOCALES, messagesFor } from "@/lib/i18n/messages"
 import { JOB_MAX_AGE_MS } from "@/lib/jobs/constants"
 import { DEFAULT_SITE_ORIGIN } from "../constants"
-import { breadcrumbData, companyData, jobPostingData } from "./structured-data"
+import { siteOrigin } from "../site-origin/site-origin"
+import {
+  breadcrumbData,
+  companyData,
+  jobPostingData,
+  reportArticleData,
+  reportBreadcrumbData,
+} from "./structured-data"
 
 beforeEach(() => vi.stubEnv("SITE_URL", DEFAULT_SITE_ORIGIN))
 afterEach(() => vi.unstubAllEnvs())
+
+describe("weekly report data", () => {
+  it.each(LOCALES)("describes the week and the way to it in %s", (locale) => {
+    const url = new URL(localizedPath(locale, "/reports/2026-W37"), siteOrigin()).href
+    const start = new Date("2026-09-07T00:00:00Z")
+
+    expect(reportArticleData({ week: "2026-W37", start }, "overview", locale)).toMatchObject({
+      "@type": "Article",
+      headline: messagesFor(locale).reports.weekTitle("2026-W37"),
+      description: "overview",
+      url,
+      inLanguage: locale,
+      temporalCoverage: "2026-09-07/2026-09-13",
+    })
+    expect(reportBreadcrumbData({ week: "2026-W37" }, locale).itemListElement.at(-1)).toMatchObject(
+      {
+        position: 3,
+        item: url,
+      },
+    )
+  })
+})
 
 describe("jobPostingData", () => {
   it("states only what the listing states", () => {

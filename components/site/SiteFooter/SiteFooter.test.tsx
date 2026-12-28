@@ -14,6 +14,7 @@ const PAGE_LINKS = [
   { path: TERMS_PATH, label: "terms" },
   { path: CONTACT_PATH, label: "contact" },
   { path: "/companies", label: "companyDirectory" },
+  { path: "/reports", label: "reports" },
 ] as const
 
 describe("SiteFooter", () => {

@@ -1,3 +1,5 @@
+import type { JOB_SENIORITY_LEVELS } from "@/lib/classification/constants"
+import type { JobFocusSlug } from "@/lib/jobs/constants"
 import type { CompanyKind } from "@/lib/companies/constants"
 import type { Company } from "@/lib/companies/types"
 import type { JobCountrySlug } from "@/lib/jobs/constants"
@@ -77,4 +79,19 @@ export type HubStats = CompanyFacets & {
 export type LatestIngest = {
   newJobs: number
   completedAt: Date
+}
+
+export type WeeklyReport = {
+  /** ISO week, such as 2026-W37. */
+  week: string
+  /** Monday 00:00 UTC. */
+  start: Date
+  inProgress: boolean
+  total: number
+  companyCount: number
+  companies: HubStats["companies"]
+  technologies: string[]
+  countries: HubStats["countries"]
+  focus: { slug: JobFocusSlug; count: number }[]
+  seniority: { slug: (typeof JOB_SENIORITY_LEVELS)[number]; count: number }[]
 }

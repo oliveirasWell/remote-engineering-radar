@@ -19,6 +19,7 @@ import {
 } from "@/lib/seo/constants"
 import { filterJobCount } from "@/lib/seo/filter-job-count"
 import { getCompanyDirectoryData } from "@/lib/report/get-company-directory-data"
+import { getWeeklyReports } from "@/lib/report/get-weekly-reports"
 import sitemap from "./sitemap"
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }))
@@ -31,9 +32,14 @@ vi.mock("@/lib/report/get-company-directory-data", () => ({
   getCompanyDirectoryData: vi.fn(async () => []),
 }))
 
+vi.mock("@/lib/report/get-weekly-reports", () => ({
+  getWeeklyReports: vi.fn(async () => []),
+}))
+
 const NOW = new Date("2026-09-09T12:00:00Z")
 const LANGUAGE_COUNT = 2
 const COMPANY_SLUG = "acme-robotics"
+const WEEK = "2026-W37"
 const PORTUGUESE_PREFIX = "/pt-BR"
 
 /** Both language versions of a page, each listing both as alternates. */
@@ -72,6 +78,9 @@ describe("sitemap", () => {
     vi.mocked(getCompanyDirectoryData).mockResolvedValueOnce([{ slug: COMPANY_SLUG }] as Awaited<
       ReturnType<typeof getCompanyDirectoryData>
     >)
+    vi.mocked(getWeeklyReports).mockResolvedValueOnce([{ week: WEEK }] as Awaited<
+      ReturnType<typeof getWeeklyReports>
+    >)
     vi.mocked(getDb).mockImplementation(() => {
       expect(connection).toHaveBeenCalledExactlyOnceWith()
       return { job: { findMany } } as unknown as ReturnType<typeof getDb>
@@ -88,6 +97,8 @@ describe("sitemap", () => {
         CONTACT_PATH,
         "/companies",
         `/companies/${COMPANY_SLUG}`,
+        "/reports",
+        `/reports/${WEEK}`,
         ...JOBS.map(({ id }) => `/jobs/${id}`),
       ].flatMap(entriesFor),
     )
@@ -131,7 +142,7 @@ describe("sitemap", () => {
       job: { findMany },
     } as unknown as ReturnType<typeof getDb>)
     await expect(sitemap()).rejects.toBe(error)
-    await expect(sitemap()).resolves.toHaveLength((JOBS.length + 8) * LANGUAGE_COUNT)
+    await expect(sitemap()).resolves.toHaveLength((JOBS.length + 9) * LANGUAGE_COUNT)
   })
 
   it("lists the companies and jobs views of every filter with enough jobs", async () => {
@@ -165,6 +176,8 @@ describe("sitemap", () => {
         `/pt-BR${CONTACT_PATH}`,
         "/companies",
         "/pt-BR/companies",
+        "/reports",
+        "/pt-BR/reports",
         `/?country=${brazil.slug}`,
         `/pt-BR?country=${brazil.slug}`,
         `/jobs?country=${brazil.slug}`,

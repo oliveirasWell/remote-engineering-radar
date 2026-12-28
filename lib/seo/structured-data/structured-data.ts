@@ -4,7 +4,9 @@ import type { Company } from "@/lib/companies/types"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { EN_MESSAGES, messagesFor, type Locale } from "@/lib/i18n/messages"
 import { JOB_MAX_AGE_MS, REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
-import type { ReportJobDetail } from "@/lib/report/types"
+import { isoDay, weekEnd } from "@/lib/report/iso-week"
+import { REPORTS_PATH, reportPath } from "@/lib/report/report-path"
+import type { ReportJobDetail, WeeklyReport } from "@/lib/report/types"
 import { isSafeExternalUrl } from "@/lib/urls/external-url"
 import { siteOrigin } from "../site-origin/site-origin"
 import { COUNTRY_NAMES, SNIPPET_ONLY_SOURCES } from "./constants"
@@ -71,6 +73,33 @@ export const companyData = (
   url: absoluteUrl(localizedPath(locale, companyPath(slug))),
   ...(isSafeExternalUrl(websiteUrl) ? { sameAs: websiteUrl } : {}),
 })
+
+type ReportWeek = Pick<WeeklyReport, "week">
+
+export const reportBreadcrumbData = ({ week }: ReportWeek, locale: Locale) =>
+  breadcrumbList(locale, [
+    { name: messagesFor(locale).navigation.reports, path: REPORTS_PATH },
+    { name: week, path: reportPath(week) },
+  ])
+
+export const reportArticleData = (
+  { week, start }: ReportWeek & Pick<WeeklyReport, "start">,
+  description: string,
+  locale: Locale,
+) => {
+  const publisher = { "@type": "Organization", name: EN_MESSAGES.app.name, url: absoluteUrl("/") }
+  return {
+    "@context": SCHEMA_CONTEXT,
+    "@type": "Article",
+    headline: messagesFor(locale).reports.weekTitle(week),
+    description,
+    url: absoluteUrl(localizedPath(locale, reportPath(week))),
+    inLanguage: locale,
+    temporalCoverage: [start, weekEnd(start)].map(isoDay).join("/"),
+    author: publisher,
+    publisher,
+  }
+}
 
 /** Google reads the description as HTML; listings are stored as plain text. */
 const toHtml = (text: string): string =>

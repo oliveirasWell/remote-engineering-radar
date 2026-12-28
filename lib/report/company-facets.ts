@@ -15,6 +15,15 @@ export const mostFrequent = <T extends string>(values: T[]): T[] =>
     .slice(0, TOP_FACETS)
     .map(([value]) => value)
 
+/** The companies with most of these jobs; takes one entry per job. */
+export const topCompanies = (employers: { name: string; slug: string }[]) => {
+  const bySlug = Map.groupBy(employers, (company) => company.slug)
+  return mostFrequent(employers.map((company) => company.slug)).map((slug) => {
+    const rows = bySlug.get(slug)!
+    return { name: rows[0].name, slug, openJobs: rows.length }
+  })
+}
+
 /** Stored countries also hold cities and states; only the site's filter places are shown. */
 export const companyFacets = (jobs: { technologies: string[]; countries: string[] }[]) => ({
   technologies: mostFrequent(jobs.flatMap((job) => job.technologies)),
