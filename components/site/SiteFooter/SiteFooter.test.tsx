@@ -4,17 +4,19 @@ import { render, screen } from "@testing-library/react"
 import { I18nProvider } from "@/components/i18n/I18nProvider/I18nProvider"
 import { LOCALES, messagesFor } from "@/lib/i18n/messages"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
-import { GUIDE_PATH, PRIVACY_PATH } from "@/lib/seo/constants"
+import { CONTACT_PATH, GUIDE_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/seo/constants"
 import { SiteFooter } from "./SiteFooter"
 
 const PAGE_LINKS = [
   { path: GUIDE_PATH, label: "guide" },
   { path: "/about", label: "about" },
   { path: PRIVACY_PATH, label: "privacy" },
+  { path: TERMS_PATH, label: "terms" },
+  { path: CONTACT_PATH, label: "contact" },
 ] as const
 
 describe("SiteFooter", () => {
-  it.each(LOCALES)("links the guide, about, and privacy pages in %s", (locale) => {
+  it.each(LOCALES)("links the guide, about, privacy, terms, and contact pages in %s", (locale) => {
     const { navigation } = messagesFor(locale)
     render(
       <I18nProvider locale={locale}>

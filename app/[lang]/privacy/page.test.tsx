@@ -9,6 +9,7 @@ import { LOCALE_COOKIE, LOCALES, messagesFor } from "@/lib/i18n/messages"
 import PrivacyPage, { generateMetadata } from "./page"
 
 const TEST_MEASUREMENT_ID = "G-TESTMEASURE1"
+const AD_OPT_OUT_URLS = ["https://adssettings.google.com", "https://www.aboutads.info/choices/"]
 
 vi.mock("@/lib/db/client", () => {
   throw new Error("The static privacy route must not import the database")
@@ -45,7 +46,29 @@ describe("PrivacyPage", () => {
       "href",
       `mailto:${CONTACT_EMAIL}`,
     )
-    expect(screen.queryByText(/AdSense/)).not.toBeInTheDocument()
+    for (const { label, href } of privacy.sections.flatMap((section) => section.links ?? [])) {
+      expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", href)
+    }
+  })
+
+  it.each(LOCALES)("discloses AdSense cookies, opt-outs, and data rights in %s", (locale) => {
+    render(
+      <I18nProvider locale={locale}>
+        <PrivacyPage />
+      </I18nProvider>,
+    )
+
+    expect(screen.getAllByText(/AdSense/)).not.toHaveLength(0)
+    expect(screen.getAllByText(/LGPD.*GDPR/)).not.toHaveLength(0)
+    for (const href of AD_OPT_OUT_URLS) {
+      expect(screen.getByRole("link", { name: new RegExp(new URL(href).host) })).toHaveAttribute(
+        "href",
+        href,
+      )
+    }
+    expect(
+      screen.queryByText(/not used to build an advertising profile|perfil de publicidade/),
+    ).not.toBeInTheDocument()
   })
 
   it("omits the measurement id when analytics is not configured", () => {
