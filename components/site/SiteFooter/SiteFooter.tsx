@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
-import { GUIDE_PATH, PRIVACY_PATH } from "@/lib/seo/constants"
+import { CONTACT_PATH, GUIDE_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/seo/constants"
 import { isSafeExternalUrl } from "@/lib/urls/external-url"
 import { CONTACT_EMAIL, PERSONAL_SITE_URL, REPOSITORY_URL } from "../constants"
 
@@ -15,6 +15,8 @@ export const SiteFooter = () => {
     { href: GUIDE_PATH, label: messages.navigation.guide },
     { href: "/about", label: messages.navigation.about },
     { href: PRIVACY_PATH, label: messages.navigation.privacy },
+    { href: TERMS_PATH, label: messages.navigation.terms },
+    { href: CONTACT_PATH, label: messages.navigation.contact },
   ]
 
   return (
