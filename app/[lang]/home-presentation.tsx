@@ -19,41 +19,21 @@ import { GUIDE_PATH } from "@/lib/seo/constants"
 import { COMPANY_SORTS, type CompanySort } from "./home-constants"
 import Link from "next/link"
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
+import { NewestJobs } from "@/components/report/NewestJobs/NewestJobs"
+import type { JobsPageData } from "@/lib/report/get-jobs-page-data"
+import { withQuery } from "@/lib/urls/with-query"
 
 /** Each tab row keeps the other row's selection. */
-const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | undefined) => {
-  const params = new URLSearchParams()
-  if (country) {
-    params.set("country", country)
-  }
-  if (focus) {
-    params.set("focus", focus)
-  }
-  const query = params.toString()
-  return query ? `/?${query}` : "/"
-}
-
-/** Every job of one company on /jobs, under the same country and focus. */
-const companyJobsHref = (
-  company: string,
-  country: JobCountrySlug | undefined,
-  focus: JobFocusSlug | undefined,
-) => {
-  const params = new URLSearchParams({ company })
-  if (country) {
-    params.set("country", country)
-  }
-  if (focus) {
-    params.set("focus", focus)
-  }
-  return `/jobs?${params.toString()}`
-}
+const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | undefined) =>
+  withQuery("/", { country, focus })
 
 export const CompaniesReport = ({
   data,
+  newestJobs,
   newsletterEnabled = false,
 }: {
   data: CompaniesPageData
+  newestJobs?: JobsPageData
   newsletterEnabled?: boolean
 }) => {
   const { locale, messages } = useI18n()
@@ -113,6 +93,7 @@ export const CompaniesReport = ({
           country={data.country}
         />
       ) : null}
+      {newestJobs ? <NewestJobs {...newestJobs} country={data.country} focus={data.focus} /> : null}
       <section aria-labelledby="companies-to-watch">
         <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id="companies-to-watch" className="text-xl font-semibold">
@@ -158,7 +139,11 @@ export const CompaniesReport = ({
                 updatedAt={data.updatedAt}
                 allJobsHref={localizedPath(
                   locale,
-                  companyJobsHref(company.slug, data.country, data.focus),
+                  withQuery("/jobs", {
+                    company: company.slug,
+                    country: data.country,
+                    focus: data.focus,
+                  }),
                 )}
               />
             ))}

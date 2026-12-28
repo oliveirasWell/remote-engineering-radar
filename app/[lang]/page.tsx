@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { getCompaniesPageData } from "@/lib/report/get-companies-page-data"
+import { getNewestJobs } from "@/lib/report/get-newest-jobs"
 import { reportDatabaseConfigured } from "@/lib/report/report-database-configured"
 import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
 import { searchMetadata } from "@/lib/seo/search-metadata/search-metadata"
@@ -15,14 +16,17 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => searchMetadata("companies", "/", {}, await routeLocale(params))
 
 const Home = async () => {
-  const data = reportDatabaseConfigured()
-    ? await getCompaniesPageData({ includeDetails: false })
-    : { companies: [], updatedAt: null }
+  const [data, newestJobs] = await Promise.all([
+    reportDatabaseConfigured()
+      ? getCompaniesPageData({ includeDetails: false })
+      : { companies: [], updatedAt: null },
+    getNewestJobs({}),
+  ])
   return (
     <>
       <JsonLd data={websiteData()} />
       <JsonLd data={organizationData()} />
-      {renderHomeContent(<CompaniesReport data={data} />)}
+      {renderHomeContent(<CompaniesReport data={data} newestJobs={newestJobs} />)}
     </>
   )
 }

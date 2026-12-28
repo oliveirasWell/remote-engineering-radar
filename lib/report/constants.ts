@@ -20,3 +20,5 @@ export const REPORT_CACHE_LIFE = {
 export const INGEST_NEW_JOBS_LOOKBACK_MS = 1000 * 60 * 60 * 24
 export const EMPTY_COMPANIES_MESSAGE = EN_MESSAGES.report.emptyCompanies
 export const REPORT_ERROR_MESSAGE = EN_MESSAGES.report.error
+
+export const HOME_NEWEST_JOBS_LIMIT = 5

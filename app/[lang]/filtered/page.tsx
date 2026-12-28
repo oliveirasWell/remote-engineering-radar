@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { cacheLife } from "next/cache"
 import { cache, Suspense } from "react"
 import { getCompaniesPageData } from "@/lib/report/get-companies-page-data"
+import { getNewestJobs } from "@/lib/report/get-newest-jobs"
 import { reportDatabaseConfigured } from "@/lib/report/report-database-configured"
 import type { CompaniesPageOptions } from "@/lib/report/get-companies-page-data"
 import { REPORT_CACHE_LIFE } from "@/lib/report/constants"
@@ -51,9 +52,14 @@ const renderCompaniesSection = async (
 ) => {
   "use cache"
   cacheLife(REPORT_CACHE_LIFE)
-  const data = await readCompanies(country, focus)
+  const [data, newestJobs] = await Promise.all([
+    readCompanies(country, focus),
+    getNewestJobs({ country, focus }),
+  ])
 
-  return <CompaniesReport data={data} newsletterEnabled={newsletterEnabled} />
+  return (
+    <CompaniesReport data={data} newestJobs={newestJobs} newsletterEnabled={newsletterEnabled} />
+  )
 }
 
 const CompaniesSection = async ({ searchParams }: HomeProps) => {
