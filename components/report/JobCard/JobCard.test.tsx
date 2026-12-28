@@ -32,6 +32,20 @@ describe("JobCard", () => {
     expect(html).toContain(job.postedAt.toISOString().slice(0, 10))
   })
 
+  it.each([
+    ["remote", true],
+    ["onsite", false],
+  ])("links the company page only for a %s job", (remotePolicy, linked) => {
+    render(
+      <I18nProvider>
+        <JobCard job={{ ...job, remotePolicy }} />
+      </I18nProvider>,
+    )
+
+    const link = screen.queryByRole("link", { name: job.companyName })
+    expect(link?.getAttribute("href")).toBe(linked ? `/companies/${job.company.slug}` : undefined)
+  })
+
   it("translates actions, confirmation, and relative time without translating job data", async () => {
     const locale = "pt-BR"
     const { jobCard, remote } = messagesFor(locale)

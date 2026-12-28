@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next"
 import { connection } from "next/server"
+import { COMPANIES_PATH, companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { LOCALES } from "@/lib/i18n/messages"
+import { getCompanyDirectoryData } from "@/lib/report/get-company-directory-data"
 import {
   CONTACT_PATH,
   GUIDE_PATH,
@@ -30,6 +32,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   await connection()
   const jobs = await sitemapJobs()
   const indexableFilters = await sitemapFilters()
+  const companies = await getCompanyDirectoryData()
   const origin = siteOrigin()
   // Ingestion updates updatedAt on every sighting, not only content changes.
   // Omit lastModified rather than inventing modification times.
@@ -41,6 +44,8 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     PRIVACY_PATH,
     TERMS_PATH,
     CONTACT_PATH,
+    COMPANIES_PATH,
+    ...companies.map(({ slug }) => companyPath(slug)),
     ...indexableFilters.flatMap((query) => [`/?${query}`, `/jobs?${query}`]),
     ...jobs.map(({ id }) => `/jobs/${id}`),
   ].flatMap((path) => {

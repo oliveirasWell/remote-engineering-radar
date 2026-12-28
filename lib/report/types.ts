@@ -1,5 +1,6 @@
 import type { CompanyKind } from "@/lib/companies/constants"
 import type { Company } from "@/lib/companies/types"
+import type { JobCountrySlug } from "@/lib/jobs/constants"
 
 export type ReportJobCard = {
   id: string
@@ -47,6 +48,25 @@ export type ReportCompanyCard = {
   signalDescriptions: string[]
   websiteUrl: string | null
   openEngineeringJobs: number
+}
+
+type CompanyFacets = {
+  technologies: string[]
+  countries: JobCountrySlug[]
+}
+
+export type CompanyDirectoryItem = CompanyFacets & {
+  id: string
+  name: string
+  slug: string
+  kind: CompanyKind
+  openJobs: number
+}
+
+export type CompanyProfile = CompanyFacets & {
+  company: Pick<Company, "name" | "slug" | "websiteUrl">
+  signalDescriptions: string[]
+  jobs: ReportJobCard[]
 }
 
 export type LatestIngest = {

@@ -18,6 +18,7 @@ import {
   TERMS_PATH,
 } from "@/lib/seo/constants"
 import { filterJobCount } from "@/lib/seo/filter-job-count"
+import { getCompanyDirectoryData } from "@/lib/report/get-company-directory-data"
 import sitemap from "./sitemap"
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }))
@@ -26,8 +27,13 @@ vi.mock("@/lib/seo/filter-job-count", () => ({
   filterJobCount: vi.fn(async () => 0),
 }))
 
+vi.mock("@/lib/report/get-company-directory-data", () => ({
+  getCompanyDirectoryData: vi.fn(async () => []),
+}))
+
 const NOW = new Date("2026-09-09T12:00:00Z")
 const LANGUAGE_COUNT = 2
+const COMPANY_SLUG = "acme-robotics"
 const PORTUGUESE_PREFIX = "/pt-BR"
 
 /** Both language versions of a page, each listing both as alternates. */
@@ -63,6 +69,9 @@ describe("sitemap", () => {
 
   it("waits for a real request, lists more than 100 eligible jobs, and selects only IDs without fabricated lastmod", async () => {
     const findMany = vi.fn(async () => JOBS)
+    vi.mocked(getCompanyDirectoryData).mockResolvedValueOnce([{ slug: COMPANY_SLUG }] as Awaited<
+      ReturnType<typeof getCompanyDirectoryData>
+    >)
     vi.mocked(getDb).mockImplementation(() => {
       expect(connection).toHaveBeenCalledExactlyOnceWith()
       return { job: { findMany } } as unknown as ReturnType<typeof getDb>
@@ -77,6 +86,8 @@ describe("sitemap", () => {
         PRIVACY_PATH,
         TERMS_PATH,
         CONTACT_PATH,
+        "/companies",
+        `/companies/${COMPANY_SLUG}`,
         ...JOBS.map(({ id }) => `/jobs/${id}`),
       ].flatMap(entriesFor),
     )
@@ -120,7 +131,7 @@ describe("sitemap", () => {
       job: { findMany },
     } as unknown as ReturnType<typeof getDb>)
     await expect(sitemap()).rejects.toBe(error)
-    await expect(sitemap()).resolves.toHaveLength((JOBS.length + 7) * LANGUAGE_COUNT)
+    await expect(sitemap()).resolves.toHaveLength((JOBS.length + 8) * LANGUAGE_COUNT)
   })
 
   it("lists the companies and jobs views of every filter with enough jobs", async () => {
@@ -150,6 +161,8 @@ describe("sitemap", () => {
         `/pt-BR${TERMS_PATH}`,
         CONTACT_PATH,
         `/pt-BR${CONTACT_PATH}`,
+        "/companies",
+        "/pt-BR/companies",
         `/?country=${brazil.slug}`,
         `/pt-BR?country=${brazil.slug}`,
         `/jobs?country=${brazil.slug}`,

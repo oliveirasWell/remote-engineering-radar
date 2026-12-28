@@ -13,6 +13,7 @@ const PAGE_LINKS = [
   { path: PRIVACY_PATH, label: "privacy" },
   { path: TERMS_PATH, label: "terms" },
   { path: CONTACT_PATH, label: "contact" },
+  { path: "/companies", label: "companyDirectory" },
 ] as const
 
 describe("SiteFooter", () => {

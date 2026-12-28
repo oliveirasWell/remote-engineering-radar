@@ -1,8 +1,11 @@
 import { REPOSITORY_URL } from "@/components/site/constants"
+import { COMPANIES_PATH, companyPath } from "@/lib/companies/company-path"
+import type { Company } from "@/lib/companies/types"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { EN_MESSAGES, messagesFor, type Locale } from "@/lib/i18n/messages"
 import { JOB_MAX_AGE_MS, REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
 import type { ReportJobDetail } from "@/lib/report/types"
+import { isSafeExternalUrl } from "@/lib/urls/external-url"
 import { siteOrigin } from "../site-origin/site-origin"
 import { COUNTRY_NAMES, SNIPPET_ONLY_SOURCES } from "./constants"
 
@@ -26,26 +29,48 @@ export const organizationData = () => ({
   sameAs: [REPOSITORY_URL],
 })
 
-export const breadcrumbData = (
-  { id, title }: Pick<ReportJobDetail, "id" | "title">,
-  locale: Locale,
-) => {
-  const { app, navigation } = messagesFor(locale)
-  return {
-    "@context": SCHEMA_CONTEXT,
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { name: app.name, path: "/" },
-      { name: navigation.jobs, path: "/jobs" },
-      { name: title, path: `/jobs/${id}` },
-    ].map(({ name, path }, index) => ({
+/** Home, then each step down to the current page. */
+const breadcrumbList = (locale: Locale, steps: { name: string; path: string }[]) => ({
+  "@context": SCHEMA_CONTEXT,
+  "@type": "BreadcrumbList",
+  itemListElement: [{ name: messagesFor(locale).app.name, path: "/" }, ...steps].map(
+    ({ name, path }, index) => ({
       "@type": "ListItem",
       position: index + 1,
       name,
       item: absoluteUrl(localizedPath(locale, path)),
-    })),
-  }
-}
+    }),
+  ),
+})
+
+export const breadcrumbData = (
+  { id, title }: Pick<ReportJobDetail, "id" | "title">,
+  locale: Locale,
+) =>
+  breadcrumbList(locale, [
+    { name: messagesFor(locale).navigation.jobs, path: "/jobs" },
+    { name: title, path: `/jobs/${id}` },
+  ])
+
+export const companyBreadcrumbData = (
+  { name, slug }: Pick<Company, "name" | "slug">,
+  locale: Locale,
+) =>
+  breadcrumbList(locale, [
+    { name: messagesFor(locale).navigation.companies, path: COMPANIES_PATH },
+    { name, path: companyPath(slug) },
+  ])
+
+export const companyData = (
+  { name, slug, websiteUrl }: Pick<Company, "name" | "slug" | "websiteUrl">,
+  locale: Locale,
+) => ({
+  "@context": SCHEMA_CONTEXT,
+  "@type": "Organization",
+  name,
+  url: absoluteUrl(localizedPath(locale, companyPath(slug))),
+  ...(isSafeExternalUrl(websiteUrl) ? { sameAs: websiteUrl } : {}),
+})
 
 /** Google reads the description as HTML; listings are stored as plain text. */
 const toHtml = (text: string): string =>

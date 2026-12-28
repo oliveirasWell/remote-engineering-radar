@@ -364,6 +364,26 @@ export const createJobsRepository = (db: Db) => ({
     return rows.map(toJobCard).sort(newestFirst)
   },
 
+  /** Only the columns the company directory aggregates. */
+  listFacetsByCompanyIds: async (
+    companyIds: string[],
+    options?: CompanyJobsOptions,
+  ): Promise<Pick<JobCard, "companyId" | "technologies" | "countries">[]> => {
+    if (companyIds.length === 0) {
+      return []
+    }
+
+    const rows = await db.job.findMany({
+      where: companyJobsWhere(companyIds, options),
+      select: { companyId: true, technologies: true, countries: true },
+    })
+    return rows.map((row) => ({
+      companyId: row.companyId,
+      technologies: toStringArray("technologies", row.technologies),
+      countries: toStringArray("countries", row.countries),
+    }))
+  },
+
   countByCompanyIds: async (
     companyIds: string[],
     options?: CompanyJobsOptions,
