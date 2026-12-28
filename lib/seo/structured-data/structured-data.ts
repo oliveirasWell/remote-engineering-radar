@@ -1,7 +1,7 @@
 import { REPOSITORY_URL } from "@/components/site/constants"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { EN_MESSAGES, messagesFor, type Locale } from "@/lib/i18n/messages"
-import { REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
+import { JOB_MAX_AGE_MS, REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
 import type { ReportJobDetail } from "@/lib/report/types"
 import { siteOrigin } from "../site-origin/site-origin"
 import { COUNTRY_NAMES, SNIPPET_ONLY_SOURCES } from "./constants"
@@ -82,6 +82,10 @@ export const jobPostingData = (job: ReportJobDetail) => {
     title: job.title,
     description: toHtml(description),
     datePosted: job.postedAt.toISOString(),
+    // The detail page 404s once the listing is older than this.
+    validThrough: new Date(job.postedAt.getTime() + JOB_MAX_AGE_MS).toISOString(),
+    // Applications happen on the source's site, never on this one.
+    directApply: false,
     hiringOrganization: {
       "@type": "Organization",
       name,

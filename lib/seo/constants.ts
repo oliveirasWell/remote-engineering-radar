@@ -11,6 +11,8 @@ export const MIN_INDEXABLE_JOBS = 10
 
 export const GUIDE_PATH = "/how-it-works"
 export const PRIVACY_PATH = "/privacy"
+export const TERMS_PATH = "/terms"
+export const CONTACT_PATH = "/contact"
 
 /**
  * Each job takes one URL per language, so this keeps the single file well
