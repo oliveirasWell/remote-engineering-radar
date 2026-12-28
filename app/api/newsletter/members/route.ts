@@ -26,15 +26,14 @@ export const GET = async (request: Request) => {
   }
   const subscription = await getDb().newsletterSubscription.findUnique({
     where: { email: normalizeEmail(email) },
+    select: { focus: true, country: true, locale: true, confirmedAt: true },
   })
-  return subscription?.confirmedAt && subscription.focus
-    ? Response.json({
-        subscribed: true,
-        focus: subscription.focus,
-        country: subscription.country,
-        locale: subscription.locale,
-      })
-    : Response.json({ subscribed: false })
+  const { confirmedAt, focus, country, locale } = subscription ?? {}
+  return Response.json(
+    confirmedAt && focus ? { subscribed: true, focus, country, locale } : { subscribed: false },
+    // One reader's data: nothing between the two apps may keep it.
+    { headers: { "Cache-Control": "no-store" } },
+  )
 }
 
 export const PUT = async (request: Request) => {

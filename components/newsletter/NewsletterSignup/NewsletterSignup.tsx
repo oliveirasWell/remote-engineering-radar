@@ -1,13 +1,15 @@
 "use client"
 
 import { useId, useState } from "react"
-import { Button, Input, Select } from "@oliveiraswell/ds"
+import { Button, buttonVariants, Input, Select } from "@oliveiraswell/ds"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import {
   JOB_FOCUS_FILTER_OPTIONS,
   type JobCountrySlug,
   type JobFocusSlug,
 } from "@/lib/jobs/constants"
+import { areaNewsletterUrl } from "@/lib/area/area-url/area-url"
+import { laneLabel } from "@/lib/jobs/lane-label/lane-label"
 
 type NewsletterSignupProps = {
   /** Whether this deployment can send the confirmation email. */
@@ -82,47 +84,36 @@ const SubscribeForm = ({ focus, country }: Pick<NewsletterSignupProps, "focus" |
   )
 }
 
-/**
- * The members area signs the reader in and manages the digest; this link
- * carries the lane the reader is looking at. A plain anchor: another app.
- */
-const AreaEmailLink = ({
-  areaUrl,
-  focus,
-  country,
-}: Pick<NewsletterSignupProps, "focus" | "country"> & { areaUrl: string }) => {
+/** The members area, when configured, replaces the on-page form. */
+export const NewsletterSignup = ({ enabled, focus, country, context }: NewsletterSignupProps) => {
   const { locale, messages } = useI18n()
-  const url = new URL("/newsletter", areaUrl)
-  if (focus) {
-    url.searchParams.set("focus", focus)
+  const titleId = useId()
+  const areaHref = areaNewsletterUrl({ focus, country, locale })
+  if (!areaHref && !enabled) {
+    return null
   }
-  if (country) {
-    url.searchParams.set("country", country)
-  }
-  url.searchParams.set("locale", locale)
-  return (
+  const lane = laneLabel(messages, { focus, country })
+  const laneNote = lane ? (
+    <p className="text-sm text-muted-foreground">{messages.newsletter.laneScope(lane)}</p>
+  ) : null
+  // The members area signs the reader in and manages the digest; the link
+  // carries the lane the reader is looking at. A plain anchor: another app.
+  const link = areaHref ? (
     <a
-      href={url.toString()}
+      href={areaHref}
       rel="nofollow"
-      className="inline-flex min-h-[44px] items-center self-start font-medium text-foreground underline underline-offset-2"
+      className={buttonVariants({ variant: "primary", className: "mt-2 self-start" })}
     >
       {messages.newsletter.emailInArea}
     </a>
-  )
-}
-
-/** The members area, when configured, replaces the on-page form. */
-export const NewsletterSignup = ({ enabled, focus, country, context }: NewsletterSignupProps) => {
-  const { messages } = useI18n()
-  const titleId = useId()
-  // Inlined at build time; set only where the members area is live.
-  const areaUrl = process.env.NEXT_PUBLIC_AREA_URL
-  if (!areaUrl && !enabled) {
-    return null
-  }
-  const link = areaUrl ? <AreaEmailLink areaUrl={areaUrl} focus={focus} country={country} /> : null
+  ) : null
   if (link && !context) {
-    return link
+    return (
+      <div className="flex flex-col">
+        {laneNote}
+        {link}
+      </div>
+    )
   }
   const { title, description } = context
     ? messages.newsletter.contexts[context]
@@ -133,11 +124,7 @@ export const NewsletterSignup = ({ enabled, focus, country, context }: Newslette
         {title}
       </h2>
       <p className="text-sm text-muted-foreground">{description}</p>
-      {context && country ? (
-        <p className="text-sm text-muted-foreground">
-          {messages.newsletter.countryScope(messages.countries[country])}
-        </p>
-      ) : null}
+      {laneNote}
       {link ?? <SubscribeForm focus={focus} country={country} />}
     </section>
   )

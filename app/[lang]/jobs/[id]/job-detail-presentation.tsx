@@ -2,6 +2,7 @@
 
 import { TEXT_LINK, TOUCH_LINK } from "@/components/site/constants"
 import Link from "next/link"
+import { areaSaveUrl } from "@/lib/area/area-url/area-url"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { jobSourceLabel } from "@/lib/jobs/source-labels/source-labels"
@@ -31,20 +32,17 @@ export const JobDetailReport = ({
   const { jobDetail } = messages
   const reasons = new Map(Object.entries(messages.jobReasons))
   const listing = data.job.description?.trim() ?? ""
-  // Inlined at build time; the area is a separate application.
-  const areaUrl = process.env.NEXT_PUBLIC_AREA_URL
+  const saveUrl = areaSaveUrl()
 
   return (
     <>
       <PageTitle as="h1">{data.job.title}</PageTitle>
       <p className="text-sm text-foreground">{jobDetail.score(data.job.score)}</p>
-      {areaUrl ? (
+      {saveUrl ? (
         // A GET form, not a link: crawlers follow one unique href per job.
-        <form action={`${areaUrl}/save`} method="get">
+        <form action={saveUrl} method="get">
           <input type="hidden" name="job" value={data.job.id} />
-          <Button type="submit" variant="link" className="min-h-touch font-medium text-foreground">
-            {jobDetail.save}
-          </Button>
+          <Button type="submit">{jobDetail.save}</Button>
         </form>
       ) : null}
       <JobCard job={data.job} headingAs="h2" />

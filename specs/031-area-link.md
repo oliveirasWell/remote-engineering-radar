@@ -15,6 +15,14 @@ project) from the radar's header.
 - When it is unset or empty, no link renders.
 - Copy: `navigation.area` — en `Area`, pt-BR `Área`.
 
+## Lane handoff
+
+- `lib/area/area-url` is the only reader of `NEXT_PUBLIC_AREA_URL`. A blank or
+  non-`http(s)` value counts as unset.
+- The email link opens `/newsletter` with `focus`, `country`, and `locale`, and
+  names the lane it carries. `/jobs` offers it on single-filter hubs and on any
+  view filtered by focus or country.
+
 ## Verification
 
 `components/site/SiteHeader/SiteHeader.test.tsx`: the link is the last one in the
