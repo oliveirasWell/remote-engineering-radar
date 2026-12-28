@@ -14,7 +14,14 @@ export const PrivacyContent = () => {
   const facts = [
     { label: privacy.cookieLabel, value: LOCALE_COOKIE },
     ...(measurementId ? [{ label: privacy.analyticsLabel, value: measurementId }] : []),
-    { label: messages.about.contactEmailLabel, value: CONTACT_EMAIL },
+    {
+      label: messages.about.contactEmailLabel,
+      value: (
+        <a href={`mailto:${CONTACT_EMAIL}`} className={EDITORIAL_LINK}>
+          {CONTACT_EMAIL}
+        </a>
+      ),
+    },
   ]
 
   return (
@@ -23,15 +30,7 @@ export const PrivacyContent = () => {
         {facts.map(({ label, value }) => (
           <div key={label}>
             <dt className="font-medium">{label}</dt>
-            <dd className="text-muted-foreground">
-              {label === messages.about.contactEmailLabel ? (
-                <a href={`mailto:${value}`} className={EDITORIAL_LINK}>
-                  {value}
-                </a>
-              ) : (
-                value
-              )}
-            </dd>
+            <dd className="text-muted-foreground">{value}</dd>
           </div>
         ))}
       </dl>
