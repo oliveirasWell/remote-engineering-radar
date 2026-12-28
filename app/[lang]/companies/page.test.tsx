@@ -39,6 +39,17 @@ describe.each(LOCALES)("CompaniesPage in %s", (lang) => {
     expect(screen.getByText(`React · ${countries.brazil}`)).toBeInTheDocument()
   })
 
+  it("offers the job list when no company has open roles", async () => {
+    vi.mocked(getCompanyDirectoryData).mockResolvedValue([])
+
+    render(<I18nProvider locale={lang}>{await CompaniesPage({ params })}</I18nProvider>)
+
+    expect(screen.getByRole("link", { name: messagesFor(lang).report.browseJobs })).toHaveAttribute(
+      "href",
+      localizedPath(lang, "/jobs"),
+    )
+  })
+
   it("names its canonical URL and every language version", async () => {
     await expect(generateMetadata({ params })).resolves.toMatchObject({
       title: messagesFor(lang).companies.title,

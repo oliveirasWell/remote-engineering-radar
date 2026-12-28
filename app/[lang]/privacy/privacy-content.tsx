@@ -1,11 +1,12 @@
 "use client"
 
+import { TEXT_LINK } from "@/components/site/constants"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { editorialFor } from "@/lib/i18n/editorial"
 import { LOCALE_COOKIE } from "@/lib/i18n/messages"
 import { gaMeasurementId } from "@/components/observability/GoogleAnalytics/constants"
 import { CONTACT_EMAIL } from "@/components/site/constants"
-import { EDITORIAL_LINK, EditorialPage } from "@/components/editorial/EditorialPage/EditorialPage"
+import { EditorialPage } from "@/components/editorial/EditorialPage/EditorialPage"
 
 export const PrivacyContent = () => {
   const { locale, messages } = useI18n()
@@ -17,7 +18,7 @@ export const PrivacyContent = () => {
     {
       label: messages.about.contactEmailLabel,
       value: (
-        <a href={`mailto:${CONTACT_EMAIL}`} className={EDITORIAL_LINK}>
+        <a href={`mailto:${CONTACT_EMAIL}`} className={TEXT_LINK}>
           {CONTACT_EMAIL}
         </a>
       ),

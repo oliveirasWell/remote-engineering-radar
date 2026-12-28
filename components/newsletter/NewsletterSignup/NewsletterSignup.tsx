@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
-import { Button, Input } from "@oliveiraswell/ds"
+import { Button, Input, Select } from "@oliveiraswell/ds"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import {
   JOB_FOCUS_FILTER_OPTIONS,
@@ -58,16 +58,16 @@ const SubscribeForm = ({ focus, country }: Pick<NewsletterSignupProps, "focus" |
         {focus ? null : (
           <label className="flex flex-col gap-1 text-sm">
             {messages.jobs.focusLabel}
-            <select name="focus" className="rounded border border-border bg-card px-3 py-2">
+            <Select name="focus">
               {JOB_FOCUS_FILTER_OPTIONS.map(({ slug }) => (
                 <option key={slug} value={slug}>
                   {messages.focus[slug]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
-        <label className="flex flex-1 flex-col gap-1 text-sm">
+        <label className="flex flex-1 basis-56 flex-col gap-1 text-sm">
           {messages.newsletter.email}
           <Input name="email" type="email" required maxLength={254} autoComplete="email" />
         </label>
@@ -128,7 +128,7 @@ export const NewsletterSignup = ({ enabled, focus, country, context }: Newslette
     ? messages.newsletter.contexts[context]
     : messages.newsletter
   return (
-    <section aria-labelledby={titleId} className="rounded border border-border bg-card p-4">
+    <section aria-labelledby={titleId} className="border border-border bg-card p-4">
       <h2 id={titleId} className="font-semibold">
         {title}
       </h2>

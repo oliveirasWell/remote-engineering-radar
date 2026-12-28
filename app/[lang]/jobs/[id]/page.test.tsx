@@ -95,6 +95,7 @@ describe("JobDetailPage translation", () => {
         PORTUGUESE_JOBS_PATH,
       )
       expect(screen.getByRole("heading", { level: 1, name: data.job.title })).toBeInTheDocument()
+      expect(screen.getByRole("heading", { level: 2, name: data.job.title })).toBeInTheDocument()
       expect(screen.getByRole("heading", { name: jobDetail.reasonsTitle })).toBeInTheDocument()
       expect(screen.getByText(detailJob.description ?? "")).toBeInTheDocument()
       for (const reason of data.job.reasons) {

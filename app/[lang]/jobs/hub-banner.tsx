@@ -1,5 +1,6 @@
 "use client"
 
+import { TEXT_LINK } from "@/components/site/constants"
 import Link from "next/link"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { companyPath } from "@/lib/companies/company-path"
@@ -44,15 +45,18 @@ export const HubBanner = ({ filter, stats }: { filter: IndexableFilter; stats: H
   ]
 
   return (
-    <section aria-labelledby="hub-title" className="space-y-2 text-sm">
+    <section
+      aria-labelledby="hub-title"
+      className="space-y-3 border border-border bg-card p-4 text-sm"
+    >
       <h2 id="hub-title" className="text-xl font-semibold">
         {title}
       </h2>
       <p className="text-muted-foreground">
         {description} <span>{hub.curation}</span>
       </p>
-      <p className="font-semibold">{hub.totalJobs(stats.total)}</p>
-      <dl className="space-y-1">
+      <p className="font-semibold tabular-nums">{hub.totalJobs(stats.total)}</p>
+      <dl className="space-y-2 tabular-nums">
         <div>
           <dt className="font-semibold">{hub.topCompanies}</dt>
           <dd>
@@ -61,7 +65,7 @@ export const HubBanner = ({ filter, stats }: { filter: IndexableFilter; stats: H
                 <li key={company.slug}>
                   <Link
                     href={localizedPath(locale, companyPath(company.slug))}
-                    className="underline underline-offset-2"
+                    className={TEXT_LINK}
                   >
                     {company.name}
                   </Link>{" "}

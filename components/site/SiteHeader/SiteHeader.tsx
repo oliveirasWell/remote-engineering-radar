@@ -1,5 +1,7 @@
 "use client"
 
+import { TOUCH_LINK } from "@/components/site/constants"
+import { NavLink } from "@/components/site/NavLink/NavLink"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense } from "react"
@@ -8,9 +10,6 @@ import { LanguageLinks, LanguagePicker } from "@/components/i18n/LanguagePicker/
 import { localizedPath, unlocalizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { SiteWordmark } from "@/components/site/SiteWordmark/SiteWordmark"
 import { GUIDE_PATH } from "@/lib/seo/constants"
-
-const LINK_CLASS_NAME =
-  "inline-flex min-h-[44px] items-center text-muted-foreground underline underline-offset-2"
 
 const NavigationLinks = ({ pathname }: { pathname?: string | null }) => {
   const { locale, messages } = useI18n()
@@ -33,22 +32,17 @@ const NavigationLinks = ({ pathname }: { pathname?: string | null }) => {
         const selected = sharedPath === href || (href !== "/" && sharedPath?.startsWith(`${href}/`))
 
         return (
-          <Link
+          <NavLink
             key={href}
             href={localizedPath(locale, href)}
-            aria-current={selected ? "page" : undefined}
-            className={
-              selected
-                ? "inline-flex min-h-[44px] items-center font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]"
-                : LINK_CLASS_NAME
-            }
+            current={selected ? "page" : undefined}
           >
             {label}
-          </Link>
+          </NavLink>
         )
       })}
       {areaUrl ? (
-        <a href={areaUrl} rel="nofollow" className={LINK_CLASS_NAME}>
+        <a href={areaUrl} rel="nofollow" className={TOUCH_LINK}>
           {messages.navigation.area}
         </a>
       ) : null}
@@ -62,7 +56,7 @@ export const SiteHeader = () => {
   const { locale } = useI18n()
   return (
     <header className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4">
-      <Link href={localizedPath(locale, "/")} className="inline-flex items-center">
+      <Link href={localizedPath(locale, "/")} className="inline-flex min-h-touch items-center">
         <SiteWordmark className="text-base" />
       </Link>
       <div className="flex flex-wrap items-center gap-4">

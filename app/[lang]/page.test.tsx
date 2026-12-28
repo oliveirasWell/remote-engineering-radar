@@ -293,6 +293,10 @@ describe("home country tabs", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.queryByText(TEST_REPORT_ERROR_MESSAGE)).not.toBeInTheDocument()
     expect(screen.getByText(messages.report.emptyCompanies)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: messages.report.browseJobs })).toHaveAttribute(
+      "href",
+      localizedPath(I18N_TEST.portuguese, "/jobs"),
+    )
     expect(screen.getByText(messages.report.updated("—"))).toBeInTheDocument()
     for (const option of JOB_COUNTRY_FILTER_OPTIONS) {
       expect(screen.getByRole("link", { name: messages.countries[option.slug] })).toHaveAttribute(

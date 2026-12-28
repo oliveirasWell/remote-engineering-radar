@@ -1,5 +1,7 @@
 "use client"
 
+import { TOUCH_LINK } from "@/components/site/constants"
+import { Button } from "@oliveiraswell/ds"
 import Link from "next/link"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
@@ -13,9 +15,10 @@ import { hiddenJobsStore } from "./hidden-jobs-store"
 
 type JobCardProps = {
   job: ReportJobCard & { company?: { slug: string } | null }
+  headingAs?: "h2" | "h3"
 }
 
-export const JobCard = ({ job }: JobCardProps) => {
+export const JobCard = ({ job, headingAs: Heading = "h3" }: JobCardProps) => {
   const {
     locale,
     messages: { jobCard, remote, report },
@@ -80,14 +83,14 @@ export const JobCard = ({ job }: JobCardProps) => {
 
   return (
     <article className="border-b border-border py-5">
-      <h3 className="text-lg font-semibold tracking-tight">
+      <Heading className="text-lg font-semibold tracking-tight">
         <Link
           href={localizedPath(locale, `/jobs/${job.id}`)}
           className="text-muted-foreground underline underline-offset-2"
         >
           {job.title}
         </Link>
-      </h3>
+      </Heading>
       <p className="mt-1 text-sm text-muted-foreground">
         {companySlug ? (
           <Link
@@ -112,25 +115,26 @@ export const JobCard = ({ job }: JobCardProps) => {
             : (job.postedAt?.toISOString().slice(0, 10) ?? report.unknownTime)}
         </time>
       </p>
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-1 flex flex-wrap items-center gap-x-4">
         {isSafeExternalUrl(job.url) ? (
           <a
             href={job.url}
             target="_blank"
             rel="noreferrer"
-            className="text-sm text-muted-foreground underline underline-offset-2"
+            className={`${TOUCH_LINK} text-sm`}
             onClick={handleViewOriginal}
           >
             {jobCard.viewOriginal}
           </a>
         ) : null}
-        <button
+        <Button
+          variant="link"
           type="button"
-          className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline disabled:opacity-50"
+          className="min-h-touch text-sm no-underline hover:text-foreground hover:underline"
           onClick={handleHide}
         >
           {jobCard.hideAction}
-        </button>
+        </Button>
       </div>
       {clickCount > 0 ? (
         <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">

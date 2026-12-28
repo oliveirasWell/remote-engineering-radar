@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
+import { TEXT_LINK, TOUCH_LINK } from "@/components/site/constants"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache, Suspense } from "react"
-import { EditorialPage, EDITORIAL_LINK } from "@/components/editorial/EditorialPage/EditorialPage"
+import { EditorialPage } from "@/components/editorial/EditorialPage/EditorialPage"
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 import { ReportLoading } from "@/components/report/ReportLoading/ReportLoading"
 import { JsonLd } from "@/components/seo/JsonLd/JsonLd"
@@ -93,7 +94,7 @@ const WeeklyReportBody = async ({ params }: WeeklyReportPageProps) => {
     <EditorialPage title={reports.weekTitle(report.week)} introduction={description} sections={[]}>
       <JsonLd data={reportBreadcrumbData(report, locale)} />
       <JsonLd data={reportArticleData(report, description, locale)} />
-      <div className="space-y-1">
+      <div className="space-y-1 border border-border bg-card p-4 tabular-nums">
         <p className="text-xl font-semibold">{reports.jobCount(report.total)}</p>
         {report.inProgress ? <p className="text-sm">{reports.inProgress}</p> : null}
       </div>
@@ -102,11 +103,11 @@ const WeeklyReportBody = async ({ params }: WeeklyReportPageProps) => {
         .map(({ title, items }) => (
           <section key={title} className="space-y-3">
             <h2 className="text-xl font-semibold">{title}</h2>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
               {items.map(({ label, path, count }) => (
                 <li key={label}>
                   {path ? (
-                    <Link href={localizedPath(locale, path)} className={EDITORIAL_LINK}>
+                    <Link href={localizedPath(locale, path)} className={TEXT_LINK}>
                       {label}
                     </Link>
                   ) : (
@@ -121,7 +122,7 @@ const WeeklyReportBody = async ({ params }: WeeklyReportPageProps) => {
       <p className="text-sm text-muted-foreground">{reports.method}</p>
       <NewsletterSignup context="report" enabled={newsletterEnabled()} />
       <p>
-        <Link href={localizedPath(locale, REPORTS_PATH)} className={EDITORIAL_LINK}>
+        <Link href={localizedPath(locale, REPORTS_PATH)} className={TOUCH_LINK}>
           {reports.back}
         </Link>
       </p>

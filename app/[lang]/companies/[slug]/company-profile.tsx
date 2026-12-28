@@ -1,5 +1,6 @@
 "use client"
 
+import { TOUCH_LINK } from "@/components/site/constants"
 import { PageTitle } from "@oliveiraswell/ds"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
@@ -28,13 +29,13 @@ export const CompanyProfileReport = ({
     <>
       <header className="flex flex-col gap-2">
         <PageTitle as="h1">{company.name}</PageTitle>
-        <p className="text-muted-foreground">{messages.home.openRoles(jobs.length)}</p>
+        <p className="text-muted-foreground tabular-nums">{messages.home.openRoles(jobs.length)}</p>
         {isSafeExternalUrl(company.websiteUrl) ? (
           <a
             href={company.websiteUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-sm text-muted-foreground underline underline-offset-2"
+            className={`${TOUCH_LINK} text-sm`}
           >
             {messages.companyCard.viewCompany}
           </a>

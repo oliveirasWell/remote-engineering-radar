@@ -1,16 +1,15 @@
 "use client"
 
+import { TEXT_LINK, TOUCH_LINK } from "@/components/site/constants"
 import Link from "next/link"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { jobSourceLabel } from "@/lib/jobs/source-labels/source-labels"
 import { JobCard } from "@/components/report/JobCard/JobCard"
 import { explanationForReason } from "@/lib/report/explanation-for-reason/explanation-for-reason"
-import { PageTitle } from "@oliveiraswell/ds"
+import { Alert, Button, PageTitle } from "@oliveiraswell/ds"
 import { GUIDE_PATH } from "@/lib/seo/constants"
 import type { JobDetailData } from "@/lib/report/get-jobs-page-data"
-
-const TEXT_LINK = "text-muted-foreground underline underline-offset-2"
 
 export const JobDetailReport = ({
   data,
@@ -22,11 +21,7 @@ export const JobDetailReport = ({
   const { locale, messages } = useI18n()
 
   if (hasError) {
-    return (
-      <p className="text-sm text-destructive" role="alert">
-        {messages.report.error}
-      </p>
-    )
+    return <Alert className="text-sm">{messages.report.error}</Alert>
   }
 
   if (!data.job) {
@@ -47,15 +42,12 @@ export const JobDetailReport = ({
         // A GET form, not a link: crawlers follow one unique href per job.
         <form action={`${areaUrl}/save`} method="get">
           <input type="hidden" name="job" value={data.job.id} />
-          <button
-            type="submit"
-            className="inline-flex min-h-[44px] cursor-pointer items-center font-medium text-foreground underline underline-offset-2"
-          >
+          <Button type="submit" variant="link" className="min-h-touch font-medium text-foreground">
             {jobDetail.save}
-          </button>
+          </Button>
         </form>
       ) : null}
-      <JobCard job={data.job} />
+      <JobCard job={data.job} headingAs="h2" />
       {data.job.reasons.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-xl font-semibold">{jobDetail.reasonsTitle}</h2>
@@ -95,10 +87,8 @@ export const JobDetailReport = ({
 export const JobDetailHeading = () => {
   const { locale, messages } = useI18n()
   return (
-    <p className="text-sm text-muted-foreground">
-      <Link href={localizedPath(locale, "/jobs")} className={TEXT_LINK}>
-        {messages.jobs.backToJobs}
-      </Link>
-    </p>
+    <Link href={localizedPath(locale, "/jobs")} className={`${TOUCH_LINK} text-sm`}>
+      {messages.jobs.backToJobs}
+    </Link>
   )
 }
