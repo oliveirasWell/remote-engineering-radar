@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { existsSync } from "node:fs"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { renderToString } from "react-dom/server"
 import { notFound, usePathname, useSearchParams } from "next/navigation"
@@ -73,6 +74,10 @@ afterEach(() => {
 })
 
 describe("share image", () => {
+  it("is served from public/, so routes outside [lang] declare no share image", () => {
+    expect(existsSync(`public${SHARE_IMAGE.url}`)).toBe(true)
+  })
+
   it.each([I18N_TEST.english, I18N_TEST.portuguese] as const)(
     "gives every %s page an image with its size and localized alt text",
     async (lang) => {

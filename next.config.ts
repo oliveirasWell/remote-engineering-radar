@@ -5,6 +5,7 @@ import { hostRedirects } from "./lib/seo/host-redirects/host-redirects"
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  partialPrefetching: true,
   // Keep document status codes for missing jobs and failed metadata reads.
   htmlLimitedBots: /.*/,
   reactCompiler: true,

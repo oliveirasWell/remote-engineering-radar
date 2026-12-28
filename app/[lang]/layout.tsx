@@ -35,7 +35,7 @@ export const generateMetadata = async ({ params }: LangParams): Promise<Metadata
     description: app.description,
     // Title and description are intentionally omitted here so Next inherits each
     // route's own values. This object replaces the parent segment's openGraph,
-    // including the image app/opengraph-image.jpg adds there, so name it again.
+    // so it names the share image too.
     openGraph: {
       type: "website",
       siteName: app.name,

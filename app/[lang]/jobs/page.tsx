@@ -43,19 +43,23 @@ export const generateMetadata = async ({
 }: JobsPageProps & {
   params: Promise<{ lang: string }>
 }): Promise<Metadata> => {
-  const { filters } = await readResults(await searchParams)
-  return searchMetadata(
-    "jobs",
-    "/jobs",
-    { ...filters, limit: undefined },
-    await routeLocale(params),
-  )
+  const query = await searchParams
+  const locale = await routeLocale(params)
+  // The listing is read here too, so a failed read still sets the document status.
+  const [, metadata] = await Promise.all([
+    readResults(query),
+    searchMetadata("jobs", "/jobs", { ...parseJobFilters(query), limit: undefined }, locale),
+  ])
+  return metadata
 }
 
 const JobsResults = async ({ searchParams }: JobsPageProps) => {
-  const { filters, data } = await readResults(await searchParams)
-  const hub = singleIndexableFilter({ ...filters, limit: undefined })
-  const stats = hub && reportDatabaseConfigured() ? await getHubStats(hub) : undefined
+  const query = await searchParams
+  const hub = singleIndexableFilter({ ...parseJobFilters(query), limit: undefined })
+  const [{ filters, data }, stats] = await Promise.all([
+    readResults(query),
+    hub && reportDatabaseConfigured() ? getHubStats(hub) : undefined,
+  ])
   const shownHub = stats?.total ? hub : undefined
   return (
     <>

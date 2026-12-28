@@ -55,6 +55,19 @@ describe("JobsPage", () => {
     vi.mocked(getHubStats).mockReset().mockResolvedValue(HUB_STATS)
   })
 
+  it("requests hub stats while the listing is still loading", async () => {
+    const listing = Promise.withResolvers<{ jobs: []; total: number }>()
+    vi.mocked(getJobsPageData).mockReturnValue(listing.promise)
+    const pending = resolvePageSection(
+      JobsPage({ searchParams: Promise.resolve({ country: "brazil" }) }),
+    )
+
+    await vi.waitFor(() => expect(getHubStats).toHaveBeenCalledOnce())
+
+    listing.resolve({ jobs: [], total: 0 })
+    await pending
+  })
+
   it.each([
     ["en", { country: "brazil" }],
     ["pt-BR", { country: "brazil" }],
