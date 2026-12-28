@@ -22,3 +22,8 @@ and the loader script ran on every page.
 ## Follow-up outside the repository
 
 Remove the site from the AdSense account so it stops expecting `ads.txt`.
+
+## Update
+
+`/ads.txt` is back as an opt-in route driven by `ADSENSE_PUBLISHER_ID`; no ad
+script or placement returned.

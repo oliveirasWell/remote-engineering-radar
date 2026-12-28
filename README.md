@@ -129,15 +129,27 @@ Human page views can be counted with Google Analytics 4. Set
 tag is also skipped unless `VERCEL_ENV` is `production`. Without the variable,
 the site renders as usual and loads no Analytics script.
 
-## AdSense
+## Custom domain
 
-The public publisher ID, the header unit, and [`public/ads.txt`](public/ads.txt)
-are configured in [`lib/marketing/adsense.ts`](lib/marketing/adsense.ts). The
-header unit is a responsive display ad above the site header on every page.
-The home banner slot is still empty; set it there when the unit exists. Empty
-slots suppress their ads in production. Preview deployments (including beta)
-show a compact black labeled placeholder until a slot is configured, without
-requesting that ad. A configured unit that Google marks `unfilled` collapses
-to the same small dark bar instead of keeping an empty iframe. The script
-loads in every environment; ad delivery still depends on Google's site
-approval. Verify `/ads.txt` on the approved site.
+`SITE_URL` is the canonical origin for metadata, JSON-LD, the sitemap,
+`robots.txt`, and newsletter links. Unset, it is
+`https://remote-engineering-radar.vercel.app`. To move to
+`https://remote-engineering-radar.me`:
+
+1. Add the domain and `www` to the Vercel project, point DNS, and wait until
+   both serve HTTPS.
+2. Set `SITE_URL=https://remote-engineering-radar.me` in Vercel **Production**
+   and redeploy. Redirects are computed at build time.
+3. Set the same value as the `SITE_URL` variable of the GitHub
+   `production-ingestion` environment, used by the digest.
+
+A `SITE_URL` outside `vercel.app` answers the legacy host and `www` with a 301
+to it, keeping path and query. `/api/*` is not redirected, so unsubscribe links
+in delivered emails and server-to-server callers keep working; move those
+callers to the new origin when convenient.
+
+## Ads
+
+`/ads.txt` is served when `ADSENSE_PUBLISHER_ID` is set (`pub-...` or
+`ca-pub-...`) and returns 404 otherwise. Set it in Vercel and redeploy. The site
+loads no ad script ([SPEC-038](specs/038-remove-adsense.md)).
