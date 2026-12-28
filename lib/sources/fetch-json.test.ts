@@ -10,6 +10,8 @@ import {
 
 // About the size of the largest public board measured (OpenAI on Ashby).
 const LARGE_BOARD_BYTES = 15_000_000
+// pointclickcare on Lever took 19 s to download.
+const SLOW_BOARD_DOWNLOAD_MS = 20_000
 
 describe("fetchWithRetry", () => {
   afterEach(() => {
@@ -245,5 +247,28 @@ describe("readJsonResponse", () => {
 
     await bodyResult
     expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+  })
+
+  it("reads a whole board that takes 20 seconds to download", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              setTimeout(() => {
+                controller.enqueue(new TextEncoder().encode('{"ok":true}'))
+                controller.close()
+              }, SLOW_BOARD_DOWNLOAD_MS)
+            },
+          }),
+        ),
+    )
+
+    const response = await fetchWithRetry("https://example.com", fetchMock)
+    const bodyResult = expect(readJsonResponse(response)).resolves.toEqual({ ok: true })
+    await vi.advanceTimersByTimeAsync(SLOW_BOARD_DOWNLOAD_MS)
+
+    await bodyResult
   })
 })

@@ -69,6 +69,7 @@ model Job {
   @@unique([source, sourceJobId], map: "jobs_source_source_job_id_unique")
   @@index([companyId], map: "jobs_company_id_idx")
   @@index([isActive, score, postedAt], map: "jobs_active_score_posted_at_idx")
+  @@index([isActive, remotePolicy, firstSeenAt], map: "jobs_active_remote_policy_first_seen_at_idx")
   @@map("jobs")
 }
 

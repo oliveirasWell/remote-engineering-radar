@@ -120,4 +120,17 @@ describe("readLatestIngestNewJobs", () => {
       completedAt,
     })
   })
+
+  // A sequential scan of jobs took seconds in production.
+  it("can count new jobs through an index on first_seen_at", async () => {
+    const db = await createTestDb()
+
+    const indexes = await db.$queryRaw<{ indexdef: string }[]>`
+      SELECT indexdef FROM pg_indexes WHERE tablename = 'jobs'
+    `
+
+    expect(indexes.map(({ indexdef }) => indexdef)).toContainEqual(
+      expect.stringContaining("(is_active, remote_policy, first_seen_at)"),
+    )
+  })
 })
