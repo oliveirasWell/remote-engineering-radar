@@ -51,6 +51,10 @@ afterEach(() => {
 })
 
 describe("JobsPage", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   beforeEach(() => {
     vi.mocked(getJobsPageData).mockReset().mockResolvedValue({ jobs: [], total: 0 })
     vi.mocked(getHubStats).mockReset().mockResolvedValue(HUB_STATS)
@@ -124,7 +128,6 @@ describe("JobsPage", () => {
       "href",
       `https://area.example/newsletter?focus=${JOB_FOCUS_CLOUD_OPS}&country=brazil&locale=en`,
     )
-    vi.unstubAllEnvs()
   })
 
   it("translates the static heading and streaming fallback", () => {

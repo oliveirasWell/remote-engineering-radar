@@ -8,7 +8,8 @@ import {
   type JobCountrySlug,
   type JobFocusSlug,
 } from "@/lib/jobs/constants"
-import { areaNewsletterUrl } from "@/lib/area/area-url/area-url"
+import { areaUrl } from "@/lib/area/area-url/area-url"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import { laneLabel } from "@/lib/jobs/lane-label/lane-label"
 
 type NewsletterSignupProps = {
@@ -80,7 +81,7 @@ const SubscribeForm = ({ focus, country }: Pick<NewsletterSignupProps, "focus" |
 export const NewsletterSignup = ({ enabled, focus, country, context }: NewsletterSignupProps) => {
   const { locale, messages } = useI18n()
   const titleId = useId()
-  const areaHref = areaNewsletterUrl({ focus, country, locale })
+  const areaHref = areaUrl(withQuery("/newsletter", { focus, country, locale }))
   if (!areaHref && !enabled) {
     return null
   }
