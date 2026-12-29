@@ -1,10 +1,18 @@
 import type { ClassificationVocabulary } from "./types"
 
-/**
- * "Modelo de trabalho: híbrido", "regime remoto". Not a bare "trabalho":
- * benefit blurbs say "cultura de trabalho híbrido" on remote jobs.
- */
 const WORK_MODEL = String.raw`\b(?:modelo|regime)(?:\s+de\s+trabalho)?\s*:?\s*["“”']?`
+
+const NON_SOFTWARE_ENGINEERING = [
+  "civil",
+  "mecanic",
+  "eletric",
+  "quimic",
+  "agronom",
+  String.raw`de\s+(?:vendas|producao|obras|seguranca\s+do\s+trabalho)`,
+].join("|")
+
+const LEADERSHIP = String.raw`(?:gerente|coordenador(?:a|\(a\))?|diretor(?:a|\(a\))?|head|lider)`
+const DATA_AI = String.raw`(?:ciencia\s+de\s+dados|dados|ia|inteligencia\s+artificial|aprendizado\s+de\s+maquina)`
 
 export const PT_VOCABULARY: ClassificationVocabulary = {
   remote: {
@@ -34,7 +42,6 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
     staff: [],
     senior: [],
   },
-  // "Pleno domínio" and "estágio do negócio" are ordinary phrases in a body.
   seniorityTitle: {
     junior: [/\bestagi(?:o|ari[oa])\b/i],
     mid: [/\bpleno\b/i],
@@ -55,7 +62,6 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
     /\brotulador(?:a|\(a\))?(?=\W|$)/i,
   ],
   annotationText: [/\banotacao\s+de\s+dados\b/i, /\brotulagem\s+de\s+dados\b/i],
-  // Never a bare "PO": SAP titles use it for Process Orchestration.
   productTitle: [
     /\b(?:gerente|coordenador(?:a|\(a\))?|diretor(?:a|\(a\))?|head|lider)\s+de\s+produtos?\b/i,
     /\bgestao\s+de\s+produtos?\b/i,
@@ -67,7 +73,6 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
     /\b(?:aquisicao|atracao)\s+de\s+talentos\b/i,
   ],
   aiTitle: [
-    // Only after a Portuguese job noun: "Des Moines, IA" is Iowa.
     /\bia\b(?<=\b(?:engenheir|desenvolvedor|arquitet|cientista).*)/i,
     /\binteligencia\s+artificial\b/i,
     /\baprendizado\s+(?:de\s+maquina|profundo)\b/i,
@@ -76,10 +81,16 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
   ],
   forwardDeployedTitle: [/\b(?:ia|inteligencia\s+artificial)\s+aplicada\b/i],
   softwareTitle: [
-    /\bdesenvolvedor(?:a|\(a\))?(?=\W|$)/i,
+    /\bdesenvolvedor(?:a|\(a\))?(?=\W|$)(?!\s+de\s+negocios)/i,
     /\bprogramador(?:a|\(a\))?(?=\W|$)/i,
-    /\bengenheir[oa]\s+de\s+software\b/i,
+    new RegExp(String.raw`\bengenheir[oa]\b(?!(?:\(a\))?\s+(?:${NON_SOFTWARE_ENGINEERING}))`, "i"),
+    /\bengenharia\s+de\s+(?:software|dados|plataforma)\b/i,
+    /\barquitet[oa](?:\(a\))?\s+(?:de\s+)?(?:software|solucoes|sistemas|dados|cloud|nuvem|ti|seguranca|plataforma)\b/i,
     /\blider\s+tecnic[oa]\b/i,
+    /\banalista\s+(?:de\s+)?(?:sistemas|testes?|dados|programador|desenvolvimento\s+de\s+(?:sistemas|software))\b/i,
+    /\bcientista\s+de\s+dados\b/i,
+    new RegExp(String.raw`\b${LEADERSHIP}\s+de\s+${DATA_AI}\b`, "i"),
+    /\bseguranca\s+da\s+informacao\b/i,
   ],
   unrelatedRoleTitle: [
     /\brepresentante\s+comercial\b/i,

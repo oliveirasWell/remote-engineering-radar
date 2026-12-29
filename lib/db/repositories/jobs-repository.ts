@@ -211,7 +211,7 @@ const createData = (input: NewJob, now: Date): Prisma.JobUncheckedCreateInput =>
   isActive: input.isActive ?? true,
 })
 
-const chunkRows = <T>(rows: readonly T[], size: number): T[][] =>
+export const chunkRows = <T>(rows: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(rows.length / size) }, (_, index) =>
     rows.slice(index * size, index * size + size),
   )
@@ -539,27 +539,33 @@ export const createJobsRepository = (db: Db) => ({
       select: { companyId: true },
     }),
 
-  deactivateUnlisted: async (): Promise<{ companyId: string }[]> =>
-    db.job.updateManyAndReturn({
-      where: { isActive: true, NOT: IS_LISTED },
-      data: { isActive: false, updatedAt: new Date() },
-      select: { companyId: true },
-    }),
-
-  mergeHimalayasCountryCopies: async (): Promise<{ companyId: string }[]> =>
-    db.$queryRaw<{ companyId: string }[]>(Prisma.sql`
-      WITH copies AS (
+  mergeHimalayasCountryCopies: async ({ dryRun = false } = {}): Promise<
+    { companyId: string; sourceJobId: string }[]
+  > => {
+    const copies = Prisma.sql`
+      copies AS (
         SELECT id, location, countries, geographies,
           first_value(id) OVER (
             PARTITION BY company_id,
               btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')),
               (posted_at AT TIME ZONE 'UTC')::date
-            ORDER BY first_seen_at, posted_at, source_job_id COLLATE "C"
+            ORDER BY is_active DESC, first_seen_at, posted_at, source_job_id COLLATE "C"
           ) AS kept_id
         FROM jobs
-        WHERE is_active AND source = ${HIMALAYAS_SOURCE} AND posted_at IS NOT NULL
+        WHERE source = ${HIMALAYAS_SOURCE} AND posted_at IS NOT NULL
           AND btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')) <> ''
-      ),
+      )`
+    const extraCopy = Prisma.sql`jobs.id = copies.id AND copies.id <> copies.kept_id`
+    const returned = Prisma.sql`jobs.company_id AS "companyId", jobs.source_job_id AS "sourceJobId"`
+    if (dryRun) {
+      return db.$queryRaw(Prisma.sql`
+        WITH ${copies}
+        SELECT ${returned} FROM jobs JOIN copies ON ${extraCopy}
+      `)
+    }
+
+    return db.$queryRaw(Prisma.sql`
+      WITH ${copies},
       merged AS (
         SELECT kept_id,
           string_agg(DISTINCT part, ', ' ORDER BY part) AS location,
@@ -581,11 +587,11 @@ export const createJobsRepository = (db: Db) => ({
         FROM merged
         WHERE jobs.id = merged.kept_id
       )
-      UPDATE jobs SET is_active = false, updated_at = ${new Date()}
-      FROM copies
-      WHERE jobs.id = copies.id AND copies.id <> copies.kept_id
-      RETURNING jobs.company_id AS "companyId"
-    `),
+      DELETE FROM jobs USING copies
+      WHERE ${extraCopy}
+      RETURNING ${returned}
+    `)
+  },
 
   deactivateAggregatorTwins: async (): Promise<{ companyId: string }[]> =>
     db.$queryRaw<{ companyId: string }[]>(Prisma.sql`

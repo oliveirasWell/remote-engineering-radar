@@ -1,4 +1,5 @@
-import { classifyJob, shouldPersistClassifiedJob } from "./classify-job"
+import { classifyJob, isListedJob, shouldPersistClassifiedJob } from "./classify-job"
+import { HACKER_NEWS_SOURCE_NAME } from "../sources/hackernews/constants"
 
 const GEOGRAPHY_JOB_TITLE = "Senior React Engineer"
 const ACCENTED_SENIORITY_TITLES = [
@@ -53,8 +54,6 @@ const GUARDED_TECH_TITLES = [
   "Product Manager, Tax Platform",
   "AI Trainer - Registered Nurse",
   "SAP Business Warehouse and SAP Business Objects",
-  "Tutor de QA LATAM",
-  "Teacher/Lehrer (m/w/d) AWS Solutions Architect",
   "High School Computer Science Teacher",
 ]
 const AI_EVALUATION_TITLES = [
@@ -62,12 +61,7 @@ const AI_EVALUATION_TITLES = [
   "AI Tutor - Malay",
   "QLD Senior English Teacher - AI Content Reviewer",
 ]
-const NON_SOFTWARE_TITLES = [
-  "Tax Manager",
-  "Senior Data Scientist",
-  "Product Designer",
-  "Travel Coordinator",
-]
+const NON_SOFTWARE_TITLES = ["Tax Manager", "Product Designer", "Travel Coordinator"]
 const PRODUCT_MANAGER_TITLES = [
   "Senior Product Manager",
   "Technical Product Manager - Payments",
@@ -390,7 +384,7 @@ describe("classifyJob", () => {
           description: "Spark and Airflow",
         }),
       ),
-    ).toBe(false)
+    ).toBe(true)
     expect(
       shouldPersistClassifiedJob(
         classifyJob({
@@ -494,7 +488,7 @@ describe("classifyJob", () => {
     )
   })
 
-  it("still rejects a competing-stack role that merely mentions cloud tooling", () => {
+  it("keeps a competing-stack role off the platform lane but still persists it", () => {
     const result = classifyJob({
       title: "Senior Backend Engineer",
       description: "Java and Spring services deployed on Kubernetes.",
@@ -502,7 +496,7 @@ describe("classifyJob", () => {
 
     expect(result.roleFocus).not.toContain(PLATFORM_ROLE_FOCUS)
     expect(result.isUnrelatedStack).toBe(true)
-    expect(shouldPersistClassifiedJob(result)).toBe(false)
+    expect(shouldPersistClassifiedJob(result)).toBe(true)
   })
 
   it("puts an engineering role that produces AI training data on the annotation track", () => {
@@ -595,13 +589,13 @@ describe("classifyJob", () => {
       expect(classifyJob({ title }).roleFocus).not.toContain(SOFTWARE_ROLE_FOCUS)
     })
 
-    it("marks a role whose body names the React stack as software", () => {
+    it("does not mark a role as software because its body names the React stack", () => {
       expect(
         classifyJob({
           title: "Senior Consultant",
           description: "Build internal tools with React and TypeScript.",
         }).roleFocus,
-      ).toContain(SOFTWARE_ROLE_FOCUS)
+      ).not.toContain(SOFTWARE_ROLE_FOCUS)
     })
   })
 
@@ -621,5 +615,125 @@ describe("classifyJob", () => {
     const result = classifyJob({ title })
     expect(result.roleFocus).toContain(DATA_ANNOTATION_ROLE_FOCUS)
     expect(result.isUnrelatedRole).toBe(false)
+  })
+})
+
+const TECH_HEAVY_DESCRIPTION =
+  "Join our software engineering team: backend, frontend and fullstack developers shipping Node.js and TypeScript services on AWS."
+const LISTED_TITLES = [
+  "Engenheiro Fullstack Java & Angular Pleno",
+  "Analista de AppSec Sênior",
+  "SecOps Specialist",
+  "Application Security Lead",
+  "Information Security Analyst",
+  "Senior Data Engineer",
+  "Data Scientist",
+  "Cientista de Dados",
+  "QA Analyst",
+  "Analista de Testes",
+  "Software Tester",
+  "Solutions Architect",
+  "Arquiteto de Soluções",
+  "SRE",
+  "Analista DevOps",
+  "Senior SysAdmin",
+  "Database Administrator (DBA)",
+  "Java Back-end",
+  "Full Stack Java",
+  "Dev Python Pleno",
+  "Analista de Sistemas",
+  "Member of Technical Staff",
+  "Pessoa Desenvolvedora .NET",
+  "Desarrollador SAP ABAP Senior",
+  "Ingeniero de Automatización",
+  "Développeuse Java",
+  "Softwareentwickler (m/w/d)",
+  "Head of Machine Learning",
+  "Head of IT",
+  "Head of Engineering",
+  "VP of Engineering",
+  "Director of Engineering",
+  "Software Verification Specialist",
+  "Senior Embedded Software Designer",
+  "BackendEngineer, Source Code: Repository Services (Ruby)",
+  "Quality Assurance Engineer",
+  "Software Quality Assurance Specialist",
+  "QA Automation",
+  "SDET",
+  "Manager, Data Science - Marketplace Intelligence & Forecasting (Inference)",
+  "Data Science Manager",
+  "Director of Data Science",
+  "Head of Data",
+  "Head of AI",
+  "VP of Data Science",
+  "Engineering Manager, ML",
+  "Machine Learning Researcher - Narratologist",
+  "Gerente de Ciência de Dados",
+  "Head de Dados",
+]
+const UNLISTED_TITLES = [
+  "Junior Business Developer",
+  "Business Development Manager",
+  "Desenvolvedor de Negócios",
+  "Web Tracking Specialist",
+  "Software Sales Consultant",
+  "Mobile Marketing Coordinator",
+  "Finance Analyst",
+  "Customer Support Specialist",
+  "Content Writer",
+  "Product Designer",
+  "Curriculum Developer",
+  "Civil Engineer",
+  "Senior Mechanical Engineer",
+  "Engenheiro Civil",
+  "Engenheiro(a) de Vendas",
+  "Ingeniero Civil",
+  "Water Resources Engineering Director",
+  "Teacher/Lehrer (m/w/d) AWS Solutions Architect",
+  "Teacher (m/w/d) Data Engineer",
+  "Tutor de QA LATAM",
+  "Online Mechanical Engineering Technology Adjunct Faculty",
+  "Engineering Technology Adjunct Faculty",
+  "Instructor - Software Engineering",
+  "Docente de Desarrollo Web",
+  "Complaints Engineer II",
+  "Senior Auditor, Quality Assurance",
+  "Quality Assurance Officer (1 year maternity cover)",
+  "Associate Quality Assurance Coordinator - Financial Services",
+  "Business Architect III",
+  "Web Designer",
+  "UI Designer",
+  "Teacher (m/w/d) Data Science",
+  "Professor of Machine Learning",
+  "Professor de Ciência de Dados",
+  "Sales Manager",
+  "Data Entry Clerk",
+  "Marketing Manager",
+  "Manager, Human Resources",
+  "Legal Expert",
+]
+
+describe("isListedJob", () => {
+  it("still reads the stack in the body of a Hacker News post", () => {
+    const post = { title: "London", description: "We are hiring to build our React app." }
+    expect(isListedJob(classifyJob({ ...post, source: HACKER_NEWS_SOURCE_NAME }))).toBe(true)
+    expect(isListedJob(classifyJob(post))).toBe(false)
+  })
+
+  const listed = (title: string) =>
+    isListedJob(classifyJob({ title, description: TECH_HEAVY_DESCRIPTION }))
+
+  it.each(LISTED_TITLES)("lists the tech role %s", (title) => {
+    expect(listed(title)).toBe(true)
+  })
+
+  it("lists a data science recruiter as recruiting, not as software", () => {
+    expect(classifyJob({ title: "Recruiter, Data Science" }).roleFocus).toEqual([
+      RECRUITING_ROLE_FOCUS,
+    ])
+  })
+
+  it.each(UNLISTED_TITLES)("does not list %s on a tech description alone", (title) => {
+    expect(listed(title)).toBe(false)
   })
 })

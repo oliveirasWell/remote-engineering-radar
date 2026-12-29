@@ -1,6 +1,7 @@
+import { classifyJob, isListedJob } from "../../classification/classify-job"
 import { stripHtml } from "../strip-html"
 import type { NormalizedJob } from "../types"
-import { HACKER_NEWS_SOURCE_NAME } from "./constants"
+import { HACKER_NEWS_SOURCE_NAME, HN_MAX_ROLE_SEGMENT_LENGTH } from "./constants"
 
 export type HackerNewsComment = {
   objectID?: unknown
@@ -58,10 +59,6 @@ const readPostedAt = (value: unknown): Date | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
-/**
- * HN hiring posts typically start with:
- * Company | Role | Location | REMOTE | ...
- */
 export const normalizeHackerNewsComment = (comment: HackerNewsComment): NormalizedJob | null => {
   const sourceJobId = asString(comment.objectID)
   const rawHtml = asString(comment.comment_text)
@@ -75,7 +72,11 @@ export const normalizeHackerNewsComment = (comment: HackerNewsComment): Normaliz
     return null
   }
 
-  const header = plain.split(/\s{2,}|\n/)[0]?.trim() ?? plain
+  const paragraphs = decodedHtml.split(/<p>/i)
+  const header =
+    stripHtml(paragraphs.find((paragraph) => paragraph.includes("|")) ?? paragraphs[0]!)
+      .split(/\s{2,}|\n/)[0]
+      ?.trim() ?? plain
   const segments = header
     .split("|")
     .map((segment) => segment.trim())
@@ -86,10 +87,22 @@ export const normalizeHackerNewsComment = (comment: HackerNewsComment): Normaliz
   }
 
   const companyName = segments[0]
-  const title = segments[1]
-  const location = segments.slice(2).find((segment) => {
+  const title =
+    segments
+      .slice(1)
+      .find(
+        (segment) =>
+          segment.length <= HN_MAX_ROLE_SEGMENT_LENGTH &&
+          isListedJob(classifyJob({ title: segment })),
+      ) ?? segments[1]
+  const location = segments.slice(1).find((segment) => {
     const lower = segment.toLowerCase()
-    return !lower.startsWith("$") && !lower.includes("full-time") && !lower.includes("visa")
+    return (
+      segment !== title &&
+      !lower.startsWith("$") &&
+      !lower.includes("full-time") &&
+      !lower.includes("visa")
+    )
   })
 
   if (!companyName || !title) {

@@ -1,5 +1,8 @@
-import { classifyJob, shouldPersistClassifiedJob } from "@/lib/classification/classify-job"
-import { LISTED_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
+import {
+  classifyJob,
+  isListedJob,
+  shouldPersistClassifiedJob,
+} from "@/lib/classification/classify-job"
 import type { NewCompany } from "@/lib/companies/types"
 import type { RootDb } from "@/lib/db/client"
 import { createCompaniesRepository } from "@/lib/db/repositories/companies-repository"
@@ -17,6 +20,8 @@ import { INGEST_SOURCE_CONCURRENCY } from "@/lib/concurrency/constants"
 import { createAsyncLock } from "@/lib/concurrency/create-async-lock"
 import { mapWithConcurrency } from "@/lib/concurrency/map-with-concurrency"
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from "@/lib/ingestion/constants"
+import { deleteUnlistedJobs } from "@/lib/ingestion/delete-unlisted-jobs"
+import { HIMALAYAS_SOURCE_NAME } from "@/lib/sources/himalayas/constants"
 import { isRateLimitedSource } from "@/lib/ingestion/rate-limited-sources"
 import { INGEST_RAW_RETENTION_DAYS } from "@/lib/ingestion/raw-pages/constants"
 import { saveRawPages, type SaveRawPagesInput } from "@/lib/ingestion/raw-pages/save-raw-pages"
@@ -57,6 +62,7 @@ type EnrichedJob = NormalizedJob & {
   countries: string[]
   roleFocus: string[]
   shouldPersist: boolean
+  isListed: boolean
 }
 
 const toSlug = (name: string): string =>
@@ -67,6 +73,7 @@ const isPostedBeyondMaxAge = (job: NormalizedJob, now: Date, maxAgeMs: number): 
 
 const enrichJob = (job: NormalizedJob, now: Date): EnrichedJob => {
   const classification = classifyJob({
+    source: job.source,
     title: job.title,
     description: job.description,
     location: job.location,
@@ -95,11 +102,9 @@ const enrichJob = (job: NormalizedJob, now: Date): EnrichedJob => {
       shouldPersistClassifiedJob(classification) &&
       isKeptWorkModel(remotePolicy, countries) &&
       !isPostedBeyondMaxAge(job, now, JOB_MAX_AGE_MS),
+    isListed: isListedJob(classification),
   }
 }
-
-const isListed = (job: EnrichedJob): boolean =>
-  LISTED_ROLE_FOCUS_VALUES.some((focus) => job.roleFocus.includes(focus))
 
 const HOUR_MS = 3_600_000
 
@@ -130,6 +135,44 @@ const removeMissingVerifiedBoards = async (
         logger.error(`Failed to remove ${source.name} board ${failure.board}: ${String(error)}`)
       }
     }
+  }
+}
+
+const cleanUpUnlistedJobs = async (
+  db: RootDb,
+  dryRun: boolean,
+  logger: IngestionLogger,
+): Promise<string[]> => {
+  try {
+    const { matched, deleted, skipped, companyIds } = await deleteUnlistedJobs(db, { dryRun })
+    if (skipped) {
+      logger.error(`Cleanup skipped: ${matched} unlisted jobs is too large a share to delete`)
+    } else {
+      logger.info(
+        dryRun
+          ? `Cleanup dry run: would delete ${matched} unlisted jobs`
+          : `Cleanup: deleted ${deleted} unlisted jobs`,
+      )
+    }
+    return companyIds
+  } catch (error) {
+    logger.error(
+      `Cleanup of unlisted jobs failed: ${error instanceof Error ? error.message : String(error)}`,
+    )
+    return []
+  }
+}
+
+const uncountReinsertedCopies = (
+  copies: readonly { sourceJobId: string }[],
+  newIds: ReadonlySet<string>,
+  countsBySource: readonly Map<string, number>[],
+): void => {
+  const reinserted = copies.filter((copy) => newIds.has(copy.sourceJobId)).length
+  if (reinserted > 0) {
+    countsBySource.forEach((counts) => {
+      counts.set(HIMALAYAS_SOURCE_NAME, counts.get(HIMALAYAS_SOURCE_NAME)! - reinserted)
+    })
   }
 }
 
@@ -206,6 +249,7 @@ export const runIngestion = async (options: {
   keepRawPages?: boolean
   saveRawPages?: (db: RootDb, input: SaveRawPagesInput) => Promise<void>
   sourceConcurrency?: number
+  cleanupDryRun?: boolean
 }): Promise<IngestionResult> => {
   const logger = options.logger ?? {
     info: (message: string) => console.info(message),
@@ -228,7 +272,7 @@ export const runIngestion = async (options: {
     .map((job) => enrichJob(job, now))
   const persistable = enriched.filter((job) => job.shouldPersist)
   const { jobs: uniqueJobs } = deduplicateJobs(
-    mergeCountryCopies(dropCrossPosts(persistable.filter(isListed))),
+    mergeCountryCopies(dropCrossPosts(persistable.filter((job) => job.isListed))),
   )
 
   const companyInputsBySlug = uniqueJobs.reduce((bySlug, job) => {
@@ -243,6 +287,9 @@ export const runIngestion = async (options: {
     })
   }, new Map<string, NewCompany>())
 
+  const cleanupDryRun = options.cleanupDryRun === true
+  const cleanedCompanyIds = await cleanUpUnlistedJobs(options.db, cleanupDryRun, logger)
+
   const persistedBySource = new Map<string, number>()
   const newJobsBySource = new Map<string, number>()
   const changedJobsBySource = new Map<string, number>()
@@ -254,8 +301,9 @@ export const runIngestion = async (options: {
       const jobsRepository = createJobsRepository(tx)
       const hiringSignalsRepository = createHiringSignalsRepository(tx)
       const ingestionRunsRepository = createIngestionRunsRepository(tx)
-      const companyIds = new Set<string>()
+      const companyIds = new Set<string>(cleanedCompanyIds)
       const companyIdsBySlug = new Map<string, string>()
+      const newHimalayasIds = new Set<string>()
 
       for (const { id, slug } of await companiesRepository.upsertManyBySlug([
         ...companyInputsBySlug.values(),
@@ -269,7 +317,11 @@ export const runIngestion = async (options: {
           source,
           jobs.map((job) => job.sourceJobId),
         )
-        newJobsBySource.set(source, jobs.filter((job) => !storedHashes.has(job.sourceJobId)).length)
+        const newJobs = jobs.filter((job) => !storedHashes.has(job.sourceJobId))
+        newJobsBySource.set(source, newJobs.length)
+        if (source === HIMALAYAS_SOURCE_NAME) {
+          newJobs.forEach((job) => newHimalayasIds.add(job.sourceJobId))
+        }
         const changedJobs = jobs.filter(
           (job) =>
             storedHashes.get(job.sourceJobId) !==
@@ -336,14 +388,28 @@ export const runIngestion = async (options: {
         deactivatedJobs.forEach((job) => companyIds.add(job.companyId))
       }
 
-      for (const retire of [
-        () => jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now),
-        jobsRepository.deactivateUnlisted,
-        jobsRepository.mergeHimalayasCountryCopies,
-        jobsRepository.deactivateAggregatorTwins,
-        jobsRepository.deactivateHimalayasTwins,
+      const agedOut = await jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now)
+      const countryCopies = await jobsRepository.mergeHimalayasCountryCopies({
+        dryRun: cleanupDryRun,
+      })
+      if (!cleanupDryRun) {
+        uncountReinsertedCopies(countryCopies, newHimalayasIds, [
+          newJobsBySource,
+          changedJobsBySource,
+        ])
+      }
+      logger.info(
+        cleanupDryRun
+          ? `Cleanup dry run: would delete ${countryCopies.length} Himalayas country copies`
+          : `Cleanup: deleted ${countryCopies.length} Himalayas country copies`,
+      )
+      for (const job of [
+        ...agedOut,
+        ...countryCopies,
+        ...(await jobsRepository.deactivateAggregatorTwins()),
+        ...(await jobsRepository.deactivateHimalayasTwins()),
       ]) {
-        ;(await retire()).forEach((job) => companyIds.add(job.companyId))
+        companyIds.add(job.companyId)
       }
 
       await jobsRepository.deleteInactiveOlderThan(JOB_RETENTION_MS, now)

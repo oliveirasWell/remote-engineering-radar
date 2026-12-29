@@ -1,5 +1,42 @@
 import type { ClassificationVocabulary } from "./types"
 
+const NON_SOFTWARE_ENGINEERING = [
+  "civil",
+  "mechanical",
+  "structural",
+  "electrical",
+  "chemical",
+  "geotechnical",
+  "hvac",
+  "mining",
+  "petroleum",
+  "construction",
+  "roofing",
+  "plumbing",
+  "sales",
+  "substation",
+  "complaints",
+  String.raw`water\s+resources`,
+  String.raw`supply\s+chain`,
+].join("|")
+
+const NON_SOFTWARE_DEVELOPER = [
+  "business",
+  "sales",
+  "market",
+  "property",
+  "land",
+  "curriculum",
+  "course",
+  "content",
+  "instructional",
+  "learning",
+  "talent",
+  "organi[sz]ational",
+].join("|")
+
+const DATA_AI = String.raw`(?:data\s+science|machine\s+learning|ai|ml)`
+
 export const EN_VOCABULARY: ClassificationVocabulary = {
   remote: {
     title: {
@@ -7,7 +44,6 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
       hybrid: [/\bhybrid\b/i],
       onsite: [/\bonsite\b|\bon-site\b|\bin[-\s]?office\b/i],
     },
-    // "#LI-Remote", "#LI-Hybrid", and "#LI-Onsite" tags match these too.
     body: {
       remote: [/\bremote\b/i],
       hybrid: [/\bhybrid\b/i],
@@ -28,7 +64,6 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
   seniorityTitle: {
     junior: [],
     mid: [],
-    // Bodies say "principal responsibilities"; only a title names the level.
     principal: [/\bprincipal\b/i],
     staff: [],
     senior: [],
@@ -39,11 +74,6 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     backend: [/\bback[-\s]?end\b|\bbackend\b/i],
     mobile: [/\bmobile\b|\breact native\b/i],
   },
-  /**
-   * A body that mentions "infrastructure" or "cloud" describes a backend
-   * job's environment; a title that says so names the discipline the job is
-   * actually for.
-   */
   cloudOpsTitle: [
     /\bdevops\b/i,
     /\bsite reliability\b|\bsre\b/i,
@@ -53,7 +83,6 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\bsystems?\s+engineer\b/i,
   ],
   annotationTitle: [
-    // "Software Engineer, Robotics (AI Task Creation)" writes training tasks.
     /\bai\s+task\s+creation\b/i,
     /\bannotat(?:or|ors|ion)\b/i,
     /\bai\s+train(?:er|ing)\b/i,
@@ -62,22 +91,12 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\brlhf\b/i,
     /\bai\s+(?:tutor|evaluator|content\s+reviewer)\b/i,
   ],
-  /**
-   * Only full phrases: a bare "annotate" or "RLHF" in a body shows up in
-   * technical-writer and ML-research jobs too.
-   */
   annotationText: [
     /\bdata\s+annotation\b/i,
     /\bai\s+training\s+data\b/i,
     /\btraining\s+and\s+evaluation\s+data\b/i,
     /\bai\s+trainer\b/i,
   ],
-  /**
-   * Engineering bodies routinely mention working with product managers. A
-   * neighbouring discipline ("Product Lead Engineer", "Head of Product
-   * Design") names a different job, and "Product Engineer" and "Product
-   * Marketing" titles never match.
-   */
   productTitle: [
     /\bproduct\s+(?:manager|owner|lead|director)\b(?!\s+(?:engineer|designer|developer)\b)/i,
     /\b(?:head|director|vp|vice\s+president)\s+of\s+product\b(?!\s+(?:engineering|design|designer|marketing|operations)\b)/i,
@@ -87,12 +106,10 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\btalent\s+(?:acquisition|partner|sourc(?:er|ing))\b/i,
     /\bsourcer\b/i,
     /\bheadhunter\b/i,
-    // LATAM Spanish and French titles arrive through GetOnBrd and Himalayas.
     /\breclut(?:ador|adora|amiento)\b/i,
     /\brecrutement\b/i,
   ],
   aiTitle: [
-    // Not the domain in "Engineer at Example.ai".
     /(?<!\.)\bai\b/i,
     /\b(?:ml|llms?|genai|nlp)\b/i,
     /\b(?:ml|llm)ops\b/i,
@@ -108,25 +125,47 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\bai\s+deployment\b/i,
   ],
   softwareTitle: [
-    /\bengineer(?:s|ing)?\b/i,
-    /\bdeveloper\b/i,
-    /\bsoftware\b/i,
+    new RegExp(String.raw`(?<!\b(?:${NON_SOFTWARE_ENGINEERING})\s)\bengineer(?:s|ing)?\b`, "i"),
+    new RegExp(String.raw`(?<!\b(?:${NON_SOFTWARE_DEVELOPER})\s)\b(?:developers?|devs?)\b`, "i"),
     /\bprogrammer\b/i,
+    /(?:end|stack|software|web|mobile|data|cloud)(?:engineer|developer)/i,
+    /\bhead\s+of\s+it\b/i,
+    /\bhead\s+of\s+data\b(?!\s+(?:entry|protection|cent(?:er|re)))/i,
+    new RegExp(
+      String.raw`\b(?:head|director|vp|vice\s+president|manager)(?:\s+of\s+|\s*[,-]\s*)${DATA_AI}\b`,
+      "i",
+    ),
+    new RegExp(String.raw`\b${DATA_AI}\s+(?:manager|director|lead|researcher|scientist)\b`, "i"),
+    /\bsoftware\s+(?:verification|quality|designer)\b|\bembedded\s+(?:software|firmware)\b/i,
+    /\b(?:software|web|mobile|app)\s+development\b/i,
     /\btech(?:nical)?\s+lead\b/i,
     /\bfront[-\s]?end\b|\bback[-\s]?end\b|\bfull[-\s]?stack\b/i,
-    /\bmobile\b|\bios\b|\bandroid\b/i,
-    /\bweb\b/i,
-    /\bcto\b/i,
+    /\bcto\b|\bchief\s+technology\s+officer\b/i,
+    /\bsre\b|\bsite\s+reliability\b/i,
+    /\b(?:devops|devsecops|secops|sysops|mlops|appsec|infosec)\b/i,
+    /\bsys(?:tem)?[-\s]?admin\b|\b(?:systems?|network|database)\s+administrator\b|\bdba\b/i,
+    /\b(?:application|app|cloud|information|network|product|it)\s+security\b|\bcyber[-\s]?security\b/i,
+    /\bsecurity\s+(?:analyst|researcher|operations)\b|\bpentest|\bpenetration\s+test/i,
+    /\bdata\s+(?:scientist|analyst)s?\b/i,
+    /(?<!\b(?:landscape|interior|building|business)\s)\barchitects?\b/i,
+    /\bsystems?\s+analyst\b/i,
+    /\btesters?\b|\btest\s+automation\b/i,
+    /\bmember\s+of\s+(?:the\s+)?technical\s+staff\b/i,
+    /\bdesarrollador(?:a|\(a\))?(?=\W|$)(?!\s+de\s+negocios)/i,
+    /\bingenier[oa]\b(?!(?:\(a\))?\s+(?:civil|mecanic|electric|quimic|industrial|de\s+ventas))/i,
+    /\barquitect[oa](?:\(a\))?\s+(?:de\s+)?(?:software|soluciones|sistemas|datos|apis)\b/i,
+    /\bdeveloppeu(?:r|se)\b|\bingenieur\s+logiciel\b/i,
+    /entwickler/i,
   ],
   unrelatedRoleTitle: [
+    /^\W*(?:online\s+)?(?:teacher|lehrer|professor|faculty|tutor|instructor|docente|profesora?)\b/i,
+    /\badjunct\b/i,
     /\bsales\s+representative\b/i,
     /\baccount\s+executive\b/i,
     /\b(?:sdr|bdr)\b/i,
     /\b(?:sales\s+development|business\s+development)\s+representative\b/i,
     /\bsales\s+(?:manager|director|engineer|associate|executive)\b/i,
     /\bpeople\s+partner\b/i,
-    // French franchise ads ("Consultant en recrutement indépendant H/F"):
-    // on-site and commission-only. Titles are accent-folded before matching.
     /\brecrutement\s+independant\b/i,
     /\bcustomer\s+success\b/i,
     /\baccount\s+manager\b/i,

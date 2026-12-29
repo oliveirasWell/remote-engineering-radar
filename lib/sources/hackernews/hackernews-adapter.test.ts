@@ -30,6 +30,42 @@ describe("normalizeHackerNewsComment", () => {
     expect(job?.url).toBe("https://news.ycombinator.com/item?id=49336503")
   })
 
+  it("takes the header segment that names a role as the title", () => {
+    const job = normalizeHackerNewsComment({
+      objectID: "role-after-location",
+      comment_text: "Acme | San Francisco | ONSITE | Senior Software Engineer | $160k",
+    })
+
+    expect(job).toMatchObject({ title: "Senior Software Engineer", location: "San Francisco" })
+  })
+
+  it("does not take a paragraph that mentions a role as the title", () => {
+    const job = normalizeHackerNewsComment({
+      objectID: "role-in-prose",
+      comment_text: `Acme | London | ${"We are looking for a software engineer to join us. ".repeat(4)}`,
+    })
+
+    expect(job?.title).toBe("London")
+  })
+
+  it("ends the header at the first paragraph", () => {
+    const job = normalizeHackerNewsComment({
+      objectID: "header-then-body",
+      comment_text: "Acme | London | Full-time<p>We are hiring a software engineer.",
+    })
+
+    expect(job).toMatchObject({ title: "London", location: undefined })
+  })
+
+  it("skips a notice above the header", () => {
+    const job = normalizeHackerNewsComment({
+      objectID: "notice-then-header",
+      comment_text: "UPDATE: one role is closed.<p>Acme | Senior Software Engineer | REMOTE",
+    })
+
+    expect(job).toMatchObject({ company: { name: "Acme" }, title: "Senior Software Engineer" })
+  })
+
   it("returns null for comments without the hiring header format", () => {
     expect(
       normalizeHackerNewsComment({
