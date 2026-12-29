@@ -30,7 +30,6 @@ const NOW = new Date("2026-09-09T12:00:00Z")
 const LANGUAGE_COUNT = 2
 const PORTUGUESE_PREFIX = "/pt-BR"
 
-/** Both language versions of a page, each listing both as alternates. */
 const entriesFor = (path: string) => {
   const english = new URL(path, DEFAULT_SITE_ORIGIN).href
   const portuguese = new URL(
