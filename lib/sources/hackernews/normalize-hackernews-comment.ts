@@ -59,10 +59,6 @@ const readPostedAt = (value: unknown): Date | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
-/**
- * HN hiring posts typically start with:
- * Company | Role | Location | REMOTE | ...
- */
 export const normalizeHackerNewsComment = (comment: HackerNewsComment): NormalizedJob | null => {
   const sourceJobId = asString(comment.objectID)
   const rawHtml = asString(comment.comment_text)
@@ -76,7 +72,6 @@ export const normalizeHackerNewsComment = (comment: HackerNewsComment): Normaliz
     return null
   }
 
-  // A notice such as "UPDATE: ..." can sit above the header.
   const paragraphs = decodedHtml.split(/<p>/i)
   const header =
     stripHtml(paragraphs.find((paragraph) => paragraph.includes("|")) ?? paragraphs[0]!)
@@ -92,8 +87,6 @@ export const normalizeHackerNewsComment = (comment: HackerNewsComment): Normaliz
   }
 
   const companyName = segments[0]
-  // Posters often put a location or a link second, so prefer the segment that names a role.
-  // The last segment often runs on into the body, so only a short one can be a role.
   const title =
     segments
       .slice(1)

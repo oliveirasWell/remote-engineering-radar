@@ -7,7 +7,6 @@ export const RECLASSIFY_BATCH_SIZE = 1_000
 
 export type ReclassifyActiveJobsResult = {
   reclassified: number
-  /** `id | title` of every job the current classifier no longer accepts. */
   deactivated: string[]
 }
 
@@ -45,7 +44,6 @@ const readBatch = async (db: RootDb, cursor: string | undefined) =>
     ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
   })
 
-/** Same calls as `enrichJob` in run-ingestion.ts, against a stored row. */
 export const classifyStoredJob = (
   row: Pick<
     JobRow,
@@ -101,11 +99,6 @@ const writeUpdates = async (db: RootDb, updates: readonly JobUpdate[]): Promise<
   `)
 }
 
-/**
- * One batch per call, recursing on the last id read. Keyset pagination needs
- * the previous page's last row, which is the one thing a plain `map` over the
- * table cannot give us.
- */
 const reclassifyFrom = async (
   db: RootDb,
   dryRun: boolean,

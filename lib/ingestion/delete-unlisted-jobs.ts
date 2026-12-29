@@ -8,16 +8,6 @@ import {
 } from "./constants"
 import { classifyStoredJob } from "./reclassify-active-jobs"
 
-export type DeleteUnlistedJobsResult = {
-  /** Stored jobs, active or not, that the classifier no longer lists. */
-  matched: number
-  deleted: number
-  /** The safety guard refused the run. */
-  skipped: boolean
-  /** Companies that lost a job. */
-  companyIds: string[]
-}
-
 const readBatch = (db: RootDb, cursor: string | undefined) =>
   db.job.findMany({
     select: {
@@ -39,36 +29,35 @@ const readBatch = (db: RootDb, cursor: string | undefined) =>
 
 const toVerdict = (row: Awaited<ReturnType<typeof readBatch>>[number]) => {
   const classification = classifyStoredJob(row)
-  const roleFocus = JSON.stringify(classification.roleFocus)
   return {
     id: row.id,
     companyId: row.companyId,
     isActive: row.isActive,
     listed: isListedJob(classification),
-    newRoleFocus: roleFocus === JSON.stringify(row.roleFocus) ? undefined : roleFocus,
+    roleFocus: classification.roleFocus,
+    refocused: JSON.stringify(classification.roleFocus) !== JSON.stringify(row.roleFocus),
   }
 }
 
-/** Keeps only the verdicts, so descriptions do not pile up in memory. */
-const readVerdicts = async (
-  db: RootDb,
-  cursor?: string,
-): Promise<ReturnType<typeof toVerdict>[]> => {
+type Verdict = ReturnType<typeof toVerdict>
+
+const readVerdicts = async (db: RootDb, cursor?: string): Promise<Verdict[]> => {
   const rows = await readBatch(db, cursor)
   const lastId = rows.at(-1)?.id
   const verdicts = rows.map(toVerdict)
   return lastId === undefined ? verdicts : [...verdicts, ...(await readVerdicts(db, lastId))]
 }
 
-/**
- * Re-judges every stored job with the current classifier instead of its stored
- * `role_focus`: deletes the unlisted ones and rewrites the focus of the rest.
- * Clicks go with their job (`job_daily_clicks` cascades).
- */
+const toIdBatches = (verdicts: readonly Verdict[]): string[][] =>
+  chunkRows(
+    verdicts.map((verdict) => verdict.id),
+    CLEANUP_BATCH_SIZE,
+  )
+
 export const deleteUnlistedJobs = async (
   db: RootDb,
   { dryRun = false }: { dryRun?: boolean } = {},
-): Promise<DeleteUnlistedJobsResult> => {
+): Promise<{ matched: number; deleted: number; skipped: boolean; companyIds: string[] }> => {
   const verdicts = await readVerdicts(db)
   const unlisted = verdicts.filter((verdict) => !verdict.listed)
   const activeCount = verdicts.filter((verdict) => verdict.isActive).length
@@ -80,19 +69,16 @@ export const deleteUnlistedJobs = async (
     return result
   }
 
-  for (const batch of chunkRows(unlisted, CLEANUP_BATCH_SIZE)) {
-    const { count } = await db.job.deleteMany({
-      where: { id: { in: batch.map((verdict) => verdict.id) } },
-    })
-    result.deleted += count
+  for (const ids of toIdBatches(unlisted)) {
+    result.deleted += (await db.job.deleteMany({ where: { id: { in: ids } } })).count
   }
 
-  const changed = verdicts.filter((verdict) => verdict.listed && verdict.newRoleFocus !== undefined)
-  for (const [roleFocus, group] of Map.groupBy(changed, (verdict) => verdict.newRoleFocus!)) {
-    for (const batch of chunkRows(group, CLEANUP_BATCH_SIZE)) {
+  const refocused = verdicts.filter((verdict) => verdict.listed && verdict.refocused)
+  for (const group of Map.groupBy(refocused, (verdict) => verdict.roleFocus.join()).values()) {
+    for (const ids of toIdBatches(group)) {
       await db.job.updateMany({
-        where: { id: { in: batch.map((verdict) => verdict.id) } },
-        data: { roleFocus: JSON.parse(roleFocus) as string[] },
+        where: { id: { in: ids } },
+        data: { roleFocus: group[0]!.roleFocus },
       })
     }
   }

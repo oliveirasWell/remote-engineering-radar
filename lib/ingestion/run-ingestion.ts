@@ -138,7 +138,6 @@ const removeMissingVerifiedBoards = async (
   }
 }
 
-/** Runs before the ingest transaction, so its failure costs the run nothing. */
 const cleanUpUnlistedJobs = async (
   db: RootDb,
   dryRun: boolean,
@@ -164,10 +163,6 @@ const cleanUpUnlistedJobs = async (
   }
 }
 
-/**
- * A deleted copy comes back whenever a partial feed lists it without the kept
- * one: it is neither new nor changed.
- */
 const uncountReinsertedCopies = (
   copies: readonly { sourceJobId: string }[],
   newIds: ReadonlySet<string>,

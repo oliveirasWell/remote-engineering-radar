@@ -88,8 +88,6 @@ const classifyRoleFocus = (
   const disciplines = DISCIPLINE_ORDER.filter((focus) =>
     matchesAny(VOCABULARY.roleFocus[focus], haystack),
   )
-  // Title only: a description that mentions tech does not make a tech job. Hacker News
-  // is the exception, because its header often names no role at all.
   const isSoftware =
     matchesAny([...VOCABULARY.softwareTitle, ...QA_POSITIONS], title) ||
     (source === HACKER_NEWS_SOURCE_NAME &&
@@ -122,20 +120,20 @@ const isUnrelatedStack = (
     : UNRELATED_STACK_PATTERNS.some((pattern) => pattern.test(haystack))
 }
 
+const hasListedFocus = (roleFocus: JobClassification["roleFocus"]): boolean =>
+  LISTED_ROLE_FOCUS_VALUES.some((focus) => roleFocus.includes(focus))
+
 const isUnrelatedRole = (title: string, roleFocus: JobClassification["roleFocus"]): boolean =>
   matchesAny(VOCABULARY.unrelatedRoleTitle, title) ||
   (matchesAny(VOCABULARY.nonTechTitle, title) &&
     !matchesAny(VOCABULARY.techTermTitle, title) &&
-    !LISTED_ROLE_FOCUS_VALUES.some((focus) => roleFocus.includes(focus)))
+    !hasListedFocus(roleFocus))
 
-/** The stack only weighs on the score: a Java or data engineer is still a tech job. */
 export const shouldPersistClassifiedJob = (classification: JobClassification): boolean =>
   !classification.isUnrelatedRole
 
-/** What the radar stores and keeps: ingest and the stored-job cleanup both ask here. */
 export const isListedJob = (classification: JobClassification): boolean =>
-  shouldPersistClassifiedJob(classification) &&
-  LISTED_ROLE_FOCUS_VALUES.some((focus) => classification.roleFocus.includes(focus))
+  shouldPersistClassifiedJob(classification) && hasListedFocus(classification.roleFocus)
 
 export const classifyJob = (input: ClassifyJobInput): JobClassification => {
   const title = foldText(input.title)
