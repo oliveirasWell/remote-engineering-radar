@@ -12,6 +12,7 @@ import {
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from "../lib/ingestion/constants"
 import { readKeepRawPages, readRawRetentionDays } from "../lib/ingestion/raw-pages/constants"
 import { runIngestion, type IngestionResult } from "../lib/ingestion/run-ingestion"
+import { purgeNeverConfirmedSignUps } from "../lib/newsletter/purge-never-confirmed-sign-ups/purge-never-confirmed-sign-ups"
 import { saveWeeklySnapshots } from "../lib/report/save-weekly-snapshots"
 import { createAshbyAdapter } from "../lib/sources/ashby/ashby-adapter"
 import { ASHBY_BOARD_NAMES, ASHBY_SEED_COMPANY_NAMES } from "../lib/sources/ashby/constants"
@@ -219,6 +220,7 @@ const main = async () => {
       ),
     })
     await saveWeeklySnapshots(db)
+    await purgeNeverConfirmedSignUps(db)
     console.log(JSON.stringify(result, null, 2))
     finishIngest(result)
   } finally {

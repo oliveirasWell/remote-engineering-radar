@@ -64,3 +64,8 @@ address or the API key is replaced with `[redacted]`.
 - `GET /segments/:id/contacts` returns every contact today. From 2027-03-09
   Resend returns 100 by default, so the reader must paginate before then.
 - The Free plan allows 100 transactional emails a day, confirmations included.
+
+## Sign-ups that never confirm
+
+Each ingest run deletes sign-ups that never confirmed and have not changed in
+7 days. Confirmed and unsubscribed rows stay.

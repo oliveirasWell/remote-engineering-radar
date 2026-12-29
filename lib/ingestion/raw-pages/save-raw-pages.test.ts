@@ -157,7 +157,7 @@ describe("runIngestion raw pages", () => {
     await expect(db.ingestRawPage.count()).resolves.toBe(0)
   })
 
-  it("keeps the run pages for replay when a source fails", async () => {
+  it("keeps only the failed source's pages for replay", async () => {
     const db = await createTestDb()
 
     await runIngestion({
@@ -167,6 +167,7 @@ describe("runIngestion raw pages", () => {
         {
           name: FAILING_SOURCE,
           fetchJobs: async () => {
+            await greenhouseSource().fetchJobs()
             throw new Error(FAILING_SOURCE)
           },
         },
@@ -175,7 +176,9 @@ describe("runIngestion raw pages", () => {
       logger: { info: () => {}, error: () => {} },
     })
 
-    await expect(db.ingestRawPage.count()).resolves.toBe(1)
+    await expect(db.ingestRawPage.findMany({ select: { source: true } })).resolves.toEqual([
+      { source: FAILING_SOURCE },
+    ])
   })
 
   it("keeps the catalog when storing raw pages fails", async () => {
