@@ -1,5 +1,8 @@
 "use client"
 
+import { EmptyState } from "@/components/report/EmptyState/EmptyState"
+import { NavLink } from "@/components/site/NavLink/NavLink"
+import { PageTitle, Select } from "@oliveiraswell/ds"
 import { useState } from "react"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
@@ -13,41 +16,20 @@ import {
 import { formatUpdatedLabel } from "@/lib/report/format"
 import type { CompaniesPageData } from "@/lib/report/get-companies-page-data"
 import { GUIDE_PATH } from "@/lib/seo/constants"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
+import { TEXT_LINK } from "@/components/site/constants"
 import { COMPANY_SORTS, type CompanySort } from "./home-constants"
 import Link from "next/link"
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 
-const ACTIVE_TAB =
-  "inline-flex min-h-[44px] items-center font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]"
-const INACTIVE_TAB =
-  "inline-flex min-h-[44px] items-center text-muted-foreground underline underline-offset-2"
-
-const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | undefined) => {
-  const params = new URLSearchParams()
-  if (country) {
-    params.set("country", country)
-  }
-  if (focus) {
-    params.set("focus", focus)
-  }
-  const query = params.toString()
-  return query ? `/?${query}` : "/"
-}
+const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | undefined) =>
+  withQuery("/", { country, focus })
 
 const companyJobsHref = (
   company: string,
   country: JobCountrySlug | undefined,
   focus: JobFocusSlug | undefined,
-) => {
-  const params = new URLSearchParams({ company })
-  if (country) {
-    params.set("country", country)
-  }
-  if (focus) {
-    params.set("focus", focus)
-  }
-  return `/jobs?${params.toString()}`
-}
+) => withQuery("/jobs", { company, country, focus })
 
 export const CompaniesReport = ({
   data,
@@ -72,37 +54,37 @@ export const CompaniesReport = ({
         <p className="text-sm text-muted-foreground">{messages.home.filteredScope(scope)}</p>
       ) : null}
       <nav aria-label={messages.jobs.focusLabel} className="flex flex-wrap gap-3 text-sm">
-        <Link
+        <NavLink
           href={localizedPath(locale, homeHref(data.country, undefined))}
-          className={data.focus ? INACTIVE_TAB : ACTIVE_TAB}
+          current={data.focus ? undefined : "true"}
         >
           {messages.jobs.focusAll}
-        </Link>
+        </NavLink>
         {JOB_FOCUS_FILTER_OPTIONS.map((option) => (
-          <Link
+          <NavLink
             key={option.slug}
             href={localizedPath(locale, homeHref(data.country, option.slug))}
-            className={data.focus === option.slug ? ACTIVE_TAB : INACTIVE_TAB}
+            current={data.focus === option.slug ? "true" : undefined}
           >
             {messages.focus[option.slug]}
-          </Link>
+          </NavLink>
         ))}
       </nav>
       <nav aria-label={messages.home.countryFilterLabel} className="flex flex-wrap gap-3 text-sm">
-        <Link
+        <NavLink
           href={localizedPath(locale, homeHref(undefined, data.focus))}
-          className={data.country ? INACTIVE_TAB : ACTIVE_TAB}
+          current={data.country ? undefined : "true"}
         >
           {messages.home.countryAll}
-        </Link>
+        </NavLink>
         {JOB_COUNTRY_FILTER_OPTIONS.map((option) => (
-          <Link
+          <NavLink
             key={option.slug}
             href={localizedPath(locale, homeHref(option.slug, data.focus))}
-            className={data.country === option.slug ? ACTIVE_TAB : INACTIVE_TAB}
+            current={data.country === option.slug ? "true" : undefined}
           >
             {messages.countries[option.slug]}
-          </Link>
+          </NavLink>
         ))}
       </nav>
       {data.focus ? (
@@ -113,19 +95,15 @@ export const CompaniesReport = ({
           <h2 id="companies-to-watch" className="text-xl font-semibold">
             {messages.home.companiesToWatch}
           </h2>
-          <label className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+          <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
             {messages.home.sortLabel}
-            <select
-              value={sort}
-              onChange={(event) => setSort(event.target.value as CompanySort)}
-              className="rounded border border-border bg-card px-2 py-1 text-sm text-foreground"
-            >
+            <Select value={sort} onChange={(event) => setSort(event.target.value as CompanySort)}>
               {Object.keys(COMPANY_SORTS).map((key) => (
                 <option key={key} value={key}>
                   {messages.home.sortOptions[key as CompanySort]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {data.updatedAt ? (
             <time
@@ -141,7 +119,11 @@ export const CompaniesReport = ({
           )}
         </header>
         {companies.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">{messages.report.emptyCompanies}</p>
+          <EmptyState
+            message={messages.report.emptyCompanies}
+            action={scope ? messages.jobs.clearFilters : messages.report.browseJobs}
+            href={localizedPath(locale, scope ? "/" : "/jobs")}
+          />
         ) : (
           <div className="mt-2 flex flex-col">
             {companies.map((company) => (
@@ -168,14 +150,11 @@ export const HomeHeading = () => {
   const { locale, messages } = useI18n()
   return (
     <header className="flex flex-col gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight text-balance">
+      <PageTitle as="h1" className="text-2xl font-semibold tracking-tight text-balance">
         {messages.home.subtitle}
-      </h1>
+      </PageTitle>
       <p className="text-muted-foreground">{messages.home.overview}</p>
-      <Link
-        href={localizedPath(locale, GUIDE_PATH)}
-        className="text-muted-foreground underline underline-offset-2"
-      >
+      <Link href={localizedPath(locale, GUIDE_PATH)} className={TEXT_LINK}>
         {messages.navigation.guide}
       </Link>
     </header>

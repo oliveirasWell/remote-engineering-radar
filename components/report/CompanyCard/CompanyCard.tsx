@@ -1,5 +1,6 @@
 "use client"
 
+import { TOUCH_LINK } from "@/components/site/constants"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import type { ReportCompanyCard } from "@/lib/report/types"
 import { isSafeExternalUrl } from "@/lib/urls/external-url"
@@ -8,10 +9,6 @@ type CompanyCardProps = {
   company: ReportCompanyCard
 }
 
-/**
- * The expanded detail for a company. Name, kind and open-role count are the
- * closed state's job, so this deliberately starts at the hiring evidence.
- */
 export const CompanyCard = ({ company }: CompanyCardProps) => {
   const {
     messages: { companyCard },
@@ -40,7 +37,7 @@ export const CompanyCard = ({ company }: CompanyCardProps) => {
             href={company.websiteUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-sm text-muted-foreground underline underline-offset-2"
+            className={`${TOUCH_LINK} text-sm`}
           >
             {companyCard.viewCompany}
           </a>

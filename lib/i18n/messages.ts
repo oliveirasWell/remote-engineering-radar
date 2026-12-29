@@ -106,6 +106,7 @@ export const EN_MESSAGES = {
       "Each row is a remote role from the current listing window. Open it for the text quoted from the source and the reasons it scored.",
     metaTitle: "Remote React, AI, Forward Deployed & Cloud Jobs",
     filtersHeading: "Filters",
+    resultsHeading: "Results",
     focusLabel: "Focus area",
     focusAll: "All roles",
     technology: "Technology",
@@ -284,6 +285,7 @@ export const EN_MESSAGES = {
   },
   report: {
     emptyCompanies: "No companies to watch yet.",
+    browseJobs: "Browse all jobs",
     error: "The report could not be loaded from the database.",
     detailsLoading: "Loading company details…",
     detailsError: "Company details could not be loaded.",
@@ -515,6 +517,7 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
       "Cada linha é uma vaga remota da janela atual de listagem. Abra para ver o texto citado da fonte e os motivos da pontuação.",
     metaTitle: "Vagas remotas em React, IA, Forward Deployed e Cloud",
     filtersHeading: "Filtros",
+    resultsHeading: "Resultados",
     focusLabel: "Área de foco",
     focusAll: "Todas as áreas",
     technology: "Tecnologia",
@@ -697,6 +700,7 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
   },
   report: {
     emptyCompanies: "Ainda não há empresas para acompanhar.",
+    browseJobs: "Ver todas as vagas",
     error: "Não foi possível carregar o relatório do banco de dados.",
     detailsLoading: "Carregando detalhes da empresa…",
     detailsError: "Não foi possível carregar os detalhes da empresa.",

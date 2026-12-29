@@ -101,6 +101,17 @@ describe("JobsReport", () => {
     }
   })
 
+  it("marks the selected focus chip and heads the results", () => {
+    const { rerender } = render(report({}))
+    expect(link(JOBS_PAGE_COPY.focusAll)).toHaveAttribute("aria-current", "true")
+    expect(
+      screen.getByRole("heading", { level: 2, name: JOBS_PAGE_COPY.resultsHeading }),
+    ).toBeInTheDocument()
+
+    rerender(report({ focus: JOB_FOCUS_CLOUD_OPS }))
+    expect(link(JOBS_PAGE_COPY.focusAll)).not.toHaveAttribute("aria-current")
+  })
+
   it("marks links nofollow only when their view can never be indexed", () => {
     const { rerender } = render(report({ focus: JOB_FOCUS_CLOUD_OPS }))
     for (const name of [JOBS_PAGE_COPY.nextPage, JOBS_PAGE_COPY.focusAll]) {
