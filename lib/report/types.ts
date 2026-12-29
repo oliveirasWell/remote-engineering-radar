@@ -26,13 +26,11 @@ export type CompanyDetails = {
 
 export type ReportJobCompany = Pick<Company, "id" | "name" | "slug" | "websiteUrl" | "logoUrl">
 
-/** A jobs-page or API listing: the card plus the fields the API exposes. */
 export type ReportJobListing = ReportJobCard & {
   seniority: string | null
   company: ReportJobCompany | null
 }
 
-/** The detail page quotes the listing and explains why the job scored. */
 export type ReportJobDetail = ReportJobListing & {
   reasons: string[]
   description: string | null
@@ -55,14 +53,6 @@ export type ReportCompanyCard = {
 type CompanyFacets = {
   technologies: string[]
   countries: JobCountrySlug[]
-}
-
-export type CompanyDirectoryItem = CompanyFacets & {
-  id: string
-  name: string
-  slug: string
-  kind: CompanyKind
-  openJobs: number
 }
 
 export type CompanyProfile = CompanyFacets & {
