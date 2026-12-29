@@ -1,4 +1,5 @@
 import { TEST_REPORT_JOB } from "@/components/report/test-fixtures"
+import { JOB_MAX_AGE_MS } from "@/lib/jobs/constants"
 import { DEFAULT_SITE_ORIGIN } from "../constants"
 import { breadcrumbData, jobPostingData } from "./structured-data"
 
@@ -19,6 +20,8 @@ describe("jobPostingData", () => {
       title: TEST_REPORT_JOB.title,
       description: "Build &lt;fast&gt; apps.<br>R&amp;D team.",
       datePosted: TEST_REPORT_JOB.postedAt.toISOString(),
+      validThrough: new Date(TEST_REPORT_JOB.postedAt.getTime() + JOB_MAX_AGE_MS).toISOString(),
+      directApply: false,
       hiringOrganization: {
         "@type": "Organization",
         name: TEST_REPORT_JOB.company.name,

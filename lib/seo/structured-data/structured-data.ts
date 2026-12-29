@@ -1,7 +1,7 @@
 import { REPOSITORY_URL } from "@/components/site/constants"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { EN_MESSAGES, messagesFor, type Locale } from "@/lib/i18n/messages"
-import { REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
+import { JOB_MAX_AGE_MS, REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
 import type { ReportJobDetail } from "@/lib/report/types"
 import { siteOrigin } from "../site-origin/site-origin"
 import { COUNTRY_NAMES, SNIPPET_ONLY_SOURCES } from "./constants"
@@ -47,7 +47,6 @@ export const breadcrumbData = (
   }
 }
 
-/** Google reads the description as HTML; listings are stored as plain text. */
 const toHtml = (text: string): string =>
   text
     .replaceAll("&", "&amp;")
@@ -55,11 +54,6 @@ const toHtml = (text: string): string =>
     .replaceAll(">", "&gt;")
     .replaceAll("\n", "<br>")
 
-/**
- * Null unless the listing itself states everything Google requires. One
- * unrecognized place or region (LATAM, worldwide) drops the whole posting:
- * naming only the recognized countries would misstate who can apply.
- */
 export const jobPostingData = (job: ReportJobDetail) => {
   const description = job.description?.trim()
   const countries = job.countries.map((slug) => COUNTRY_NAMES.get(slug))
@@ -82,6 +76,8 @@ export const jobPostingData = (job: ReportJobDetail) => {
     title: job.title,
     description: toHtml(description),
     datePosted: job.postedAt.toISOString(),
+    validThrough: new Date(job.postedAt.getTime() + JOB_MAX_AGE_MS).toISOString(),
+    directApply: false,
     hiringOrganization: {
       "@type": "Organization",
       name,
