@@ -1425,7 +1425,7 @@ describe("runIngestion", () => {
     })
   })
 
-  it("retires stored Himalayas copies and lane-less jobs a partial feed no longer lists", async () => {
+  it("retires stored Himalayas copies and unlisted jobs a partial feed no longer lists", async () => {
     const db = await createTestDb()
     const now = new Date("2026-09-09T12:00:00.000Z")
     const company = await createCompaniesRepository(db).create({
@@ -1465,7 +1465,7 @@ describe("runIngestion", () => {
     ])
   })
 
-  it("stores only jobs on a lane and retires a stored job that left its lane", async () => {
+  it("stores lane and software jobs, drops the rest, and retires a stored job that left", async () => {
     const db = await createTestDb()
     const lane = makeJob({
       source: "greenhouse",
@@ -1473,12 +1473,27 @@ describe("runIngestion", () => {
       title: "Senior React Engineer",
       url: "https://example.com/jobs/react",
     })
-    const laneless = makeJob({
+    const backend = makeJob({
       source: "greenhouse",
       sourceJobId: "backend",
-      title: "Senior Backend Engineer",
+      title: "Senior Backend NodeJS Engineer",
       url: "https://example.com/jobs/backend",
-      description: "Go PostgreSQL",
+      description: "Node.js PostgreSQL",
+    })
+    const sales = makeJob({
+      source: "greenhouse",
+      sourceJobId: "sales",
+      title: "Account Executive",
+      url: "https://example.com/jobs/sales",
+      description: "Own the sales pipeline and close deals",
+    })
+    // Passes the unrelated-role gate, but has neither a lane nor a software signal.
+    const unlisted = makeJob({
+      source: "greenhouse",
+      sourceJobId: "writer",
+      title: "Technical Writer",
+      url: "https://example.com/jobs/writer",
+      description: "Write product documentation",
     })
     const ingest = (jobs: NormalizedJob[]) =>
       runIngestion({
@@ -1487,16 +1502,21 @@ describe("runIngestion", () => {
       })
     const jobsRepository = createJobsRepository(db)
 
-    await ingest([lane, laneless])
+    await ingest([lane, backend, sales, unlisted])
 
-    await expect(jobsRepository.findBySourceJobId("greenhouse", "backend")).resolves.toBeNull()
-    await ingest([{ ...lane, title: "Senior Backend Engineer", description: "Go PostgreSQL" }])
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "sales")).resolves.toBeNull()
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "writer")).resolves.toBeNull()
+    await ingest([{ ...lane, title: unlisted.title, description: unlisted.description }])
     await expect(jobsRepository.findBySourceJobId("greenhouse", "react")).resolves.toMatchObject({
       isActive: false,
+    })
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "backend")).resolves.toMatchObject({
+      isActive: true,
+      roleFocus: ["backend", "software"],
     })
     // The quality gate compares `eligible`, which the lane rule must not move.
     await expect(
       db.ingestionSourceRun.findFirst({ orderBy: { eligible: "desc" } }),
-    ).resolves.toMatchObject({ eligible: 2, persisted: 1 })
+    ).resolves.toMatchObject({ eligible: 3, persisted: 2 })
   })
 })

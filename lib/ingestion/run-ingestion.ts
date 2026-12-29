@@ -1,5 +1,5 @@
 import { classifyJob, shouldPersistClassifiedJob } from "@/lib/classification/classify-job"
-import { LANE_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
+import { LISTED_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
 import type { NewCompany } from "@/lib/companies/types"
 import type { RootDb } from "@/lib/db/client"
 import { createCompaniesRepository } from "@/lib/db/repositories/companies-repository"
@@ -99,8 +99,8 @@ const enrichJob = (job: NormalizedJob, now: Date): EnrichedJob => {
   }
 }
 
-const isOnALane = (job: EnrichedJob): boolean =>
-  LANE_ROLE_FOCUS_VALUES.some((lane) => job.roleFocus.includes(lane))
+const isListed = (job: EnrichedJob): boolean =>
+  LISTED_ROLE_FOCUS_VALUES.some((focus) => job.roleFocus.includes(focus))
 
 const HOUR_MS = 3_600_000
 
@@ -229,9 +229,9 @@ export const runIngestion = async (options: {
     .filter((job) => isSafeExternalUrl(job.url))
     .map((job) => enrichJob(job, now))
   const persistable = enriched.filter((job) => job.shouldPersist)
-  // `persistable` still counts lane-less jobs: it is the quality gate's
+  // `persistable` still counts unlisted jobs: it is the quality gate's
   // `eligible`, which has to stay comparable with earlier runs.
-  const { jobs: uniqueJobs } = deduplicateJobs(mergeCountryCopies(persistable.filter(isOnALane)))
+  const { jobs: uniqueJobs } = deduplicateJobs(mergeCountryCopies(persistable.filter(isListed)))
 
   // Match sequential upserts: last name/source wins, but only safe URLs
   // replace websites, so each entry reads the one it replaces.
@@ -345,8 +345,8 @@ export const runIngestion = async (options: {
       const agedOut = await jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now)
       agedOut.forEach((job) => companyIds.add(job.companyId))
 
-      const laneless = await jobsRepository.deactivateLaneless()
-      laneless.forEach((job) => companyIds.add(job.companyId))
+      const unlisted = await jobsRepository.deactivateUnlisted()
+      unlisted.forEach((job) => companyIds.add(job.companyId))
 
       const countryCopies = await jobsRepository.mergeHimalayasCountryCopies()
       countryCopies.forEach((job) => companyIds.add(job.companyId))
