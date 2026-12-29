@@ -10,6 +10,7 @@ import { createIngestionRunsRepository } from "@/lib/db/repositories/ingestion-r
 import { createJobsRepository } from "@/lib/db/repositories/jobs-repository"
 import { normalizeCompanyName } from "@/lib/deduplication/normalize"
 import { deduplicateJobs } from "@/lib/deduplication/deduplicate-jobs"
+import { dropCrossPosts } from "@/lib/deduplication/drop-cross-posts"
 import { mergeCountryCopies } from "@/lib/deduplication/merge-country-copies"
 import { detectHiringSignals } from "@/lib/hiring-signals/detect-hiring-signals"
 import { INGEST_SOURCE_CONCURRENCY } from "@/lib/concurrency/constants"
@@ -226,7 +227,9 @@ export const runIngestion = async (options: {
     .filter((job) => isSafeExternalUrl(job.url))
     .map((job) => enrichJob(job, now))
   const persistable = enriched.filter((job) => job.shouldPersist)
-  const { jobs: uniqueJobs } = deduplicateJobs(mergeCountryCopies(persistable.filter(isListed)))
+  const { jobs: uniqueJobs } = deduplicateJobs(
+    mergeCountryCopies(dropCrossPosts(persistable.filter(isListed))),
+  )
 
   const companyInputsBySlug = uniqueJobs.reduce((bySlug, job) => {
     const slug = toSlug(job.company.name)

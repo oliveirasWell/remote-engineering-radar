@@ -32,7 +32,7 @@ pnpm ingest
 ```
 
 Only remote jobs are saved. Optional settings in [`.env.example`](.env.example) let
-you add Greenhouse, Ashby, and Lever boards and raise FrontendBR's GitHub API rate
+you add Greenhouse, Ashby, and Lever boards and raise the GitHub `vagas` boards' API rate
 limit with `GITHUB_TOKEN`.
 
 ## Commands
