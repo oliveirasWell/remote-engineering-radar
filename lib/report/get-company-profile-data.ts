@@ -20,16 +20,15 @@ export const getCompanyProfileData = async (slug: string): Promise<CompanyProfil
       return null
     }
 
-    const [jobs, signals] = await Promise.all([
-      createJobsRepository(db).listCardsByCompanyIds([company.id], {
-        maxAgeMs: JOB_MAX_AGE_MS,
-        now: new Date(),
-      }),
-      createHiringSignalsRepository(db).listByCompanyId(company.id),
-    ])
+    const jobs = await createJobsRepository(db).listCardsByCompanyIds([company.id], {
+      maxAgeMs: JOB_MAX_AGE_MS,
+      now: new Date(),
+    })
     if (jobs.length === 0) {
       return null
     }
+
+    const signals = await createHiringSignalsRepository(db).listByCompanyId(company.id)
 
     return {
       company,

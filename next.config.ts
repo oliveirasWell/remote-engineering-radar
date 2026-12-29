@@ -5,7 +5,6 @@ import { LOCALE_REDIRECTS, LOCALE_REWRITES } from "./lib/i18n/locale-routes/loca
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  // Keep document status codes for missing jobs and failed metadata reads.
   htmlLimitedBots: /.*/,
   reactCompiler: true,
   poweredByHeader: false,

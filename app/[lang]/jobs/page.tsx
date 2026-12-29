@@ -43,7 +43,6 @@ export const generateMetadata = async ({
 }): Promise<Metadata> => {
   const query = await searchParams
   const locale = await routeLocale(params)
-  // The listing is read here too, so a failed read still sets the document status.
   const [, metadata] = await Promise.all([
     readResults(query),
     searchMetadata("jobs", "/jobs", { ...parseJobFilters(query), limit: undefined }, locale),
