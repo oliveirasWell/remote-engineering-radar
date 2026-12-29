@@ -39,7 +39,6 @@ export const JobDetailReport = ({
       <PageTitle as="h1">{data.job.title}</PageTitle>
       <p className="text-sm text-foreground">{jobDetail.score(data.job.score)}</p>
       {saveUrl ? (
-        // A GET form, not a link: crawlers follow one unique href per job.
         <form action={saveUrl} method="get">
           <input type="hidden" name="job" value={data.job.id} />
           <Button type="submit">{jobDetail.save}</Button>

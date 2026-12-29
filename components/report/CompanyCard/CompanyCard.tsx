@@ -9,10 +9,6 @@ type CompanyCardProps = {
   company: ReportCompanyCard
 }
 
-/**
- * The expanded detail for a company. Name, kind and open-role count are the
- * closed state's job, so this deliberately starts at the hiring evidence.
- */
 export const CompanyCard = ({ company }: CompanyCardProps) => {
   const {
     messages: { companyCard },

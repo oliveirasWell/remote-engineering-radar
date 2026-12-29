@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/i18n/messages"
 import type { JobCountrySlug, JobFocusSlug } from "@/lib/jobs/constants"
-import { withQuery } from "@/lib/urls/with-query"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
 
 const AREA_SAVE_PATH = "/save"
 const AREA_NEWSLETTER_PATH = "/newsletter"

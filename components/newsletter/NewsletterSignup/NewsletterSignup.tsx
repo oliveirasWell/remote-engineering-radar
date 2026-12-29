@@ -12,22 +12,15 @@ import { areaNewsletterUrl } from "@/lib/area/area-url/area-url"
 import { laneLabel } from "@/lib/jobs/lane-label/lane-label"
 
 type NewsletterSignupProps = {
-  /** Whether this deployment can send the confirmation email. */
   enabled: boolean
-  /** Without one, the reader picks the lane in the form. */
   focus?: JobFocusSlug
   country?: JobCountrySlug
-  /** The editorial surface; omitted on the report's own lane view. */
   context?: "company" | "hub" | "report"
 }
 
 const SubscribeForm = ({ focus, country }: Pick<NewsletterSignupProps, "focus" | "country">) => {
   const { locale, messages } = useI18n()
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle")
-  const statusMessages: Record<string, string> = {
-    sent: messages.newsletter.sent,
-    error: messages.newsletter.error,
-  }
 
   const subscribe = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -78,13 +71,12 @@ const SubscribeForm = ({ focus, country }: Pick<NewsletterSignupProps, "focus" |
         </Button>
       </form>
       <p aria-live="polite" className="mt-2 text-sm">
-        {statusMessages[status] ?? null}
+        {status === "sent" || status === "error" ? messages.newsletter[status] : null}
       </p>
     </>
   )
 }
 
-/** The members area, when configured, replaces the on-page form. */
 export const NewsletterSignup = ({ enabled, focus, country, context }: NewsletterSignupProps) => {
   const { locale, messages } = useI18n()
   const titleId = useId()
@@ -93,27 +85,26 @@ export const NewsletterSignup = ({ enabled, focus, country, context }: Newslette
     return null
   }
   const lane = laneLabel(messages, { focus, country })
-  const laneNote = lane ? (
-    <p className="text-sm text-muted-foreground">{messages.newsletter.laneScope(lane)}</p>
-  ) : null
-  // The members area signs the reader in and manages the digest; the link
-  // carries the lane the reader is looking at. A plain anchor: another app.
-  const link = areaHref ? (
-    <a
-      href={areaHref}
-      rel="nofollow"
-      className={buttonVariants({ variant: "primary", className: "mt-2 self-start" })}
-    >
-      {messages.newsletter.emailInArea}
-    </a>
-  ) : null
-  if (link && !context) {
-    return (
-      <div className="flex flex-col">
-        {laneNote}
-        {link}
-      </div>
-    )
+  const action = (
+    <>
+      {lane ? (
+        <p className="text-sm text-muted-foreground">{messages.newsletter.laneScope(lane)}</p>
+      ) : null}
+      {areaHref ? (
+        <a
+          href={areaHref}
+          rel="nofollow"
+          className={buttonVariants({ variant: "primary", className: "mt-2 self-start" })}
+        >
+          {messages.newsletter.emailInArea}
+        </a>
+      ) : (
+        <SubscribeForm key={`${focus}:${country}`} focus={focus} country={country} />
+      )}
+    </>
+  )
+  if (areaHref && !context) {
+    return <div className="flex flex-col">{action}</div>
   }
   const { title, description } = context
     ? messages.newsletter.contexts[context]
@@ -124,8 +115,7 @@ export const NewsletterSignup = ({ enabled, focus, country, context }: Newslette
         {title}
       </h2>
       <p className="text-sm text-muted-foreground">{description}</p>
-      {laneNote}
-      {link ?? <SubscribeForm focus={focus} country={country} />}
+      {action}
     </section>
   )
 }
