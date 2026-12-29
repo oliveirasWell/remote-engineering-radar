@@ -40,7 +40,7 @@ export const EN_MESSAGES = {
     sent: "Check your inbox for the confirmation link.",
     error: "Could not subscribe right now. Please try again later.",
     emailInArea: "Get these jobs by email",
-    countryScope: (country: string) => `Jobs filtered to ${country}.`,
+    laneScope: (lane: string) => `Following: ${lane}.`,
     contexts: {
       company: {
         title: "More remote engineering roles by email",
@@ -451,7 +451,7 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
     sent: "Confira o link de confirmação no seu e-mail.",
     error: "Não foi possível assinar agora. Tente novamente mais tarde.",
     emailInArea: "Receber essas vagas por email",
-    countryScope: (country: string) => `Vagas filtradas para ${country}.`,
+    laneScope: (lane: string) => `Acompanhando: ${lane}.`,
     contexts: {
       company: {
         title: "Mais vagas remotas de engenharia por e-mail",

@@ -13,6 +13,7 @@ import {
   type JobCountrySlug,
   type JobFocusSlug,
 } from "@/lib/jobs/constants"
+import { laneLabel } from "@/lib/jobs/lane-label/lane-label"
 import { formatUpdatedLabel } from "@/lib/report/format"
 import type { CompaniesPageData } from "@/lib/report/get-companies-page-data"
 import { GUIDE_PATH } from "@/lib/seo/constants"
@@ -45,12 +46,7 @@ export const CompaniesReport = ({
   const { locale, messages } = useI18n()
   const [sort, setSort] = useState<CompanySort>("default")
   const companies = [...data.companies].sort(COMPANY_SORTS[sort])
-  const scope = [
-    data.focus ? messages.focus[data.focus] : null,
-    data.country ? messages.countries[data.country] : null,
-  ]
-    .filter((part) => part !== null)
-    .join(" · ")
+  const scope = laneLabel(messages, data)
 
   return (
     <>

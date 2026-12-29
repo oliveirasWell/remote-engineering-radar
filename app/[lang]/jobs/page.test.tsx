@@ -51,6 +51,10 @@ afterEach(() => {
 })
 
 describe("JobsPage", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   beforeEach(() => {
     vi.mocked(getJobsPageData).mockReset().mockResolvedValue({ jobs: [], total: 0 })
     vi.mocked(getHubStats).mockReset().mockResolvedValue(HUB_STATS)
@@ -114,6 +118,17 @@ describe("JobsPage", () => {
       ).not.toBeInTheDocument()
     },
   )
+
+  it("follows a lane narrowed by focus and country", async () => {
+    vi.stubEnv("NEXT_PUBLIC_AREA_URL", "https://area.example")
+    const query = { focus: JOB_FOCUS_CLOUD_OPS, country: "brazil" }
+    render(await resolvePageSection(JobsPage({ searchParams: Promise.resolve(query) })))
+
+    expect(screen.getByRole("link", { name: EN_MESSAGES.newsletter.emailInArea })).toHaveAttribute(
+      "href",
+      `https://area.example/newsletter?focus=${JOB_FOCUS_CLOUD_OPS}&country=brazil&locale=en`,
+    )
+  })
 
   it("translates the static heading and streaming fallback", () => {
     const page = JobsPage({ searchParams: Promise.resolve({}) })

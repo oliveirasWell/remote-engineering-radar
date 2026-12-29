@@ -40,7 +40,7 @@ beforeEach(() => {
 })
 
 describe.each(LOCALES)("NewsletterSignup in %s", (locale) => {
-  const { newsletter, jobs, countries } = messagesFor(locale)
+  const { newsletter, jobs, countries, focus } = messagesFor(locale)
 
   it.each(["company", "hub", "report"] as const)("introduces the %s context", (context) => {
     renderSignup(locale, { enabled: true, context })
@@ -77,7 +77,8 @@ describe.each(LOCALES)("NewsletterSignup in %s", (locale) => {
     })
 
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
-    expect(screen.getByText(newsletter.countryScope(countries.brazil))).toBeInTheDocument()
+    const lane = `${focus[OTHER_FOCUS.slug]} · ${countries.brazil}`
+    expect(screen.getByText(newsletter.laneScope(lane))).toBeInTheDocument()
     submit(locale)
 
     await screen.findByText(newsletter.sent)
@@ -110,6 +111,17 @@ describe.each(LOCALES)("NewsletterSignup in %s", (locale) => {
     expect(screen.getByRole("link", { name: newsletter.emailInArea })).toHaveAttribute(
       "href",
       `https://area.example/newsletter?locale=${locale}`,
+    )
+  })
+
+  it("names the lane beside a bare members area link", () => {
+    vi.stubEnv("NEXT_PUBLIC_AREA_URL", "https://area.example")
+    renderSignup(locale, { enabled: false, focus: OTHER_FOCUS.slug })
+
+    expect(screen.getByText(newsletter.laneScope(focus[OTHER_FOCUS.slug]))).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: newsletter.emailInArea })).toHaveAttribute(
+      "href",
+      `https://area.example/newsletter?focus=${OTHER_FOCUS.slug}&locale=${locale}`,
     )
   })
 

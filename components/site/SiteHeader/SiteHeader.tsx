@@ -5,6 +5,7 @@ import { NavLink } from "@/components/site/NavLink/NavLink"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Suspense } from "react"
+import { areaUrl } from "@/lib/area/area-url/area-url"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { LanguageLinks, LanguagePicker } from "@/components/i18n/LanguagePicker/LanguagePicker"
 import { localizedPath, unlocalizedPath } from "@/lib/i18n/localized-path/localized-path"
@@ -13,7 +14,7 @@ import { GUIDE_PATH } from "@/lib/seo/constants"
 
 const NavigationLinks = ({ pathname }: { pathname?: string | null }) => {
   const { locale, messages } = useI18n()
-  const areaUrl = process.env.NEXT_PUBLIC_AREA_URL
+  const areaHref = areaUrl()
   const sharedPath = pathname ? unlocalizedPath(pathname) : undefined
   const links = [
     { href: "/", label: messages.navigation.companies },
@@ -40,8 +41,8 @@ const NavigationLinks = ({ pathname }: { pathname?: string | null }) => {
           </NavLink>
         )
       })}
-      {areaUrl ? (
-        <a href={areaUrl} rel="nofollow" className={TOUCH_LINK}>
+      {areaHref ? (
+        <a href={areaHref} rel="nofollow" className={TOUCH_LINK}>
           {messages.navigation.area}
         </a>
       ) : null}

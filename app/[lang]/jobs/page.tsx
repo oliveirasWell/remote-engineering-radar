@@ -64,12 +64,12 @@ const JobsResults = async ({ searchParams }: JobsPageProps) => {
     <>
       {shown ? <HubBanner filter={shown.hub} stats={shown.stats} /> : null}
       <JobsReport data={data} filters={filters} />
-      {shown ? (
+      {shown || filters.focus || filters.country ? (
         <NewsletterSignup
-          context="hub"
+          context={shown && "hub"}
           enabled={newsletterEnabled()}
-          focus={shown.hub.focus}
-          country={shown.hub.country}
+          focus={filters.focus}
+          country={filters.country}
         />
       ) : null}
     </>

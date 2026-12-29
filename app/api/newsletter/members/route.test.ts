@@ -143,6 +143,11 @@ describe("/api/newsletter/members", () => {
     })
 
     expect(await response.json()).toEqual({ subscribed: true, ...LANE })
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    expect(db.newsletterSubscription.findUnique).toHaveBeenCalledWith({
+      where: { email: EMAIL },
+      select: { focus: true, country: true, locale: true, confirmedAt: true },
+    })
   })
 
   it("reports no subscription for an unknown address", async () => {

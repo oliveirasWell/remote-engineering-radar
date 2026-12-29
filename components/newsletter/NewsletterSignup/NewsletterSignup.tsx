@@ -1,13 +1,16 @@
 "use client"
 
 import { useId, useState } from "react"
-import { Button, Input, Select } from "@oliveiraswell/ds"
+import { Button, buttonVariants, Input, Select } from "@oliveiraswell/ds"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import {
   JOB_FOCUS_FILTER_OPTIONS,
   type JobCountrySlug,
   type JobFocusSlug,
 } from "@/lib/jobs/constants"
+import { areaUrl } from "@/lib/area/area-url/area-url"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
+import { laneLabel } from "@/lib/jobs/lane-label/lane-label"
 
 type NewsletterSignupProps = {
   enabled: boolean
@@ -75,45 +78,34 @@ const SubscribeForm = ({ focus, country }: Pick<NewsletterSignupProps, "focus" |
   )
 }
 
-const AreaEmailLink = ({
-  areaUrl,
-  focus,
-  country,
-}: Pick<NewsletterSignupProps, "focus" | "country"> & { areaUrl: string }) => {
-  const { locale, messages } = useI18n()
-  const url = new URL("/newsletter", areaUrl)
-  if (focus) {
-    url.searchParams.set("focus", focus)
-  }
-  if (country) {
-    url.searchParams.set("country", country)
-  }
-  url.searchParams.set("locale", locale)
-  return (
-    <a
-      href={url.toString()}
-      rel="nofollow"
-      className="inline-flex min-h-[44px] items-center self-start font-medium text-foreground underline underline-offset-2"
-    >
-      {messages.newsletter.emailInArea}
-    </a>
-  )
-}
-
 export const NewsletterSignup = ({ enabled, focus, country, context }: NewsletterSignupProps) => {
-  const { messages } = useI18n()
+  const { locale, messages } = useI18n()
   const titleId = useId()
-  const areaUrl = process.env.NEXT_PUBLIC_AREA_URL
-  if (!areaUrl && !enabled) {
+  const areaHref = areaUrl(withQuery("/newsletter", { focus, country, locale }))
+  if (!areaHref && !enabled) {
     return null
   }
-  const action = areaUrl ? (
-    <AreaEmailLink areaUrl={areaUrl} focus={focus} country={country} />
-  ) : (
-    <SubscribeForm key={`${focus}:${country}`} focus={focus} country={country} />
+  const lane = laneLabel(messages, { focus, country })
+  const action = (
+    <>
+      {lane ? (
+        <p className="text-sm text-muted-foreground">{messages.newsletter.laneScope(lane)}</p>
+      ) : null}
+      {areaHref ? (
+        <a
+          href={areaHref}
+          rel="nofollow"
+          className={buttonVariants({ variant: "primary", className: "mt-2 self-start" })}
+        >
+          {messages.newsletter.emailInArea}
+        </a>
+      ) : (
+        <SubscribeForm key={`${focus}:${country}`} focus={focus} country={country} />
+      )}
+    </>
   )
-  if (areaUrl && !context) {
-    return action
+  if (areaHref && !context) {
+    return <div className="flex flex-col">{action}</div>
   }
   const { title, description } = context
     ? messages.newsletter.contexts[context]
@@ -124,11 +116,6 @@ export const NewsletterSignup = ({ enabled, focus, country, context }: Newslette
         {title}
       </h2>
       <p className="text-sm text-muted-foreground">{description}</p>
-      {context && country ? (
-        <p className="text-sm text-muted-foreground">
-          {messages.newsletter.countryScope(messages.countries[country])}
-        </p>
-      ) : null}
       {action}
     </section>
   )
