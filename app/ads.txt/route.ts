@@ -1,5 +1,4 @@
 const PUBLISHER_ID_PATTERN = /^(?:ca-)?(pub-\d{16})$/
-// Google's certification authority id, the same for every AdSense publisher.
 const GOOGLE_CERTIFICATION_ID = "f08c47fec0942fa0"
 const CACHE_SECONDS = 3600
 

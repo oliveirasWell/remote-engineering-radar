@@ -5,35 +5,29 @@ import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { JOB_COUNTRY_ELIGIBLE_REGIONS } from "@/lib/jobs/constants"
-import type { Locale, messagesFor } from "@/lib/i18n/messages"
+import type { Locale, Messages } from "@/lib/i18n/messages"
 import type { HubStats } from "@/lib/report/types"
+import { filterCopy } from "@/lib/seo/filter-copy"
 import type { IndexableFilter } from "@/lib/seo/indexable-filter/indexable-filter"
 
-const hubIntro = (
+const hubDescription = (
   filter: IndexableFilter,
   locale: Locale,
-  { countries, focus, hub, seniority, seo }: ReturnType<typeof messagesFor>,
-): [title: string, description: string] => {
+  { countries, hub, seniority }: Messages,
+) => {
   if (filter.country) {
     const places = [filter.country, ...JOB_COUNTRY_ELIGIBLE_REGIONS[filter.country]].map(
       (slug) => countries[slug as keyof typeof countries],
     )
-    return [
-      seo.countryJobsTitle(countries[filter.country]),
-      hub.countryScope(new Intl.ListFormat(locale, { type: "disjunction" }).format(places)),
-    ]
+    return hub.countryScope(new Intl.ListFormat(locale, { type: "disjunction" }).format(places))
   }
-  if (filter.focus) {
-    return [seo.focusJobsTitle(focus[filter.focus]), hub.focus[filter.focus]]
-  }
-  const level = seniority[filter.seniority]
-  return [seo.seniorityJobsTitle(level), hub.seniorityScope(level)]
+  return filter.focus ? hub.focus[filter.focus] : hub.seniorityScope(seniority[filter.seniority])
 }
 
 export const HubBanner = ({ filter, stats }: { filter: IndexableFilter; stats: HubStats }) => {
   const { locale, messages } = useI18n()
   const { countries, hub } = messages
-  const [title, description] = hubIntro(filter, locale, messages)
+  const { title } = filterCopy("jobs", filter, messages)
 
   const facets = [
     { label: messages.companies.technologies, values: stats.technologies },
@@ -49,7 +43,7 @@ export const HubBanner = ({ filter, stats }: { filter: IndexableFilter; stats: H
         {title}
       </h2>
       <p className="text-muted-foreground">
-        {description} <span>{hub.curation}</span>
+        {hubDescription(filter, locale, messages)} <span>{hub.curation}</span>
       </p>
       <p className="font-semibold">{hub.totalJobs(stats.total)}</p>
       <dl className="space-y-1">
