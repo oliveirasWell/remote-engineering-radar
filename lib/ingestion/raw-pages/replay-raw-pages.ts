@@ -34,6 +34,8 @@ import { LEVER_SOURCE_NAME } from "@/lib/sources/lever/constants"
 import { normalizeLeverJob, type LeverJobRecord } from "@/lib/sources/lever/normalize-lever-job"
 import { QUAVE_SOURCE_NAME } from "@/lib/sources/quave/constants"
 import { normalizeQuaveIssue } from "@/lib/sources/quave/normalize-quave-issue"
+import { SMARTRECRUITERS_SOURCE_NAME } from "@/lib/sources/smartrecruiters/constants"
+import { normalizeSmartRecruitersJob } from "@/lib/sources/smartrecruiters/normalize-smartrecruiters-job"
 import { WEWORKREMOTELY_SOURCE_NAME } from "@/lib/sources/weworkremotely/constants"
 import { parseWeWorkRemotelyFeed } from "@/lib/sources/weworkremotely/parse-weworkremotely-feed"
 import { YCOMBINATOR_SOURCE_NAME } from "@/lib/sources/ycombinator/constants"
@@ -119,6 +121,7 @@ const replayers: Record<string, PageReplay> = {
     jobsFrom(arrayBody(page.body), (record: LeverJobRecord) =>
       normalizeLeverJob(record, requireBoard(page)),
     ),
+  [SMARTRECRUITERS_SOURCE_NAME]: (page) => jobsFrom([page.body], normalizeSmartRecruitersJob),
   [HIMALAYAS_SOURCE_NAME]: (page) =>
     jobsFrom(recordsAt(page.body, "jobs"), (record: HimalayasJobRecord) =>
       normalizeHimalayasJob(record),

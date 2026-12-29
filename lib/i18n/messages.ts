@@ -380,6 +380,11 @@ export const EN_MESSAGES = {
           "Public RSS category feeds (recent postings); each job links to its We Work Remotely page.",
       },
       {
+        name: "SmartRecruiters",
+        description:
+          "Public Posting API of a curated list of company career sites (remote postings).",
+      },
+      {
         name: "frontendbr",
         description: "Open issues from the frontendbr/vagas GitHub repository.",
       },
@@ -809,6 +814,11 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
         name: "We Work Remotely",
         description:
           "Feeds RSS públicos por categoria (vagas recentes); cada vaga leva à página dela no We Work Remotely.",
+      },
+      {
+        name: "SmartRecruiters",
+        description:
+          "Posting API pública das páginas de carreira de uma lista curada de empresas (vagas remotas).",
       },
       {
         name: "frontendbr",

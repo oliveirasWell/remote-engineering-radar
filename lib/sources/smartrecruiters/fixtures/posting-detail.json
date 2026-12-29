@@ -1,0 +1,18 @@
+{
+  "id": "744000000000001",
+  "name": "Senior Backend Engineer",
+  "releasedDate": "2026-12-20T12:00:00.000Z",
+  "company": { "identifier": "Acme", "name": "Acme Labs" },
+  "location": { "city": "São Paulo", "country": "br", "remote": true, "hybrid": false },
+  "active": true,
+  "applyUrl": "https://jobs.smartrecruiters.com/Acme/744000000000001?oga=true",
+  "postingUrl": "https://jobs.smartrecruiters.com/Acme/744000000000001",
+  "jobAd": {
+    "sections": {
+      "companyDescription": { "title": "Company Description", "text": "<p>About Acme.</p>" },
+      "jobDescription": { "title": "Job Description", "text": "<p>Build APIs.</p>" },
+      "qualifications": { "title": "Qualifications", "text": "<ul><li>Node.js</li></ul>" },
+      "additionalInformation": { "title": "Additional Information", "text": "<p>Remote.</p>" }
+    }
+  }
+}
