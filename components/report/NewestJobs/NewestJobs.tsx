@@ -17,7 +17,6 @@ export const NewestJobs = ({
   focus,
 }: JobsPageData & { country?: JobCountrySlug; focus?: JobFocusSlug }) => {
   const { locale, messages } = useI18n()
-  // UTC so server and browser print the same day.
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" })
 
   return (
