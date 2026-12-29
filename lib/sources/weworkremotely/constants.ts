@@ -1,6 +1,5 @@
 export const WEWORKREMOTELY_SOURCE_NAME = "weworkremotely"
 export const WEWORKREMOTELY_FEED_BASE_URL = "https://weworkremotely.com/categories"
-/** Engineering category feeds; a job can be listed in more than one. */
 export const WEWORKREMOTELY_FEEDS = [
   "remote-programming-jobs",
   "remote-devops-sysadmin-jobs",

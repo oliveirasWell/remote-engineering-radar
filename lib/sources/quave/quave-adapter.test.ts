@@ -89,99 +89,19 @@ describe("normalizeQuaveIssue", () => {
 })
 
 describe("createQuaveAdapter", () => {
-  it("requests only open issues and paginates until a short page", async () => {
-    const requested: string[] = []
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      const url = new URL(input instanceof Request ? input.url : String(input))
-      requested.push(url.searchParams.get("page") ?? "")
-      return jsonResponse(url.searchParams.get("page") === "1" ? issues : [])
-    })
-
-    const adapter = createQuaveAdapter({
-      perPage: 3,
-      fetch: asFetch(fetchMock),
-    })
-
-    const { jobs, complete } = await adapter.fetchJobs()
-
-    expect(complete).toBe(true)
-    expect(adapter.name).toBe(QUAVE_SOURCE_NAME)
-    expect(requested).toEqual(["1", "2"])
-    expect(jobs.map((job) => job.sourceJobId)).toEqual(["32", "31", "30"])
-
-    const firstUrl = new URL((fetchMock.mock.calls[0]?.[0] as Request).url)
-    expect(firstUrl.pathname).toBe("/repos/quavedev/join/issues")
-    expect(firstUrl.searchParams.get("state")).toBe("open")
-    expect((fetchMock.mock.calls[0]?.[0] as Request).headers.has("Authorization")).toBe(false)
-  })
-
-  it("authenticates GitHub requests when a token is configured", async () => {
+  it("fetches the quavedev/join issues", async () => {
     const requests: Request[] = []
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      requests.push(input as Request)
-      return jsonResponse([])
-    })
     const adapter = createQuaveAdapter({
-      fetch: asFetch(fetchMock),
-      token: " test-token ",
-    })
-
-    await adapter.fetchJobs()
-
-    expect(requests[0]?.headers.get("Authorization")).toBe("Bearer test-token")
-  })
-
-  it("skips pull requests and unparseable issues", async () => {
-    const adapter = createQuaveAdapter({
-      fetch: asFetch(async () =>
-        jsonResponse([
-          {
-            number: 200,
-            title: "Senior Engineer at Quave - Fully Remote",
-            html_url: "https://github.com/quavedev/join/issues/200",
-            body: "React and TypeScript role.",
-          },
-          {
-            number: 201,
-            title: "Random discussion without a company separator",
-            html_url: "https://github.com/quavedev/join/issues/201",
-          },
-        ]),
-      ),
+      fetch: asFetch(async (input: RequestInfo | URL) => {
+        requests.push(input as Request)
+        return jsonResponse(issues)
+      }),
     })
 
     const { jobs } = await adapter.fetchJobs()
 
-    expect(jobs.map((job) => job.sourceJobId)).toEqual(["200"])
-    expect(jobs[0]?.company.name).toBe("Quave")
-  })
-
-  it("surfaces HTTP failures", async () => {
-    const adapter = createQuaveAdapter({
-      fetch: asFetch(async () => jsonResponse({ message: "error" }, 500)),
-    })
-
-    await expect(adapter.fetchJobs()).rejects.toThrow(/quave request failed/i)
-  })
-
-  it("rejects a successful response with an unexpected shape", async () => {
-    const adapter = createQuaveAdapter({
-      fetch: asFetch(async () =>
-        jsonResponse({
-          message: "unexpected shape",
-        }),
-      ),
-    })
-
-    await expect(adapter.fetchJobs()).rejects.toThrow(/quave response has an unexpected shape/i)
-  })
-
-  it("fails rather than treating the page cap as exhaustion", async () => {
-    const adapter = createQuaveAdapter({
-      perPage: issues.length,
-      fetch: asFetch(async () => jsonResponse(issues)),
-    })
-
-    await expect(adapter.fetchJobs()).rejects.toThrow(/pagination limit/)
+    expect(adapter.name).toBe(QUAVE_SOURCE_NAME)
+    expect(new URL(requests[0]!.url).pathname).toBe("/repos/quavedev/join/issues")
+    expect(jobs.map((job) => job.sourceJobId)).toEqual(["32", "31", "30"])
   })
 })

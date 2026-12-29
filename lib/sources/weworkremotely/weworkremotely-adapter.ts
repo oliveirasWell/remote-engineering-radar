@@ -34,7 +34,6 @@ export const createWeWorkRemotelyAdapter = (
   return {
     name: WEWORKREMOTELY_SOURCE_NAME,
     fetchJobs: async () => {
-      // One feed at a time, so the publisher never sees a burst.
       const { jobs, failedBoards } = await fetchBoards(
         WEWORKREMOTELY_FEEDS,
         1,
@@ -44,7 +43,6 @@ export const createWeWorkRemotelyAdapter = (
 
       return {
         jobs: uniqueBySourceJobId(jobs),
-        // The feeds hold recent postings only, so absence closes nothing.
         complete: false,
         ...(failedBoards.length > 0 ? { failedBoards } : {}),
       }
