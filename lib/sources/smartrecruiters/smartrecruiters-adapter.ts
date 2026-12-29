@@ -75,7 +75,6 @@ const fetchPostings = async (
   return [...page.content, ...(await fetchPostings(companyUrl, fetchImpl, next, pageCount + 1))]
 }
 
-/** The list has no description, so only postings ingest could keep cost a detail request. */
 const isCandidate = (posting: SmartRecruitersPosting): boolean => {
   const postedAt = readSmartRecruitersPostedAt(posting)
   return (
@@ -109,7 +108,6 @@ export const createSmartRecruitersAdapter = (
   return {
     name: SMARTRECRUITERS_SOURCE_NAME,
     fetchJobs: async () => {
-      // One company at a time, so the detail concurrency is the whole request load.
       const { jobs, complete, failedBoards } = await fetchBoards(
         options.companies ?? SMARTRECRUITERS_COMPANIES,
         1,

@@ -1,4 +1,5 @@
 import type { NormalizedJob } from "../types"
+import { asString } from "../as-string"
 import { stripHtml } from "../strip-html"
 import { isSafeExternalUrl } from "../../urls/external-url"
 import { SMARTRECRUITERS_SOURCE_NAME } from "./constants"
@@ -15,15 +16,10 @@ export type SmartRecruitersPosting = {
   jobAd?: { sections?: Record<string, { text?: unknown } | undefined> }
 }
 
-// The company blurb is left out: it repeats on every posting and would classify them all alike.
 const DESCRIPTION_SECTIONS = ["jobDescription", "qualifications", "additionalInformation"]
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" })
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === "string" ? value.trim() || undefined : undefined
-
-/** `remote` often still names a country: it then means remote within it. */
 export const isRemoteSmartRecruitersPosting = ({ location }: SmartRecruitersPosting): boolean =>
   location?.remote === true && location.hybrid !== true
 
@@ -34,7 +30,6 @@ export const readSmartRecruitersPostedAt = ({
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
-/** The API sends lowercase ISO codes; most are not names the radar knows. */
 const readCountry = (value: unknown): string | undefined => {
   const code = asString(value)
   return code && /^[a-z]{2}$/i.test(code) ? regionNames.of(code.toUpperCase()) : undefined
