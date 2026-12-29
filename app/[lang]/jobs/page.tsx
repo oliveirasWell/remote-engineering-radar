@@ -16,8 +16,6 @@ type JobsPageProps = {
   searchParams: Promise<JobsSearchParams>
 }
 
-// Request memoization keys on one primitive, outside the persistent reader.
-// Spreading over an empty parse restores the unset keys that JSON drops.
 const readJobs = cache((key: string) => {
   const filters: JobFilters = { ...parseJobFilters({}), ...JSON.parse(key) }
   return (filters.q ? searchJobsPageData : getJobsPageData)(filters)

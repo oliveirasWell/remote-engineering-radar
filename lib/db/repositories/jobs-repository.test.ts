@@ -1017,7 +1017,6 @@ describe("createJobsRepository", () => {
       postedAt,
       isActive: true,
     })
-    // A conflicting row keeps its original first_seen_at.
     expect(updated?.firstSeenAt).toEqual(existing.firstSeenAt)
 
     await expect(
@@ -1049,8 +1048,6 @@ describe("createJobsRepository", () => {
         postedAt,
       },
     ])
-    // Adapters return undefined for a missing or unparseable date, and a
-    // wiped posted_at both stops the job aging out and sorts it NULLS FIRST.
     await jobsRepository.upsertManyBySourceJobId([
       {
         ...TEST_JOB,

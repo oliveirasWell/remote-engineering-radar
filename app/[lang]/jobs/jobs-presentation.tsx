@@ -9,6 +9,7 @@ import { TECHNOLOGY_NAMES } from "@/lib/classification/constants"
 import { JOB_FOCUS_FILTER_OPTIONS } from "@/lib/jobs/constants"
 import { GUIDE_PATH } from "@/lib/seo/constants"
 import { singleIndexableFilter } from "@/lib/seo/indexable-filter/indexable-filter"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import Link from "next/link"
 import { JOB_SEARCH_MAX_LENGTH, JOBS_MAX_PAGE, JOBS_PAGE_LIMIT } from "./constants"
 
@@ -16,45 +17,35 @@ const CHIP_BASE = "inline-flex min-h-[44px] items-center"
 const ACTIVE_CHIP = `${CHIP_BASE} font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]`
 const INACTIVE_CHIP = `${CHIP_BASE} text-muted-foreground underline underline-offset-2`
 
-const jobsHref = (filters: JobFilters) => {
-  const entries: Array<[string, string | number | undefined]> = [
-    ["technology", filters.technology],
-    ["seniority", filters.seniority],
-    ["remote", filters.remote],
-    ["country", filters.country],
-    ["minimumScore", filters.minimumScore],
-    ["company", filters.company],
-    ["focus", filters.focus],
-    ["q", filters.q],
-    ["page", filters.page],
-  ]
-  const params = new URLSearchParams(
-    entries
-      .filter(([, value]) => value !== undefined)
-      .map(([name, value]) => [name, String(value)]),
-  )
-  const query = params.toString()
-  return query ? `/jobs?${query}` : "/jobs"
-}
+const jobsHref = ({
+  technology,
+  seniority,
+  remote,
+  country,
+  minimumScore,
+  company,
+  focus,
+  q,
+  page,
+}: JobFilters) =>
+  withQuery("/jobs", {
+    technology,
+    seniority,
+    remote,
+    country,
+    minimumScore,
+    company,
+    focus,
+    q,
+    page,
+  })
 
-/**
- * Crawlers may walk the views that can be indexed, page by page. Any other
- * combination is always noindex, so following it only costs requests.
- */
 const crawlRel = (filters: JobFilters) => {
   const view = { ...filters, limit: undefined, page: undefined }
   return jobsHref(view) === "/jobs" || singleIndexableFilter(view) ? undefined : "nofollow"
 }
 
-export const JobsReport = ({
-  data,
-  filters,
-  hasError,
-}: {
-  data: JobsPageData
-  filters: JobFilters
-  hasError?: boolean
-}) => {
+export const JobsReport = ({ data, filters }: { data: JobsPageData; filters: JobFilters }) => {
   const { locale, messages } = useI18n()
   const fields = [
     {
@@ -79,13 +70,6 @@ export const JobsReport = ({
 
   return (
     <>
-      {hasError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {messages.report.error}
-        </p>
-      ) : null}
-
-      {/* Switching focus keeps the other filters and the search; the page resets. */}
       <nav aria-label={messages.jobs.focusLabel} className="flex flex-wrap gap-3 text-sm">
         <Link
           {...jobsLink({ ...firstPage, focus: undefined })}
@@ -108,7 +92,6 @@ export const JobsReport = ({
         <h2 id="job-filters" className="sr-only">
           {messages.jobs.filtersHeading}
         </h2>
-        {/* Client navigation keeps uncontrolled fields; the key resets them. */}
         <form key={jobsHref(firstPage)} className="grid gap-3 sm:grid-cols-2" method="get">
           <label className="flex flex-col gap-1 text-sm sm:col-span-2">
             <span>{messages.jobs.search}</span>
