@@ -39,7 +39,7 @@ const CompaniesPage = async ({ params }: CompaniesPageProps) => {
           {companies.map((company) => (
             <li key={company.id} className="border-b border-border py-4">
               <CompanySummary
-                company={{ ...company, openEngineeringJobs: company.openJobs }}
+                company={company}
                 href={localizedPath(locale, companyPath(company.slug))}
               />
               <p className="mt-1 text-sm text-muted-foreground">

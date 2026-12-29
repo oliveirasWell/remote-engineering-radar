@@ -29,7 +29,6 @@ export const organizationData = () => ({
   sameAs: [REPOSITORY_URL],
 })
 
-/** Home, then each step down to the current page. */
 const breadcrumbList = (locale: Locale, steps: { name: string; path: string }[]) => ({
   "@context": SCHEMA_CONTEXT,
   "@type": "BreadcrumbList",

@@ -357,7 +357,6 @@ export const createJobsRepository = (db: Db) => ({
     return rows.map(toJobCard).sort(newestFirst)
   },
 
-  /** Only the columns the company directory aggregates. */
   listFacetsByCompanyIds: async (
     companyIds: string[],
     options?: CompanyJobsOptions,
