@@ -41,21 +41,24 @@ export const generateMetadata = async ({
 }: JobsPageProps & {
   params: Promise<{ lang: string }>
 }): Promise<Metadata> => {
-  const { filters } = await readResults(await searchParams)
-  return searchMetadata(
-    "jobs",
-    "/jobs",
-    { ...filters, limit: undefined },
-    await routeLocale(params),
-  )
+  const query = await searchParams
+  const locale = await routeLocale(params)
+  const [, metadata] = await Promise.all([
+    readResults(query),
+    searchMetadata("jobs", "/jobs", { ...parseJobFilters(query), limit: undefined }, locale),
+  ])
+  return metadata
 }
 
 const JobsResults = async ({ searchParams }: JobsPageProps) => {
-  const { filters, data } = await readResults(await searchParams)
+  const query = await searchParams
   const hub = reportDatabaseConfigured()
-    ? singleIndexableFilter({ ...filters, limit: undefined })
+    ? singleIndexableFilter({ ...parseJobFilters(query), limit: undefined })
     : undefined
-  const stats = hub && (await getHubStats(hub))
+  const [{ filters, data }, stats] = await Promise.all([
+    readResults(query),
+    hub && getHubStats(hub),
+  ])
   const shown = hub && stats?.total ? { hub, stats } : undefined
   return (
     <>

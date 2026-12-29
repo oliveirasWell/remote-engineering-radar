@@ -36,8 +36,12 @@ export const generateMetadata = async ({
   const query = await searchParams
   const country = parseCountryFilter(query.country)
   const focus = parseFocusFilter(query.focus)
-  await readCompanies(country, focus)
-  return searchMetadata("companies", "/", { country, focus }, await routeLocale(params))
+  const locale = await routeLocale(params)
+  const [, metadata] = await Promise.all([
+    readCompanies(country, focus),
+    searchMetadata("companies", "/", { country, focus }, locale),
+  ])
+  return metadata
 }
 
 const renderCompaniesSection = async (

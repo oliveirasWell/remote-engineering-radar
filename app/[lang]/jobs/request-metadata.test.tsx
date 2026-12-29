@@ -4,6 +4,7 @@ import { getJobDetailData, getJobsPageData } from "@/lib/report/get-jobs-page-da
 import { TEST_REPORT_JOB } from "@/components/report/test-fixtures"
 import { JOB_COUNTRY_FILTER_OPTIONS } from "@/lib/jobs/constants"
 import { TEST_JOB_ID, TEST_REPORT_ERROR_MESSAGE } from "@/lib/report/test-fixtures"
+import { filterJobCount } from "@/lib/seo/filter-job-count"
 import { resolvePageSection } from "@/test/render-helpers/resolve-page-section"
 import Home, { generateMetadata as homeMetadata } from "../filtered/page"
 import Jobs, { generateMetadata as jobsMetadata } from "./page"
@@ -56,6 +57,24 @@ beforeEach(() => {
 })
 
 describe("metadata and page request reads", () => {
+  it.each([
+    ["home", homeMetadata, getCompaniesPageData],
+    ["jobs", jobsMetadata, getJobsPageData],
+  ])("counts %s hub jobs without waiting for the listing", async (_view, metadata, listing) => {
+    const gate = Promise.withResolvers<never>()
+    vi.mocked(listing).mockReturnValue(gate.promise)
+    vi.mocked(filterJobCount).mockClear()
+    const pending = metadata({
+      params: EN_ROUTE_PARAMS,
+      searchParams: Promise.resolve({ country: JOB_COUNTRY_FILTER_OPTIONS[0].slug }),
+    })
+
+    await vi.waitFor(() => expect(filterJobCount).toHaveBeenCalledOnce())
+
+    gate.reject(new Error(TEST_REPORT_ERROR_MESSAGE))
+    await expect(pending).rejects.toThrow(TEST_REPORT_ERROR_MESSAGE)
+  })
+
   it("shares home reads across different raw spellings of the same country", async () => {
     const country = JOB_COUNTRY_FILTER_OPTIONS[0].slug
     await Promise.all([
