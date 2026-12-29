@@ -1,9 +1,17 @@
+import { REPOSITORY_URL } from "@/components/site/constants"
 import type { ScoreWeightGroupId } from "@/lib/scoring/weight-rows/weight-rows"
 import { DEFAULT_LOCALE, type Locale } from "./messages"
 
 type EditorialSection = {
   title: string
   paragraphs: readonly string[]
+  links?: readonly { label: string; href: string }[]
+}
+
+export type EditorialDocument = {
+  title: string
+  introduction: string
+  sections: readonly EditorialSection[]
 }
 
 export type Editorial = {
@@ -28,14 +36,18 @@ export type Editorial = {
     limitsTitle: string
     limits: readonly string[]
   }
-  privacy: {
-    title: string
-    introduction: string
-    sections: readonly EditorialSection[]
+  privacy: EditorialDocument & {
     cookieLabel: string
     analyticsLabel: string
   }
+  terms: EditorialDocument
+  contact: EditorialDocument
 }
+
+const AD_SETTINGS_URL = "https://adssettings.google.com"
+const AD_CHOICES_URL = "https://www.aboutads.info/choices/"
+const PARTNER_SITES_URL = "https://policies.google.com/technologies/partner-sites"
+const ISSUES_URL = `${REPOSITORY_URL}/issues`
 
 const WEIGHT_LABELS_EN: Record<string, string> = {
   senior: "Senior",
@@ -105,38 +117,76 @@ const EN_EDITORIAL: Editorial = {
   privacy: {
     title: "Privacy",
     introduction:
-      "Remote Engineering Radar is a personal public site. It has no accounts and no application form. This page says what the site stores and which third parties run when a page loads.",
+      "What this site stores and which third parties process data. There are no accounts.",
     sections: [
       {
         title: "What this site stores",
         paragraphs: [
-          "The site does not ask for your name. Choosing a language stores that choice in a first-party cookie so the next visit stays in the same language. That cookie is not used to build an advertising profile.",
-          "View original job adds one to a counter stored with that listing. The page shows the total. The request sends the job id only.",
-          "Hide job writes that id into local storage in this browser. The server does not receive the list.",
-          "If you subscribe to a lane, we store your email, chosen focus and country, language, and confirmation status. Resend sends the confirmation and daily digest. Every digest has an unsubscribe link served by this site; it marks your address as unsubscribed at Resend and clears your confirmation here, which stops future emails. The link carries a signed code, not your email; contact us at the address below to request deletion of your stored preferences.",
+          "Your language choice is kept in a first-party cookie, and hidden jobs stay in this browser's local storage. Opening an original listing adds one to its public counter.",
+          "If you subscribe, we store your email, focus, country, language, and confirmation status. Resend delivers the emails, and every digest has an unsubscribe link. Email us to delete your data.",
         ],
       },
       {
-        title: "Measurement",
+        title: "Analytics, advertising, and cookies",
         paragraphs: [
-          "Google Analytics counts page views when a measurement id is configured. That id is listed below when present. This site does not sell a separate export of your identity.",
+          "Google Analytics, when configured, counts page views using its own cookies. Our hosting provider processes technical data such as your IP address, and errors may be reported to Sentry.",
+          "This site may show Google AdSense ads. Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this and other websites.",
+          "You can opt out of personalized advertising with the links below, or block cookies in your browser.",
+        ],
+        links: [
+          { label: "Google Ads Settings (adssettings.google.com)", href: AD_SETTINGS_URL },
+          { label: "AboutAds choices (www.aboutads.info)", href: AD_CHOICES_URL },
+          { label: "How Google uses data from partner sites", href: PARTNER_SITES_URL },
         ],
       },
       {
-        title: "Job listings",
+        title: "Your rights (LGPD and GDPR)",
         paragraphs: [
-          "The listing text on a role page is quoted from the public source named there. It is stored so the role can be read here and so the score can be checked against the same words. The radar does not contact employers for you.",
-        ],
-      },
-      {
-        title: "Contact",
-        paragraphs: [
-          "Questions about this page, or a correction to a listing, go to the email below. The personal site in the footer is the same maintainer.",
+          "You can ask to access, correct, delete, or receive a copy of your data, object to processing, or withdraw consent. Email us, or complain to your data protection authority, such as the ANPD in Brazil.",
         ],
       },
     ],
     cookieLabel: "Language cookie",
     analyticsLabel: "Analytics measurement",
+  },
+  terms: {
+    title: "Terms of Use",
+    introduction: "By using this free directory of remote jobs, you agree to these terms.",
+    sections: [
+      {
+        title: "The service",
+        paragraphs: [
+          "We collect and score public job listings. We are not an employer or recruiter and take no applications.",
+          "The site is provided as is. Listings and scores may be wrong or outdated, so confirm details at the source and never pay to apply.",
+        ],
+      },
+      {
+        title: "Content and use",
+        paragraphs: [
+          "Listings and trademarks belong to their owners; email us to correct or remove yours. Linked sites have their own terms. The source code is licensed under AGPL-3.0.",
+          "Do not break the law, overload the service, bypass its protections, send spam, or subscribe someone else's address.",
+        ],
+      },
+      {
+        title: "Liability and changes",
+        paragraphs: [
+          "To the extent the law allows, the maintainer is not liable for losses from using the site. These terms may change, and continued use means you accept them.",
+        ],
+      },
+    ],
+  },
+  contact: {
+    title: "Contact",
+    introduction: "This site is maintained by one person. Email is the best channel.",
+    sections: [
+      {
+        title: "What to write about",
+        paragraphs: [
+          "Wrong or expired listings, source suggestions, privacy requests, and feedback. GitHub issues are public, so leave personal data out of them.",
+        ],
+        links: [{ label: "Report an issue on GitHub", href: ISSUES_URL }],
+      },
+    ],
   },
 }
 
@@ -205,39 +255,80 @@ const PT_EDITORIAL: Editorial = {
   },
   privacy: {
     title: "Privacidade",
-    introduction:
-      "O Remote Engineering Radar é um site público pessoal. Não há contas nem formulário de candidatura. Esta página diz o que o site guarda e quais terceiros rodam quando uma página carrega.",
+    introduction: "O que este site guarda e quais terceiros tratam dados. Não há contas.",
     sections: [
       {
         title: "O que este site guarda",
         paragraphs: [
-          "O site não pede o seu nome. Escolher um idioma guarda essa escolha num cookie primário para a próxima visita continuar no mesmo idioma. Esse cookie não é usado para montar um perfil de publicidade.",
-          "Ver vaga original soma um num contador guardado com aquele anúncio. A página mostra o total. O pedido envia só o id da vaga.",
-          "Ocultar vaga grava esse id no armazenamento local deste navegador. O servidor não recebe a lista.",
-          "Se você assinar uma lane, guardamos seu e-mail, área e país escolhidos, idioma e confirmação. A Resend envia a confirmação e o resumo diário. Todo resumo tem um link de descadastro servido por este site; ele marca seu endereço como descadastrado na Resend e apaga sua confirmação aqui, o que interrompe os envios. O link leva um código assinado, não o seu e-mail; para pedir a exclusão das preferências guardadas, contate o e-mail abaixo.",
+          "O idioma escolhido fica num cookie primário, e as vagas ocultadas ficam no armazenamento local deste navegador. Abrir o anúncio original soma um no contador público da vaga.",
+          "Se você assinar, guardamos e-mail, área, país, idioma e confirmação. A Resend envia os e-mails, e todo resumo tem um link de descadastro. Escreva para nós para excluir seus dados.",
         ],
       },
       {
-        title: "Medição",
+        title: "Medição, publicidade e cookies",
         paragraphs: [
-          "O Google Analytics conta visualizações de página quando um id de medição está configurado. Esse id aparece abaixo quando estiver presente. Este site não vende uma exportação separada da sua identidade.",
+          "O Google Analytics, quando configurado, conta visualizações de página com cookies próprios. A hospedagem trata dados técnicos como o endereço IP, e erros podem ser enviados à Sentry.",
+          "Este site pode exibir anúncios do Google AdSense. Fornecedores terceiros, incluindo o Google, usam cookies para veicular anúncios com base nas suas visitas anteriores a este e a outros sites.",
+          "Você pode desativar a publicidade personalizada pelos links abaixo ou bloquear cookies no navegador.",
+        ],
+        links: [
+          {
+            label: "Configurações de anúncios do Google (adssettings.google.com)",
+            href: AD_SETTINGS_URL,
+          },
+          { label: "Opções da AboutAds (www.aboutads.info)", href: AD_CHOICES_URL },
+          { label: "Como o Google usa dados de sites parceiros", href: PARTNER_SITES_URL },
         ],
       },
       {
-        title: "Anúncios de vagas",
+        title: "Seus direitos (LGPD e GDPR)",
         paragraphs: [
-          "O texto na página de uma vaga é citado da fonte pública nomeada ali. Ele fica guardado para a vaga ser lida aqui e para a pontuação ser conferida contra as mesmas palavras. O radar não contata empregadores por você.",
-        ],
-      },
-      {
-        title: "Contato",
-        paragraphs: [
-          "Dúvidas sobre esta página, ou uma correção de anúncio, vão para o e-mail abaixo. O site pessoal no rodapé é do mesmo mantenedor.",
+          "Você pode pedir para acessar, corrigir, excluir ou receber uma cópia dos seus dados, se opor ao tratamento ou revogar o consentimento. Escreva para nós ou reclame à autoridade de proteção de dados, como a ANPD.",
         ],
       },
     ],
     cookieLabel: "Cookie de idioma",
     analyticsLabel: "Medição do Analytics",
+  },
+  terms: {
+    title: "Termos de Uso",
+    introduction:
+      "Ao usar este diretório gratuito de vagas remotas, você concorda com estes termos.",
+    sections: [
+      {
+        title: "O serviço",
+        paragraphs: [
+          "Coletamos e pontuamos anúncios públicos de vagas. Não somos empregador nem recrutador e não recebemos candidaturas.",
+          "O site é oferecido no estado em que se encontra. Anúncios e pontuações podem estar errados ou desatualizados, então confirme na fonte e nunca pague para se candidatar.",
+        ],
+      },
+      {
+        title: "Conteúdo e uso",
+        paragraphs: [
+          "Anúncios e marcas pertencem aos seus donos; escreva para corrigir ou remover os seus. Sites vinculados têm termos próprios. O código-fonte usa a licença AGPL-3.0.",
+          "Não viole a lei, sobrecarregue o serviço, contorne suas proteções, envie spam ou inscreva o endereço de outra pessoa.",
+        ],
+      },
+      {
+        title: "Responsabilidade e mudanças",
+        paragraphs: [
+          "Na medida permitida por lei, o mantenedor não responde por perdas decorrentes do uso do site. Estes termos podem mudar, e continuar usando significa aceitá-los.",
+        ],
+      },
+    ],
+  },
+  contact: {
+    title: "Contato",
+    introduction: "Este site é mantido por uma pessoa. O e-mail é o melhor canal.",
+    sections: [
+      {
+        title: "Sobre o que escrever",
+        paragraphs: [
+          "Vagas erradas ou expiradas, sugestões de fontes, pedidos de privacidade e comentários. As issues do GitHub são públicas, então não inclua dados pessoais nelas.",
+        ],
+        links: [{ label: "Abrir uma issue no GitHub", href: ISSUES_URL }],
+      },
+    ],
   },
 }
 

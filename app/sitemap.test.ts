@@ -9,11 +9,13 @@ import {
   REMOTE_POLICY_REMOTE,
 } from "@/lib/jobs/constants"
 import {
+  CONTACT_PATH,
   DEFAULT_SITE_ORIGIN,
   GUIDE_PATH,
   MIN_INDEXABLE_JOBS,
   PRIVACY_PATH,
   SITEMAP_MAX_JOBS,
+  TERMS_PATH,
 } from "@/lib/seo/constants"
 import { filterJobCount } from "@/lib/seo/filter-job-count"
 import sitemap from "./sitemap"
@@ -28,7 +30,6 @@ const NOW = new Date("2026-09-09T12:00:00Z")
 const LANGUAGE_COUNT = 2
 const PORTUGUESE_PREFIX = "/pt-BR"
 
-/** Both language versions of a page, each listing both as alternates. */
 const entriesFor = (path: string) => {
   const english = new URL(path, DEFAULT_SITE_ORIGIN).href
   const portuguese = new URL(
@@ -73,6 +74,8 @@ describe("sitemap", () => {
         "/about",
         GUIDE_PATH,
         PRIVACY_PATH,
+        TERMS_PATH,
+        CONTACT_PATH,
         ...JOBS.map(({ id }) => `/jobs/${id}`),
       ].flatMap(entriesFor),
     )
@@ -116,7 +119,7 @@ describe("sitemap", () => {
       job: { findMany },
     } as unknown as ReturnType<typeof getDb>)
     await expect(sitemap()).rejects.toBe(error)
-    await expect(sitemap()).resolves.toHaveLength((JOBS.length + 5) * LANGUAGE_COUNT)
+    await expect(sitemap()).resolves.toHaveLength((JOBS.length + 7) * LANGUAGE_COUNT)
   })
 
   it("lists the companies and jobs views of every filter with enough jobs", async () => {
@@ -142,6 +145,10 @@ describe("sitemap", () => {
         `/pt-BR${GUIDE_PATH}`,
         PRIVACY_PATH,
         `/pt-BR${PRIVACY_PATH}`,
+        TERMS_PATH,
+        `/pt-BR${TERMS_PATH}`,
+        CONTACT_PATH,
+        `/pt-BR${CONTACT_PATH}`,
         `/?country=${brazil.slug}`,
         `/pt-BR?country=${brazil.slug}`,
         `/jobs?country=${brazil.slug}`,
