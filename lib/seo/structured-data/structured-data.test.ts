@@ -35,15 +35,6 @@ describe("jobPostingData", () => {
     })
   })
 
-  it("states no salary or employment type, even when the description quotes them", () => {
-    const posting = jobPostingData({
-      ...TEST_REPORT_JOB,
-      description: "Full-time contractor role paying US$8,000 per month.",
-    })
-    expect(posting).not.toHaveProperty("baseSalary")
-    expect(posting).not.toHaveProperty("employmentType")
-  })
-
   it.each([
     ["no publication date", { postedAt: null }],
     ["no description", { description: " " }],

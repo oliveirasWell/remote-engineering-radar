@@ -16,7 +16,6 @@ import { INDEXABLE_FILTERS } from "@/lib/seo/indexable-filter/indexable-filter"
 import { sitemapJobs } from "@/lib/seo/sitemap-jobs"
 import { siteOrigin } from "@/lib/seo/site-origin/site-origin"
 
-/** Paths of the single-filter views that are indexed. */
 const sitemapFilterPaths = async (): Promise<string[]> => {
   const counts = await Promise.all(INDEXABLE_FILTERS.map((filter) => filterJobCount(filter)))
   return INDEXABLE_FILTERS.filter((_filter, index) => counts[index] >= MIN_INDEXABLE_JOBS).flatMap(
@@ -29,14 +28,11 @@ const sitemapFilterPaths = async (): Promise<string[]> => {
 }
 
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
-  // Keep the build DB-free while bounding the runtime query's cache lifetime.
   await connection()
   const jobs = await sitemapJobs()
   const filterPaths = await sitemapFilterPaths()
   const companies = await getCompanyDirectoryData()
   const origin = siteOrigin()
-  // Ingestion updates updatedAt on every sighting, not only content changes.
-  // Omit lastModified rather than inventing modification times.
   return [
     "/",
     "/jobs",
