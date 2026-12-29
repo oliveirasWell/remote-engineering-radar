@@ -203,7 +203,6 @@ const main = async () => {
       createGetOnBrdAdapter(),
       createHackerNewsAdapter(),
       createJobicyAdapter(),
-      // In list order: the first board keeps a cross-posted job.
       ...GITHUB_VAGAS_SOURCE_NAMES.map((source) =>
         createGithubVagasAdapter({ source, token: process.env.GITHUB_TOKEN }),
       ),

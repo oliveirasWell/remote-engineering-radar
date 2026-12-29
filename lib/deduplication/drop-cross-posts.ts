@@ -7,11 +7,6 @@ const VAGAS_SOURCES: ReadonlySet<string> = new Set(GITHUB_VAGAS_SOURCE_NAMES)
 const postKey = (job: NormalizedJob): string =>
   `${normalizeCompanyName(job.company.name)}|${normalizeJobTitle(job.title)}`
 
-/**
- * The same post is opened on several `vagas` boards, each with its own issue
- * URL, so the URL-based merge misses it. The first board in the list keeps it,
- * with its own link. Repeats inside one board are left as they are.
- */
 export const dropCrossPosts = <Job extends NormalizedJob>(jobs: readonly Job[]): Job[] => {
   const owners = new Map<string, string>()
   return jobs.filter((job) => {
