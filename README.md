@@ -129,15 +129,20 @@ Human page views can be counted with Google Analytics 4. Set
 tag is also skipped unless `VERCEL_ENV` is `production`. Without the variable,
 the site renders as usual and loads no Analytics script.
 
-## AdSense
+## Custom domain
 
-The public publisher ID, the header unit, and [`public/ads.txt`](public/ads.txt)
-are configured in [`lib/marketing/adsense.ts`](lib/marketing/adsense.ts). The
-header unit is a responsive display ad above the site header on every page.
-The home banner slot is still empty; set it there when the unit exists. Empty
-slots suppress their ads in production. Preview deployments (including beta)
-show a compact black labeled placeholder until a slot is configured, without
-requesting that ad. A configured unit that Google marks `unfilled` collapses
-to the same small dark bar instead of keeping an empty iframe. The script
-loads in every environment; ad delivery still depends on Google's site
-approval. Verify `/ads.txt` on the approved site.
+`SITE_URL` is the canonical origin for metadata, JSON-LD, the sitemap,
+`robots.txt`, and newsletter links. Set
+`SITE_URL=https://www.remote-engineering-radar.me` in Vercel **Production** (and
+redeploy) and in the GitHub `production-ingestion` environment.
+
+Domain redirects live in Vercel Domains settings, not in Next.js config: the apex
+already redirects to `www`, and the `.vercel.app` host can optionally do the same.
+That redirect also covers `/api/*`, and clients drop `Authorization` across
+origins, so move server-to-server callers to `www` first.
+
+## Ads
+
+`/ads.txt` is served when `ADSENSE_PUBLISHER_ID` is set (`pub-...` or
+`ca-pub-...`) and returns 404 otherwise. Set it in Vercel and redeploy. The site
+loads no ad script ([SPEC-038](specs/038-remove-adsense.md)).
