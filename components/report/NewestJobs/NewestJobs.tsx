@@ -7,7 +7,7 @@ import { TEXT_LINK, TOUCH_LINK } from "@/components/site/constants"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import type { JobCountrySlug, JobFocusSlug } from "@/lib/jobs/constants"
 import type { JobsPageData } from "@/lib/report/get-jobs-page-data"
-import { withQuery } from "@/lib/urls/with-query"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import { OPEN_TO_HUBS } from "./constants"
 
 export const NewestJobs = ({
@@ -17,7 +17,6 @@ export const NewestJobs = ({
   focus,
 }: JobsPageData & { country?: JobCountrySlug; focus?: JobFocusSlug }) => {
   const { locale, messages } = useI18n()
-  // UTC so server and browser print the same day.
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" })
 
   return (
