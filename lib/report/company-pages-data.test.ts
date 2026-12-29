@@ -46,7 +46,7 @@ describe("company page readers", () => {
     await expect(getCompanyDirectoryData()).resolves.toStrictEqual([
       expect.objectContaining({
         slug: active.slug,
-        openJobs: 2,
+        openEngineeringJobs: 2,
         technologies: ["TypeScript", "React"],
         countries: ["brazil", "latam"],
       }),

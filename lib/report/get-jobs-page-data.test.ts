@@ -218,7 +218,6 @@ describe("getJobsPageData", () => {
     vi.mocked(getDb).mockReturnValue(db as ReturnType<typeof getDb>)
     const company = await createCompaniesRepository(db).create(PUBLIC_COMPANY)
     const jobsRepository = createJobsRepository(db)
-    // On-site jobs carry the −50 on-site penalty, so their score is negative.
     const onsite = await jobsRepository.create({
       companyId: company.id,
       source: "greenhouse",

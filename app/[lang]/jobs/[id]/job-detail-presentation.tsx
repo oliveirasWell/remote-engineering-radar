@@ -31,7 +31,6 @@ export const JobDetailReport = ({
   const { jobDetail } = messages
   const reasons = new Map(Object.entries(messages.jobReasons))
   const listing = data.job.description?.trim() ?? ""
-  // Inlined at build time; the area is a separate application.
   const areaUrl = process.env.NEXT_PUBLIC_AREA_URL
 
   return (
@@ -39,7 +38,6 @@ export const JobDetailReport = ({
       <PageTitle as="h1">{data.job.title}</PageTitle>
       <p className="text-sm text-foreground">{jobDetail.score(data.job.score)}</p>
       {areaUrl ? (
-        // A GET form, not a link: crawlers follow one unique href per job.
         <form action={`${areaUrl}/save`} method="get">
           <input type="hidden" name="job" value={data.job.id} />
           <Button type="submit" variant="link" className="min-h-touch font-medium text-foreground">

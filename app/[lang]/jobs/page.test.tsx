@@ -8,6 +8,7 @@ import { I18nProvider } from "@/components/i18n/I18nProvider/I18nProvider"
 import { EN_MESSAGES, LOCALE_COOKIE, messagesFor } from "@/lib/i18n/messages"
 import { getJobsPageData, searchJobsPageData } from "@/lib/report/get-jobs-page-data"
 import { getHubStats } from "@/lib/report/get-hub-stats"
+import type { HubStats } from "@/lib/report/types"
 import { companyPath } from "@/lib/companies/company-path"
 import { I18N_TEST, EN_ROUTE_PARAMS } from "../i18n-fixtures"
 import { TEST_JOB } from "@/lib/db/repositories/test-fixtures"
@@ -36,11 +37,11 @@ vi.mock("@/lib/newsletter/newsletter-enabled/newsletter-enabled", () => ({
   newsletterEnabled: () => true,
 }))
 
-const HUB_STATS = {
+const HUB_STATS: HubStats = {
   total: 12,
   companies: [{ name: "Acme Robotics", slug: "acme-robotics", openJobs: 4 }],
   technologies: ["React"],
-  countries: ["latam" as const],
+  countries: ["latam"],
 }
 
 const FILTERS = { country: "brazil", seniority: "senior" } as const
@@ -68,31 +69,25 @@ describe("JobsPage", () => {
     await pending
   })
 
-  it.each([
-    ["en", { country: "brazil" }],
-    ["pt-BR", { country: "brazil" }],
-    ["en", { focus: JOB_FOCUS_CLOUD_OPS }],
-    ["pt-BR", { focus: JOB_FOCUS_CLOUD_OPS }],
-    ["en", { seniority: "senior" }],
-    ["pt-BR", { seniority: "senior" }],
-  ] as const)(
-    "introduces a single-filter hub with live stats in %s (%j)",
-    async (locale, query) => {
-      const messages = messagesFor(locale)
+  describe.each(["en", "pt-BR"] as const)("hubs in %s", (locale) => {
+    const messages = messagesFor(locale)
+
+    it.each([
+      [{ country: "brazil" }, messages.seo.countryJobsTitle(messages.countries.brazil)],
+      [
+        { focus: JOB_FOCUS_CLOUD_OPS },
+        messages.seo.focusJobsTitle(messages.focus[JOB_FOCUS_CLOUD_OPS]),
+      ],
+      [{ seniority: "senior" }, messages.seo.seniorityJobsTitle(messages.seniority.senior)],
+    ])("introduces the %j hub with live stats", async (query, title) => {
       render(
         <I18nProvider locale={locale}>
           {await resolvePageSection(JobsPage({ searchParams: Promise.resolve(query) }))}
         </I18nProvider>,
       )
 
-      const [[key, value]] = Object.entries(query)
-      const title = {
-        country: () => messages.seo.countryJobsTitle(messages.countries.brazil),
-        focus: () => messages.seo.focusJobsTitle(messages.focus[JOB_FOCUS_CLOUD_OPS]),
-        seniority: () => messages.seo.seniorityJobsTitle(messages.seniority.senior),
-      }[key as "country" | "focus" | "seniority"]()
       const hub = within(screen.getByRole("region", { name: title }))
-      expect(getHubStats).toHaveBeenCalledExactlyOnceWith({ [key]: value })
+      expect(getHubStats).toHaveBeenCalledExactlyOnceWith(query)
       expect(hub.getByText(messages.hub.totalJobs(HUB_STATS.total))).toBeInTheDocument()
       expect(hub.getByText(messages.hub.curation)).toBeInTheDocument()
       expect(hub.getByRole("link", { name: "Acme Robotics" })).toHaveAttribute(
@@ -104,8 +99,8 @@ describe("JobsPage", () => {
       expect(
         screen.getByRole("region", { name: messages.newsletter.contexts.hub.title }),
       ).toBeInTheDocument()
-    },
-  )
+    })
+  })
 
   it.each([{}, FILTERS, { country: "brazil", page: "2" }, { technology: "React" }])(
     "shows no hub copy outside a single-filter first page (%j)",
@@ -186,7 +181,6 @@ describe("JobsPage", () => {
       "href",
       `/jobs?country=${FILTERS.country}`,
     )
-    // Switching tracks must keep the filters already applied.
     expect(
       within(tracks).getByRole("link", {
         name: EN_MESSAGES.focus[JOB_FOCUS_CLOUD_OPS],

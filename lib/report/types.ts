@@ -1,8 +1,7 @@
 import type { JOB_SENIORITY_LEVELS } from "@/lib/classification/constants"
-import type { JobFocusSlug } from "@/lib/jobs/constants"
 import type { CompanyKind } from "@/lib/companies/constants"
 import type { Company } from "@/lib/companies/types"
-import type { JobCountrySlug } from "@/lib/jobs/constants"
+import type { JobCountrySlug, JobFocusSlug } from "@/lib/jobs/constants"
 
 export type ReportJobCard = {
   id: string
@@ -26,13 +25,11 @@ export type CompanyDetails = {
 
 export type ReportJobCompany = Pick<Company, "id" | "name" | "slug" | "websiteUrl" | "logoUrl">
 
-/** A jobs-page or API listing: the card plus the fields the API exposes. */
 export type ReportJobListing = ReportJobCard & {
   seniority: string | null
   company: ReportJobCompany | null
 }
 
-/** The detail page quotes the listing and explains why the job scored. */
 export type ReportJobDetail = ReportJobListing & {
   reasons: string[]
   description: string | null
@@ -57,14 +54,6 @@ type CompanyFacets = {
   countries: JobCountrySlug[]
 }
 
-export type CompanyDirectoryItem = CompanyFacets & {
-  id: string
-  name: string
-  slug: string
-  kind: CompanyKind
-  openJobs: number
-}
-
 export type CompanyProfile = CompanyFacets & {
   company: Pick<Company, "name" | "slug" | "websiteUrl">
   signalDescriptions: string[]
@@ -82,9 +71,7 @@ export type LatestIngest = {
 }
 
 export type WeeklyReport = {
-  /** ISO week, such as 2026-W37. */
   week: string
-  /** Monday 00:00 UTC. */
   start: Date
   inProgress: boolean
   total: number
