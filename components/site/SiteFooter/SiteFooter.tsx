@@ -7,9 +7,7 @@ import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { REPORTS_PATH } from "@/lib/report/report-path"
 import { CONTACT_PATH, GUIDE_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/seo/constants"
 import { isSafeExternalUrl } from "@/lib/urls/external-url"
-import { CONTACT_EMAIL, PERSONAL_SITE_URL, REPOSITORY_URL } from "../constants"
-
-const FOOTER_LINK = "text-muted-foreground underline underline-offset-2"
+import { CONTACT_EMAIL, PERSONAL_SITE_URL, REPOSITORY_URL, TOUCH_LINK } from "../constants"
 
 export const SiteFooter = () => {
   const { locale, messages } = useI18n()
@@ -25,24 +23,24 @@ export const SiteFooter = () => {
 
   return (
     <footer className="mx-auto flex w-full max-w-3xl flex-col gap-4 border-t border-border px-6 py-6 text-sm">
-      <nav aria-label={messages.navigation.footer} className="flex flex-wrap gap-x-4 gap-y-2">
+      <nav aria-label={messages.navigation.footer} className="flex flex-wrap gap-x-4">
         {pages.map(({ href, label }) => (
-          <Link key={href} href={localizedPath(locale, href)} className={FOOTER_LINK}>
+          <Link key={href} href={localizedPath(locale, href)} className={TOUCH_LINK}>
             {label}
           </Link>
         ))}
       </nav>
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
+      <div className="flex flex-wrap gap-x-4">
         {isSafeExternalUrl(REPOSITORY_URL) ? (
-          <a href={REPOSITORY_URL} target="_blank" rel="noreferrer" className={FOOTER_LINK}>
+          <a href={REPOSITORY_URL} target="_blank" rel="noreferrer" className={TOUCH_LINK}>
             {messages.navigation.github}
           </a>
         ) : null}
-        <a href={`mailto:${CONTACT_EMAIL}`} className={FOOTER_LINK}>
+        <a href={`mailto:${CONTACT_EMAIL}`} className={TOUCH_LINK}>
           {messages.about.contactEmailLabel}
         </a>
         {isSafeExternalUrl(PERSONAL_SITE_URL) ? (
-          <a href={PERSONAL_SITE_URL} target="_blank" rel="noreferrer" className={FOOTER_LINK}>
+          <a href={PERSONAL_SITE_URL} target="_blank" rel="noreferrer" className={TOUCH_LINK}>
             {messages.about.contactSiteLabel}
           </a>
         ) : null}

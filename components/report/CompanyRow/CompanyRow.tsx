@@ -1,5 +1,7 @@
 "use client"
 
+import { TEXT_LINK, TOUCH_LINK } from "@/components/site/constants"
+import { Alert, Button } from "@oliveiraswell/ds"
 import Link from "next/link"
 import { companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
@@ -59,7 +61,7 @@ export const CompanyRow = ({
           <CompanyCard company={details.company} />
           <Link
             href={localizedPath(locale, companyPath(company.slug))}
-            className="text-sm text-muted-foreground underline underline-offset-2"
+            className={`${TOUCH_LINK} text-sm`}
           >
             {messages.companies.profile}
           </Link>
@@ -73,7 +75,7 @@ export const CompanyRow = ({
                       href={url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-muted-foreground underline underline-offset-2"
+                      className={`${TEXT_LINK} break-all`}
                     >
                       {url}
                     </a>
@@ -92,12 +94,12 @@ export const CompanyRow = ({
         </>
       )}
       {!details.ready && details.failed && (
-        <div role="alert" className="py-3 text-sm">
-          {messages.report.detailsError}{" "}
-          <button type="button" onClick={details.retry} className="underline">
+        <Alert className="mt-2 flex-wrap text-sm">
+          {messages.report.detailsError}
+          <Button type="button" variant="link" onClick={details.retry} className="min-h-touch">
             {messages.globalError.retry}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
       {!details.ready && !details.failed && details.loading && (
         <p role="status" className="py-3 text-sm">

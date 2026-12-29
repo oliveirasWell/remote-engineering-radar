@@ -6,6 +6,7 @@ import { PageTitle } from "@oliveiraswell/ds"
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 import { JobCard } from "@/components/report/JobCard/JobCard"
 import { ReportLoading } from "@/components/report/ReportLoading/ReportLoading"
+import { TOUCH_LINK } from "@/components/site/constants"
 import { JsonLd } from "@/components/seo/JsonLd/JsonLd"
 import { COMPANIES_PATH, companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
@@ -49,20 +50,18 @@ const Company = async ({ params }: CompanyPageProps) => {
     <>
       <JsonLd data={companyBreadcrumbData(company, locale)} />
       <JsonLd data={companyData(company, locale)} />
-      <p className="text-sm text-muted-foreground">
-        <Link href={localizedPath(locale, COMPANIES_PATH)} className="underline underline-offset-2">
-          {messages.companies.back}
-        </Link>
-      </p>
+      <Link href={localizedPath(locale, COMPANIES_PATH)} className={`${TOUCH_LINK} text-sm`}>
+        {messages.companies.back}
+      </Link>
       <header className="flex flex-col gap-2">
         <PageTitle as="h1">{company.name}</PageTitle>
-        <p className="text-muted-foreground">{messages.home.openRoles(jobs.length)}</p>
+        <p className="text-muted-foreground tabular-nums">{messages.home.openRoles(jobs.length)}</p>
         {isSafeExternalUrl(company.websiteUrl) ? (
           <a
             href={company.websiteUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-sm text-muted-foreground underline underline-offset-2"
+            className={`${TOUCH_LINK} text-sm`}
           >
             {messages.companyCard.viewCompany}
           </a>

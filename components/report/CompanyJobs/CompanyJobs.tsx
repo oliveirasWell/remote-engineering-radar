@@ -1,5 +1,6 @@
 "use client"
 
+import { Select } from "@oliveiraswell/ds"
 import Link from "next/link"
 import { useState } from "react"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
@@ -23,19 +24,15 @@ export const CompanyJobs = ({ jobs, totalJobs, allJobsHref }: CompanyJobsProps) 
     <div className="mt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-medium">{messages.home.relevantJobs}</p>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
           {messages.jobs.sortLabel}
-          <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value as JobSort)}
-            className="min-h-[44px] rounded border border-border bg-card px-2 py-1 text-sm text-foreground"
-          >
+          <Select value={sort} onChange={(event) => setSort(event.target.value as JobSort)}>
             {JOB_SORT_OPTIONS.map((option) => (
               <option key={option} value={option}>
                 {messages.jobs.sortOptions[option]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       {sortedJobs.map((job) => (

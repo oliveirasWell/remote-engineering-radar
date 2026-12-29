@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
+import { TEXT_LINK } from "@/components/site/constants"
 import { PageTitle } from "@oliveiraswell/ds"
 import type { EditorialDocument } from "@/lib/i18n/editorial"
-
-export const EDITORIAL_LINK = "text-muted-foreground underline underline-offset-2"
 
 export const EditorialPage = ({
   title,
@@ -25,7 +24,7 @@ export const EditorialPage = ({
         ))}
         {section.links?.map(({ label, href }) => (
           <p key={href}>
-            <a href={href} target="_blank" rel="noreferrer" className={EDITORIAL_LINK}>
+            <a href={href} target="_blank" rel="noreferrer" className={TEXT_LINK}>
               {label}
             </a>
           </p>

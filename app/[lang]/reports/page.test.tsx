@@ -38,6 +38,10 @@ describe.each(LOCALES)("ReportsPage in %s", (lang) => {
     render(<I18nProvider locale={lang}>{await ReportsPage({ params })}</I18nProvider>)
 
     expect(screen.getByText(reports.empty)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: messagesFor(lang).report.browseJobs })).toHaveAttribute(
+      "href",
+      localizedPath(lang, "/jobs"),
+    )
   })
 
   it("names its canonical URL and every language version", async () => {

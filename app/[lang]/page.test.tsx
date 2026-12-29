@@ -9,6 +9,7 @@ import {
 } from "@/lib/jobs/constants"
 import { formatUpdatedLabel } from "@/lib/report/format"
 import { getCompaniesPageData } from "@/lib/report/get-companies-page-data"
+import { getNewestJobs } from "@/lib/report/get-newest-jobs"
 import { DATABASE_URL_ENV } from "@/lib/db/constants"
 import {
   RESEND_API_KEY_ENV,
@@ -37,6 +38,9 @@ vi.mock("@/lib/seo/filter-job-count", () => ({
 }))
 vi.mock("@/lib/report/get-companies-page-data", () => ({
   getCompaniesPageData: vi.fn(),
+}))
+vi.mock("@/lib/report/get-newest-jobs", () => ({
+  getNewestJobs: vi.fn(async () => ({ jobs: [], total: 0 })),
 }))
 
 afterEach(() => {
@@ -166,6 +170,14 @@ describe("radar signup form", () => {
 })
 
 describe("home report copy", () => {
+  it("lists the newest jobs under the selected country and focus", async () => {
+    vi.mocked(getNewestJobs).mockResolvedValueOnce({ jobs: [TEST_REPORT_JOB], total: 1 })
+    await renderConfiguredHome()
+
+    expect(getNewestJobs).toHaveBeenLastCalledWith(laneSearch)
+    expect(screen.getByRole("link", { name: TEST_REPORT_JOB.title })).toBeInTheDocument()
+  })
+
   it("offers a subscription for the selected lane and country", async () => {
     const send = vi.fn(async () => new Response(null, { status: 202 }))
     vi.stubGlobal("fetch", send)
@@ -293,6 +305,10 @@ describe("home country tabs", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     expect(screen.queryByText(TEST_REPORT_ERROR_MESSAGE)).not.toBeInTheDocument()
     expect(screen.getByText(messages.report.emptyCompanies)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: messages.report.browseJobs })).toHaveAttribute(
+      "href",
+      localizedPath(I18N_TEST.portuguese, "/jobs"),
+    )
     expect(screen.getByText(messages.report.updated("—"))).toBeInTheDocument()
     for (const option of JOB_COUNTRY_FILTER_OPTIONS) {
       expect(screen.getByRole("link", { name: messages.countries[option.slug] })).toHaveAttribute(
@@ -317,7 +333,6 @@ describe("home country tabs", () => {
       })
 
       const page = Home({ searchParams: Promise.resolve({ country }) })
-      // Resolve the async section before rendering; Vitest cannot mount async RSCs.
       const section = page.props.children[1].props.children as ReactElement<
         Parameters<typeof Home>[0],
         (props: Parameters<typeof Home>[0]) => Promise<ReactNode>

@@ -12,6 +12,9 @@ import Home, { generateMetadata } from "./page"
 vi.mock("@/lib/report/get-companies-page-data", () => ({
   getCompaniesPageData: vi.fn(),
 }))
+vi.mock("@/lib/report/get-newest-jobs", () => ({
+  getNewestJobs: vi.fn(async () => ({ jobs: [], total: 0 })),
+}))
 
 it("renders the unfiltered home and its canonical metadata without request search parameters", async () => {
   vi.mocked(getCompaniesPageData).mockResolvedValueOnce({

@@ -1,9 +1,12 @@
 "use client"
 
+import { EmptyState } from "@/components/report/EmptyState/EmptyState"
+import { NavLink } from "@/components/site/NavLink/NavLink"
+import { TEXT_LINK, TOUCH_LINK } from "@/components/site/constants"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { JobCard } from "@/components/report/JobCard/JobCard"
-import { Button, PageTitle } from "@oliveiraswell/ds"
+import { Button, Input, PageTitle, Select } from "@oliveiraswell/ds"
 import type { JobFilters, JobsPageData } from "@/lib/report/get-jobs-page-data"
 import { TECHNOLOGY_NAMES } from "@/lib/classification/constants"
 import { JOB_FOCUS_FILTER_OPTIONS } from "@/lib/jobs/constants"
@@ -12,10 +15,6 @@ import { singleIndexableFilter } from "@/lib/seo/indexable-filter/indexable-filt
 import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import Link from "next/link"
 import { JOB_SEARCH_MAX_LENGTH, JOBS_MAX_PAGE, JOBS_PAGE_LIMIT } from "./constants"
-
-const CHIP_BASE = "inline-flex min-h-[44px] items-center"
-const ACTIVE_CHIP = `${CHIP_BASE} font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]`
-const INACTIVE_CHIP = `${CHIP_BASE} text-muted-foreground underline underline-offset-2`
 
 const jobsHref = ({
   technology,
@@ -71,20 +70,20 @@ export const JobsReport = ({ data, filters }: { data: JobsPageData; filters: Job
   return (
     <>
       <nav aria-label={messages.jobs.focusLabel} className="flex flex-wrap gap-3 text-sm">
-        <Link
+        <NavLink
           {...jobsLink({ ...firstPage, focus: undefined })}
-          className={filters.focus ? INACTIVE_CHIP : ACTIVE_CHIP}
+          current={filters.focus ? undefined : "true"}
         >
           {messages.jobs.focusAll}
-        </Link>
+        </NavLink>
         {JOB_FOCUS_FILTER_OPTIONS.map((option) => (
-          <Link
+          <NavLink
             key={option.slug}
             {...jobsLink({ ...firstPage, focus: option.slug })}
-            className={filters.focus === option.slug ? ACTIVE_CHIP : INACTIVE_CHIP}
+            current={filters.focus === option.slug ? "true" : undefined}
           >
             {messages.focus[option.slug]}
-          </Link>
+          </NavLink>
         ))}
       </nav>
 
@@ -95,12 +94,11 @@ export const JobsReport = ({ data, filters }: { data: JobsPageData; filters: Job
         <form key={jobsHref(firstPage)} className="grid gap-3 sm:grid-cols-2" method="get">
           <label className="flex flex-col gap-1 text-sm sm:col-span-2">
             <span>{messages.jobs.search}</span>
-            <input
+            <Input
               name="q"
               type="search"
               maxLength={JOB_SEARCH_MAX_LENGTH}
               defaultValue={filters.q ?? ""}
-              className="rounded border border-border bg-card px-3 py-2"
             />
           </label>
           {filters.focus ? <input type="hidden" name="focus" value={filters.focus} /> : null}
@@ -108,43 +106,41 @@ export const JobsReport = ({ data, filters }: { data: JobsPageData; filters: Job
           {fields.map((field) => (
             <label key={field.name} className="flex flex-col gap-1 text-sm">
               <span>{messages.jobs[field.name]}</span>
-              <select
-                name={field.name}
-                defaultValue={filters[field.name] ?? ""}
-                className="rounded border border-border bg-card px-3 py-2 disabled:opacity-50"
-              >
+              <Select name={field.name} defaultValue={filters[field.name] ?? ""}>
                 <option value="">{messages.jobs.anyOption}</option>
                 {field.options.map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ))}
           <label className="flex flex-col gap-1 text-sm">
             <span>{messages.jobs.minimumScore}</span>
-            <input
+            <Input
               name="minimumScore"
               type="number"
               min={0}
               max={100}
               defaultValue={filters.minimumScore === undefined ? "" : String(filters.minimumScore)}
-              className="rounded border border-border bg-card px-3 py-2 disabled:opacity-50"
             />
           </label>
           <div className="flex items-end">
-            <Button type="submit" variant="primary">
+            <Button type="submit" variant="primary" className="w-full sm:w-auto">
               {messages.jobs.apply}
             </Button>
           </div>
         </form>
       </section>
 
-      <section>
+      <section aria-labelledby="job-results">
+        <h2 id="job-results" className="sr-only">
+          {messages.jobs.resultsHeading}
+        </h2>
         {page <= pages ? (
           <>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground tabular-nums">
               {messages.jobs.resultCount(data.total, page, pages)}
             </p>
             {data.jobs.map((job) => (
@@ -152,12 +148,7 @@ export const JobsReport = ({ data, filters }: { data: JobsPageData; filters: Job
             ))}
           </>
         ) : (
-          <div className="flex flex-col items-start text-sm text-muted-foreground">
-            <p>{emptyText}</p>
-            <Link {...jobsLink(emptyTarget)} className={INACTIVE_CHIP}>
-              {emptyAction}
-            </Link>
-          </div>
+          <EmptyState message={emptyText} action={emptyAction} {...jobsLink(emptyTarget)} />
         )}
       </section>
 
@@ -167,23 +158,19 @@ export const JobsReport = ({ data, filters }: { data: JobsPageData; filters: Job
           className="flex justify-between gap-3 text-sm"
         >
           {page > 1 ? (
-            <Link
+            <NavLink
               {...jobsLink({
                 ...filters,
                 page: page > 2 ? page - 1 : undefined,
               })}
-              className={INACTIVE_CHIP}
             >
               {messages.jobs.previousPage}
-            </Link>
+            </NavLink>
           ) : null}
           {page < pages ? (
-            <Link
-              {...jobsLink({ ...filters, page: page + 1 })}
-              className={`${INACTIVE_CHIP} ml-auto`}
-            >
+            <NavLink {...jobsLink({ ...filters, page: page + 1 })} className="ml-auto">
               {messages.jobs.nextPage}
-            </Link>
+            </NavLink>
           ) : null}
         </nav>
       ) : null}
@@ -195,21 +182,13 @@ export const JobsHeading = () => {
   const { locale, messages } = useI18n()
   return (
     <header className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground">
-        <Link
-          href={localizedPath(locale, "/")}
-          className="text-muted-foreground underline underline-offset-2"
-        >
-          {messages.app.name}
-        </Link>
-      </p>
+      <Link href={localizedPath(locale, "/")} className={`${TOUCH_LINK} text-sm`}>
+        {messages.app.name}
+      </Link>
       <PageTitle as="h1">{messages.jobs.title}</PageTitle>
       <p className="text-lg text-muted-foreground">{messages.jobs.subtitle}</p>
       <p className="text-muted-foreground">{messages.jobs.curation}</p>
-      <Link
-        href={localizedPath(locale, GUIDE_PATH)}
-        className="text-muted-foreground underline underline-offset-2"
-      >
+      <Link href={localizedPath(locale, GUIDE_PATH)} className={TEXT_LINK}>
         {messages.navigation.guide}
       </Link>
     </header>

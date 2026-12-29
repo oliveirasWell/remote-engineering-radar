@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { EmptyState } from "@/components/report/EmptyState/EmptyState"
 import { PageTitle } from "@oliveiraswell/ds"
 import { CompanySummary } from "@/components/report/CompanySummary/CompanySummary"
 import { COMPANIES_PATH, companyPath } from "@/lib/companies/company-path"
@@ -33,7 +34,11 @@ const CompaniesPage = async ({ params }: CompaniesPageProps) => {
         <p className="text-lg text-muted-foreground">{copy.introduction}</p>
       </header>
       {companies.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{report.emptyCompanies}</p>
+        <EmptyState
+          message={report.emptyCompanies}
+          action={report.browseJobs}
+          href={localizedPath(locale, "/jobs")}
+        />
       ) : (
         <ul>
           {companies.map((company) => (

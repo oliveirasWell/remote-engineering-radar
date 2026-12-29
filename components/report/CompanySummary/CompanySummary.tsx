@@ -27,7 +27,7 @@ export const CompanySummary = ({ company, href }: CompanySummaryProps) => {
         )}
       </span>
       {kindLabel ? <span className="text-sm text-muted-foreground">{kindLabel}</span> : null}
-      <span className="text-sm text-muted-foreground">
+      <span className="text-sm text-muted-foreground tabular-nums">
         {messages.home.openRoles(company.openEngineeringJobs)}
       </span>
     </div>
