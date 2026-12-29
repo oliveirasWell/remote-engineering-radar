@@ -12,24 +12,17 @@ export const createRealWorkFromAnywhereAdapter = (
 ): JobSource => ({
   name: REALWORKFROMANYWHERE_SOURCE_NAME,
   fetchJobs: async () => {
-    const { jobs, failedBoards } = await fetchRssFeeds({
-      sourceName: REALWORKFROMANYWHERE_SOURCE_NAME,
-      label: "Real Work From Anywhere",
+    const result = await fetchRssFeeds({
+      source: REALWORKFROMANYWHERE_SOURCE_NAME,
       feeds: REALWORKFROMANYWHERE_FEEDS,
-      feedUrl: (feed) => feed,
       parse: parseRealWorkFromAnywhereFeed,
-      fetch: options.fetch ?? fetch,
+      fetch: options.fetch,
     })
 
-    if (failedBoards.length === REALWORKFROMANYWHERE_FEEDS.length) {
+    if (result.failedBoards?.length === REALWORKFROMANYWHERE_FEEDS.length) {
       throw new Error("Real Work From Anywhere failed on every feed")
     }
 
-    return {
-      jobs,
-      // The feeds hold the last 30 days only, so absence closes nothing.
-      complete: false,
-      ...(failedBoards.length > 0 ? { failedBoards } : {}),
-    }
+    return result
   },
 })

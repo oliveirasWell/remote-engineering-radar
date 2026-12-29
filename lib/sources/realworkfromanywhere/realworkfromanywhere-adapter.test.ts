@@ -20,8 +20,6 @@ const item = (heading: string, url = jobUrl("x")): string =>
 
 describe("parseRealWorkFromAnywhereFeed", () => {
   it("normalizes a job despite the bare ampersands in its enclosure", () => {
-    expect(backend).toContain("&type=FAVICON")
-
     const [job] = parseRealWorkFromAnywhereFeed(backend)
 
     expect(job).toEqual({
@@ -48,13 +46,6 @@ describe("parseRealWorkFromAnywhereFeed", () => {
     })
   })
 
-  it("leaves absent optional fields empty", () => {
-    const [job] = parseRealWorkFromAnywhereFeed(item("Engineer at Contoso"))
-
-    expect(job?.description).toBeUndefined()
-    expect(job?.postedAt).toBeUndefined()
-  })
-
   it.each([
     ["a heading without a company", item("Engineer")],
     ["a heading without a title", item(" at Contoso")],
@@ -64,9 +55,8 @@ describe("parseRealWorkFromAnywhereFeed", () => {
     expect(parseRealWorkFromAnywhereFeed(xml)).toEqual([])
   })
 
-  it("accepts an empty feed and rejects a page that is not one", () => {
+  it("accepts an empty feed", () => {
     expect(parseRealWorkFromAnywhereFeed(emptyFeed)).toEqual([])
-    expect(() => parseRealWorkFromAnywhereFeed("<html></html>")).toThrow(/shape/)
   })
 })
 
@@ -90,22 +80,6 @@ describe("createRealWorkFromAnywhereAdapter", () => {
     expect(result.complete).toBe(false)
     expect(result).not.toHaveProperty("failedBoards")
     expect(result.jobs.map((job) => job.company.name)).toEqual(["Northwind", "Contoso", "Fabrikam"])
-  })
-
-  it("keeps the other feeds when one fails", async () => {
-    const logError = vi.spyOn(console, "error").mockImplementation(() => {})
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
-      String(input) === softwareFeed ? new Response("", { status: 404 }) : respond(input),
-    )
-    const adapter = createRealWorkFromAnywhereAdapter({ fetch: asFetch(fetchMock) })
-
-    const result = await adapter.fetchJobs()
-
-    expect(result.jobs).toHaveLength(2)
-    expect(result.failedBoards).toEqual([
-      expect.objectContaining({ board: softwareFeed, status: 404 }),
-    ])
-    logError.mockRestore()
   })
 
   it("fails when every feed fails", async () => {

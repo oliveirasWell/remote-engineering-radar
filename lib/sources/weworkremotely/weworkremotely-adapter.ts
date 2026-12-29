@@ -15,20 +15,12 @@ export const createWeWorkRemotelyAdapter = (
   options: WeWorkRemotelyAdapterOptions = {},
 ): JobSource => ({
   name: WEWORKREMOTELY_SOURCE_NAME,
-  fetchJobs: async () => {
-    const { jobs, failedBoards } = await fetchRssFeeds({
-      sourceName: WEWORKREMOTELY_SOURCE_NAME,
-      label: "We Work Remotely",
+  fetchJobs: () =>
+    fetchRssFeeds({
+      source: WEWORKREMOTELY_SOURCE_NAME,
       feeds: WEWORKREMOTELY_FEEDS,
       feedUrl: (feed) => `${WEWORKREMOTELY_FEED_BASE_URL}/${feed}.rss`,
       parse: parseWeWorkRemotelyFeed,
-      fetch: options.fetch ?? fetch,
-    })
-
-    return {
-      jobs,
-      complete: false,
-      ...(failedBoards.length > 0 ? { failedBoards } : {}),
-    }
-  },
+      fetch: options.fetch,
+    }),
 })

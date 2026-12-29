@@ -1,6 +1,5 @@
 import type { NormalizedJob } from "../types"
-import { readDescription, readPostedAt, readRssItems, readText } from "../rss"
-import { isSafeExternalUrl } from "../../urls/external-url"
+import { parseRssFeed, readText } from "../rss"
 import {
   WEWORKREMOTELY_ANYWHERE_REGION,
   WEWORKREMOTELY_SOURCE_NAME,
@@ -34,35 +33,20 @@ const readCountries = (item: string): string[] => {
     : [region.replace(/ Only$/, "")]
 }
 
-const normalizeItem = (item: string): NormalizedJob | null => {
-  const url = readText(item, "guid")
+const readListing = (item: string) => {
   const [heading = "", ...rest] = readText(item, "title").split(":")
-  const companyName = heading.trim()
-  const title = rest.join(":").trim()
-
-  if (!companyName || !title || !isSafeExternalUrl(url)) {
-    return null
-  }
-
   const countries = readCountries(item)
   const restrictions = countries.filter(
     (country) => !WEWORKREMOTELY_WORLDWIDE_COUNTRIES.includes(country),
   )
 
   return {
-    source: WEWORKREMOTELY_SOURCE_NAME,
-    sourceJobId: url,
-    company: { name: companyName },
-    title,
-    url,
+    company: { name: heading.trim() },
+    title: rest.join(":").trim(),
     location: restrictions.join(", ") || "Remote",
-    remotePolicy: "remote",
-    description: readDescription(item),
-    technologies: [],
     countries,
-    postedAt: readPostedAt(item),
   }
 }
 
 export const parseWeWorkRemotelyFeed = (xml: string): NormalizedJob[] =>
-  readRssItems(xml, "We Work Remotely").flatMap((item) => normalizeItem(item) ?? [])
+  parseRssFeed(xml, WEWORKREMOTELY_SOURCE_NAME, readListing)
