@@ -4,11 +4,6 @@ import { optInContact } from "@/lib/newsletter/opt-in-contact"
 import { normalizeEmail, validEmail, validSubscription } from "@/lib/newsletter/subscription-input"
 import { unsubscribeEmail } from "@/lib/newsletter/unsubscribe-email"
 
-/**
- * Server-to-server subscriptions for the members area, which has already
- * verified the address through its own magic-link sign-in. Token-protected
- * like the GraphQL API; no confirmation email is sent.
- */
 const unauthorized = () => Response.json({ error: "Unauthorized" }, { status: 401 })
 const invalid = () => Response.json({ error: "Invalid subscription" }, { status: 400 })
 const unavailable = (error: unknown) => {
@@ -31,7 +26,6 @@ export const GET = async (request: Request) => {
   const { confirmedAt, focus, country, locale } = subscription ?? {}
   return Response.json(
     confirmedAt && focus ? { subscribed: true, focus, country, locale } : { subscribed: false },
-    // One reader's data: nothing between the two apps may keep it.
     { headers: { "Cache-Control": "no-store" } },
   )
 }
@@ -47,7 +41,6 @@ export const PUT = async (request: Request) => {
   const { focus, country, locale } = input
   const email = normalizeEmail(input.email)
   try {
-    // Resend first: a failure leaves no confirmed row without a contact.
     await optInContact(email, locale)
     const lane = { focus, country, locale, confirmedAt: new Date() }
     await getDb().newsletterSubscription.upsert({

@@ -9,7 +9,6 @@ import { REPORT_CACHE_LIFE } from "./constants"
 import { logReportError } from "./log-report-error"
 import type { CompanyProfile } from "./types"
 
-/** Null for an unknown company and for one with no listed job. */
 export const getCompanyProfileData = async (slug: string): Promise<CompanyProfile | null> => {
   "use cache"
   cacheLife(REPORT_CACHE_LIFE)
@@ -21,36 +20,21 @@ export const getCompanyProfileData = async (slug: string): Promise<CompanyProfil
       return null
     }
 
-    const [jobs, signals] = await Promise.all([
-      createJobsRepository(db).listCardsByCompanyIds([company.id], {
-        maxAgeMs: JOB_MAX_AGE_MS,
-        now: new Date(),
-      }),
-      createHiringSignalsRepository(db).listByCompanyId(company.id),
-    ])
+    const jobs = await createJobsRepository(db).listCardsByCompanyIds([company.id], {
+      maxAgeMs: JOB_MAX_AGE_MS,
+      now: new Date(),
+    })
     if (jobs.length === 0) {
       return null
     }
 
-    const { name, websiteUrl } = company
+    const signals = await createHiringSignalsRepository(db).listByCompanyId(company.id)
 
     return {
-      company: { name, slug: company.slug, websiteUrl },
+      company,
       signalDescriptions: signals.map((signal) => signal.description),
       ...companyFacets(jobs),
-      jobs: jobs.map((job) => ({
-        id: job.id,
-        title: job.title,
-        companyName: name,
-        companyId: company.id,
-        technologies: job.technologies,
-        location: job.location,
-        remotePolicy: job.remotePolicy,
-        score: job.score,
-        postedAt: job.postedAt,
-        url: job.url,
-        clickCount: job.clickCount,
-      })),
+      jobs: jobs.map((job) => ({ ...job, companyName: company.name })),
     }
   } catch (error) {
     logReportError("company-profile", error)

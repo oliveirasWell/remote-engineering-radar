@@ -53,7 +53,6 @@ describe("getWeeklyReports", () => {
     const { job, quiet } = await seed()
     await job("a")
     await job("b", { countries: ["latam", "denver"], seniority: "junior", roleFocus: ["ai"] })
-    // No posting date: the first sighting dates it.
     await job("c", { companyId: quiet.id, postedAt: null, firstSeenAt: THIS_WEEK })
     await job("closed", { postedAt: LAST_WEEK, isActive: false, seniority: null, roleFocus: [] })
 
@@ -93,7 +92,6 @@ describe("getWeeklyReports", () => {
     const { job } = await seed()
     await job("onsite", { remotePolicy: "onsite" })
     await job("future", { postedAt: new Date("2026-09-20T00:00:00Z") })
-    // Retention reaches back to July 11; its week has already lost deleted rows.
     await job("partial-week", { postedAt: new Date("2026-07-12T00:00:00Z") })
 
     await expect(getWeeklyReports()).resolves.toStrictEqual([])

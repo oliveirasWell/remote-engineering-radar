@@ -38,7 +38,6 @@ export const generateMetadata = async ({
   const country = parseCountryFilter(query.country)
   const focus = parseFocusFilter(query.focus)
   const locale = await routeLocale(params)
-  // The companies are read here too, so a failed read still sets the document status.
   const [, metadata] = await Promise.all([
     readCompanies(country, focus),
     searchMetadata("companies", "/", { country, focus }, locale),

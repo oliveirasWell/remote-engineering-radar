@@ -3,7 +3,6 @@ import { CONTACT_PATH, GUIDE_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/seo/co
 import { LOCALE_COOKIE } from "../messages"
 import { LOCALE_REDIRECTS, LOCALE_REWRITES } from "./locale-routes"
 
-// The matcher Next itself compiles `source` patterns with; it ships untyped.
 const { pathToRegexp } = createRequire(import.meta.url)("next/dist/compiled/path-to-regexp") as {
   pathToRegexp: (path: string) => RegExp
 }
