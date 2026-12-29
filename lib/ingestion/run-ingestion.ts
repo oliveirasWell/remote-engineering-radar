@@ -226,8 +226,6 @@ export const runIngestion = async (options: {
     .filter((job) => isSafeExternalUrl(job.url))
     .map((job) => enrichJob(job, now))
   const persistable = enriched.filter((job) => job.shouldPersist)
-  // `persistable` still counts unlisted jobs: it is the quality gate's
-  // `eligible`, which has to stay comparable with earlier runs.
   const { jobs: uniqueJobs } = deduplicateJobs(mergeCountryCopies(persistable.filter(isListed)))
 
   const companyInputsBySlug = uniqueJobs.reduce((bySlug, job) => {
@@ -335,20 +333,15 @@ export const runIngestion = async (options: {
         deactivatedJobs.forEach((job) => companyIds.add(job.companyId))
       }
 
-      const agedOut = await jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now)
-      agedOut.forEach((job) => companyIds.add(job.companyId))
-
-      const unlisted = await jobsRepository.deactivateUnlisted()
-      unlisted.forEach((job) => companyIds.add(job.companyId))
-
-      const countryCopies = await jobsRepository.mergeHimalayasCountryCopies()
-      countryCopies.forEach((job) => companyIds.add(job.companyId))
-
-      const aggregatorTwins = await jobsRepository.deactivateAggregatorTwins()
-      aggregatorTwins.forEach((job) => companyIds.add(job.companyId))
-
-      const himalayasTwins = await jobsRepository.deactivateHimalayasTwins()
-      himalayasTwins.forEach((job) => companyIds.add(job.companyId))
+      for (const retire of [
+        () => jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now),
+        jobsRepository.deactivateUnlisted,
+        jobsRepository.mergeHimalayasCountryCopies,
+        jobsRepository.deactivateAggregatorTwins,
+        jobsRepository.deactivateHimalayasTwins,
+      ]) {
+        ;(await retire()).forEach((job) => companyIds.add(job.companyId))
+      }
 
       await jobsRepository.deleteInactiveOlderThan(JOB_RETENTION_MS, now)
 

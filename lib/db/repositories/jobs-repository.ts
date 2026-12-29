@@ -546,11 +546,6 @@ export const createJobsRepository = (db: Db) => ({
       select: { companyId: true },
     }),
 
-  /**
-   * One opening is one company, title, and posting day. The first copy stored
-   * stays, takes the others' countries, and the rest retire. This covers
-   * copies that reach the database in different runs.
-   */
   mergeHimalayasCountryCopies: async (): Promise<{ companyId: string }[]> =>
     db.$queryRaw<{ companyId: string }[]>(Prisma.sql`
       WITH copies AS (
@@ -599,8 +594,6 @@ export const createJobsRepository = (db: Db) => ({
       WHERE aggregator.is_active
         AND aggregator.source IN (${Prisma.join(AGGREGATOR_SOURCES)})
         AND btrim(regexp_replace(lower(aggregator.title), '[^a-z0-9+#.]+', ' ', 'g')) <> ''
-        -- ponytail: keep ambiguous same-title groups until sources share a
-        -- requisition ID; a title alone cannot distinguish their openings.
         AND (
           SELECT count(*) FROM jobs peer
           WHERE peer.company_id = aggregator.company_id AND peer.is_active
