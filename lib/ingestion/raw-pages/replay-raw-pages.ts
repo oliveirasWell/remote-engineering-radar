@@ -36,6 +36,11 @@ import { LEVER_SOURCE_NAME } from "@/lib/sources/lever/constants"
 import { normalizeLeverJob, type LeverJobRecord } from "@/lib/sources/lever/normalize-lever-job"
 import { QUAVE_SOURCE_NAME } from "@/lib/sources/quave/constants"
 import { normalizeQuaveIssue, type QuaveIssue } from "@/lib/sources/quave/normalize-quave-issue"
+import { SMARTRECRUITERS_SOURCE_NAME } from "@/lib/sources/smartrecruiters/constants"
+import {
+  normalizeSmartRecruitersJob,
+  type SmartRecruitersPosting,
+} from "@/lib/sources/smartrecruiters/normalize-smartrecruiters-job"
 import { WEWORKREMOTELY_SOURCE_NAME } from "@/lib/sources/weworkremotely/constants"
 import { parseWeWorkRemotelyFeed } from "@/lib/sources/weworkremotely/parse-weworkremotely-feed"
 import { YCOMBINATOR_SOURCE_NAME } from "@/lib/sources/ycombinator/constants"
@@ -121,6 +126,13 @@ const replayers: Record<string, PageReplay> = {
     jobsFrom(arrayBody(page.body), (record: LeverJobRecord) =>
       normalizeLeverJob(record, requireBoard(page)),
     ),
+  // List pages carry no description; only the detail pages hold jobs.
+  [SMARTRECRUITERS_SOURCE_NAME]: (page) =>
+    isObject(page.body) && "content" in page.body
+      ? []
+      : jobsFrom([page.body], (record: SmartRecruitersPosting & Record<string, unknown>) =>
+          normalizeSmartRecruitersJob(record),
+        ),
   [HIMALAYAS_SOURCE_NAME]: (page) =>
     jobsFrom(recordsAt(page.body, "jobs"), (record: HimalayasJobRecord) =>
       normalizeHimalayasJob(record),

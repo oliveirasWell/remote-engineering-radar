@@ -32,6 +32,7 @@ import { createJoobleAdapter } from "../lib/sources/jooble/jooble-adapter"
 import { createLeverAdapter } from "../lib/sources/lever/lever-adapter"
 import { LEVER_BOARD_SLUGS, LEVER_SEED_COMPANY_NAMES } from "../lib/sources/lever/constants"
 import { createQuaveAdapter } from "../lib/sources/quave/quave-adapter"
+import { createSmartRecruitersAdapter } from "../lib/sources/smartrecruiters/smartrecruiters-adapter"
 import { createWeWorkRemotelyAdapter } from "../lib/sources/weworkremotely/weworkremotely-adapter"
 import { createYCombinatorAdapter } from "../lib/sources/ycombinator/ycombinator-adapter"
 
@@ -215,6 +216,7 @@ const main = async () => {
       createQuaveAdapter({ token: process.env.GITHUB_TOKEN }),
       createYCombinatorAdapter(),
       createWeWorkRemotelyAdapter(),
+      createSmartRecruitersAdapter(),
       // Brazilian recruiting roles; only with a Brazil partner key.
       ...(process.env.JOOBLE_API_KEY
         ? [createJoobleAdapter({ apiKey: process.env.JOOBLE_API_KEY })]

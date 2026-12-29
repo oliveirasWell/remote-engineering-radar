@@ -6,6 +6,8 @@ import {
   HIMALAYAS_SEARCH_API_URL,
   HIMALAYAS_SOURCE_NAME,
 } from "@/lib/sources/himalayas/constants"
+import smartRecruitersDetail from "@/lib/sources/smartrecruiters/fixtures/posting-detail.json"
+import { SMARTRECRUITERS_SOURCE_NAME } from "@/lib/sources/smartrecruiters/constants"
 import { WEWORKREMOTELY_SOURCE_NAME } from "@/lib/sources/weworkremotely/constants"
 import { YCOMBINATOR_SOURCE_NAME } from "@/lib/sources/ycombinator/constants"
 import {
@@ -98,6 +100,24 @@ describe("replayRawPages", () => {
 
     expect(failures).toEqual([])
     expect(jobs.map((job) => job.sourceJobId)).toEqual(kept.map((job) => job.guid))
+  })
+
+  it("replays SmartRecruiters details and passes over its list pages", () => {
+    const page = (body: unknown) => ({
+      source: SMARTRECRUITERS_SOURCE_NAME,
+      board: smartRecruitersDetail.company.identifier,
+      url: "https://api.smartrecruiters.com/v1/companies/Acme/postings",
+      httpStatus: 200,
+      body,
+    })
+
+    const result = replayRawPages([
+      page({ totalFound: 1, content: [smartRecruitersDetail] }),
+      page(smartRecruitersDetail),
+    ])
+
+    expect(result.failures).toEqual([])
+    expect(result.jobs).toHaveLength(1)
   })
 
   it("replays a We Work Remotely feed stored as text", () => {
