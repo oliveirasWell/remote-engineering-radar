@@ -132,21 +132,14 @@ the site renders as usual and loads no Analytics script.
 ## Custom domain
 
 `SITE_URL` is the canonical origin for metadata, JSON-LD, the sitemap,
-`robots.txt`, and newsletter links. Unset, it is
-`https://remote-engineering-radar.vercel.app`. To move to
-`https://remote-engineering-radar.me`:
+`robots.txt`, and newsletter links. Set
+`SITE_URL=https://www.remote-engineering-radar.me` in Vercel **Production** (and
+redeploy) and in the GitHub `production-ingestion` environment.
 
-1. Add the domain and `www` to the Vercel project, point DNS, and wait until
-   both serve HTTPS.
-2. Set `SITE_URL=https://remote-engineering-radar.me` in Vercel **Production**
-   and redeploy. Redirects are computed at build time.
-3. Set the same value as the `SITE_URL` variable of the GitHub
-   `production-ingestion` environment, used by the digest.
-
-A `SITE_URL` outside `vercel.app` answers the legacy host and `www` with a 301
-to it, keeping path and query. `/api/*` is not redirected, so unsubscribe links
-in delivered emails and server-to-server callers keep working; move those
-callers to the new origin when convenient.
+Domain redirects live in Vercel Domains settings, not in Next.js config: the apex
+already redirects to `www`, and the `.vercel.app` host can optionally do the same.
+That redirect also covers `/api/*`, and clients drop `Authorization` across
+origins, so move server-to-server callers to `www` first.
 
 ## Ads
 

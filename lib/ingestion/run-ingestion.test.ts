@@ -46,7 +46,7 @@ const makeJob = (
 ): NormalizedJob => ({
   company: { name: "Acme Robotics", websiteUrl: "https://acme.example" },
   technologies: [],
-  description: "React.js Next.js Jest TypeScript GraphQL Senior Remote LATAM",
+  description: "React TypeScript GraphQL Senior Remote LATAM",
   location: "Remote LATAM",
   remotePolicy: "remote",
   ...overrides,
@@ -169,7 +169,6 @@ describe("runIngestion", () => {
       expect(createCompaniesRepository).toHaveBeenCalledOnce()
       expect(vi.mocked(createCompaniesRepository).mock.calls[0]![0]).not.toBe(db)
       const transactionRepository = vi.mocked(createCompaniesRepository).mock.results[0]!.value
-      // One statement for the batch, carrying one entry per distinct slug.
       expect.soft(transactionRepository.upsertManyBySlug).toHaveBeenCalledOnce()
       expect.soft(transactionRepository.upsertManyBySlug.mock.calls[0]![0]).toHaveLength(2)
       expect(result).toMatchObject({
@@ -473,7 +472,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/onsite",
       remotePolicy: "onsite",
       location: "Paris",
-      description: "React.js Next.js Jest TypeScript Senior on-site in Paris",
+      description: "React TypeScript Senior on-site in Paris",
     })
     const sources: JobSource[] = [
       {
@@ -610,7 +609,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/br-hybrid",
       location: "Osasco, Sao Paulo, Brazil",
       remotePolicy: "hybrid",
-      description: "React.js Next.js Jest TypeScript Senior hybrid in Osasco",
+      description: "React TypeScript Senior hybrid in Osasco",
     })
     const brazilOnsite = makeJob({
       source: "greenhouse",
@@ -619,7 +618,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/br-onsite",
       location: "São Paulo, Brazil",
       remotePolicy: "onsite",
-      description: "React.js Next.js Jest Node.js TypeScript Senior on-site in São Paulo",
+      description: "Node.js TypeScript Senior on-site in São Paulo",
     })
     const berlinHybrid = makeJob({
       source: "greenhouse",
@@ -628,7 +627,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/de-hybrid",
       location: "Berlin, Germany",
       remotePolicy: "hybrid",
-      description: "React.js Next.js Jest TypeScript Staff hybrid in Berlin",
+      description: "React TypeScript Staff hybrid in Berlin",
     })
 
     await runIngestion({
@@ -667,7 +666,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/br-unknown",
       location: "Osasco, Sao Paulo, Brazil",
       remotePolicy: undefined,
-      description: "React.js Next.js Jest TypeScript Senior frontend",
+      description: "React TypeScript Senior frontend",
     })
     const unknownBerlin = makeJob({
       source: "greenhouse",
@@ -676,7 +675,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/de-unknown",
       location: "Berlin, Germany",
       remotePolicy: undefined,
-      description: "React.js Next.js Jest TypeScript Senior frontend",
+      description: "React TypeScript Senior frontend",
     })
 
     await runIngestion({
@@ -706,7 +705,7 @@ describe("runIngestion", () => {
       source: "greenhouse",
       title: "Senior Frontend Engineer",
       location: "Osasco, Sao Paulo, Brazil",
-      description: "React.js Next.js Jest TypeScript Senior frontend",
+      description: "React TypeScript Senior frontend",
     }
 
     await runIngestion({
@@ -774,7 +773,7 @@ describe("runIngestion", () => {
       sourceJobId: "8542",
       title: "Desenvolvedor Frontend",
       url: "https://github.com/frontendbr/vagas/issues/8542",
-      description: "React.js Next.js Jest e TypeScript",
+      description: "React e TypeScript",
       location: "Remoto",
       seniority: "senior",
     })
@@ -848,7 +847,7 @@ describe("runIngestion", () => {
       id: jobicyPage.jobs[0].id + index,
       url: `${jobicyPage.jobs[0].url}/${index}`,
       jobTitle: `Senior Frontend Engineer ${index}`,
-      jobDescription: "React.js Next.js Jest TypeScript GraphQL Senior Remote LATAM",
+      jobDescription: "React TypeScript GraphQL Senior Remote LATAM",
       pubDate: now.toISOString(),
     }))
     let offset = 0
@@ -1197,7 +1196,7 @@ describe("runIngestion", () => {
             url: "https://example.com/jobs/pk-1",
             location,
             description:
-              "Senior React.js engineer with TypeScript, Next.js and Jest. Remote. Our worldwide customers span Brazil, Latin America, and the United States.",
+              "Senior React engineer. Remote. Our worldwide customers span Brazil, Latin America, and the United States.",
           }),
         ],
       }),
@@ -1431,7 +1430,6 @@ describe("runIngestion", () => {
       location: "Portugal, Spain",
     })
 
-    // A later run that sees only a copy it never stored must not replace the kept job.
     await ingest([copy("Georgia")])
     await ingest([copy("Georgia")])
 
@@ -1559,7 +1557,6 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/sales",
       description: "Own the sales pipeline and close deals",
     })
-    // Passes the unrelated-role gate, but has neither a lane nor a software signal.
     const unlisted = makeJob({
       source: "greenhouse",
       sourceJobId: "writer",
@@ -1586,7 +1583,6 @@ describe("runIngestion", () => {
       isActive: true,
       roleFocus: ["backend", "software"],
     })
-    // The quality gate compares `eligible`, which the lane rule must not move.
     await expect(
       db.ingestionSourceRun.findFirst({ orderBy: { eligible: "desc" } }),
     ).resolves.toMatchObject({ eligible: 3, persisted: 2 })

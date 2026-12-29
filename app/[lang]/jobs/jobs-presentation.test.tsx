@@ -141,7 +141,6 @@ describe("JobsReport", () => {
     expect(screen.getByText(JOBS_PAGE_COPY.empty)).toBeInTheDocument()
     expect(link(JOBS_PAGE_COPY.clearFilters)).toHaveAttribute("href", "/jobs")
 
-    // Client navigation reuses the mounted form, so its fields must follow.
     rerender(report({}))
     expect(screen.getByLabelText(JOBS_PAGE_COPY.search)).toHaveValue("")
     expect(screen.getByLabelText(JOBS_PAGE_COPY.country)).toHaveValue("")

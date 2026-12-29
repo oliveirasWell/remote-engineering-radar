@@ -30,7 +30,6 @@ const buildHaystack = (input: ClassifyJobInput): string =>
 const matchesAny = (patterns: readonly RegExp[], text: string): boolean =>
   patterns.some((pattern) => pattern.test(text))
 
-/** First hit wins, most junior first, so "Senior Intern" stays junior. */
 const SENIORITY_ORDER = ["junior", "mid", "principal", "staff", "senior"] as const
 
 const classifySeniority = (title: string, haystack: string): JobClassification["seniority"] =>
@@ -40,10 +39,8 @@ const classifySeniority = (title: string, haystack: string): JobClassification["
       matchesAny(VOCABULARY.seniorityTitle[level], title),
   )
 
-/** Title and location name the work model; the most permissive wins. */
 const TITLE_POLICY_ORDER = ["remote", "hybrid", "onsite"] as const
 
-/** A body mentioning remote work in passing must not outvote its stated model. */
 const BODY_POLICY_ORDER = ["hybrid", "onsite", "remote"] as const
 
 const firstPolicy = (
@@ -79,10 +76,6 @@ const GEOGRAPHY_ORDER = ["brazil", "latam", "americas", "worldwide"] as const
 const classifyGeography = (haystack: string): JobClassification["geography"] =>
   GEOGRAPHY_ORDER.filter((region) => matchesAny(VOCABULARY.geography[region], haystack))
 
-/**
- * Scored disciplines, not chips. `mobile` is absent on purpose: it is a lane
- * value now, and a body that says "mobile" must not claim the Mobile chip.
- */
 const DISCIPLINE_ORDER = ["frontend", "fullstack", "backend"] as const
 
 const classifyRoleFocus = (
@@ -119,9 +112,6 @@ const isUnrelatedStack = (
   technologies: string[],
   haystack: string,
 ): boolean => {
-  // A job on a lane is on its own track: the languages a platform role
-  // deploys, an annotator reviews, or a product manager's teams write say
-  // nothing about whether the job belongs here.
   if (LANE_ROLE_FOCUS_VALUES.some((lane) => roleFocus.includes(lane))) {
     return false
   }
@@ -132,7 +122,6 @@ const isUnrelatedStack = (
     : UNRELATED_STACK_PATTERNS.some((pattern) => pattern.test(haystack))
 }
 
-// A software or lane signal means the title's non-tech word describes the domain, not the job.
 const isUnrelatedRole = (title: string, roleFocus: JobClassification["roleFocus"]): boolean =>
   matchesAny(VOCABULARY.unrelatedRoleTitle, title) ||
   (matchesAny(VOCABULARY.nonTechTitle, title) &&

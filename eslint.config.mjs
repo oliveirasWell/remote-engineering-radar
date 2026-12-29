@@ -74,9 +74,6 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // Debt, not exemption: these four patterns can backtrack on a long title.
-    // They run on titles, not descriptions, so the blast radius is small, but
-    // each one still needs rewriting with its normalizer's tests.
     files: [
       "lib/jobs/countries.ts",
       "lib/sources/github-vagas/normalize-github-vagas-issue.ts",
@@ -85,12 +82,10 @@ const eslintConfig = defineConfig([
     rules: { "sonarjs/super-linear-regex": "off" },
   },
   {
-    // A dev and CI tool that runs the trusted `git` of its own environment.
     files: ["scripts/check-changeset.ts"],
     rules: { "sonarjs/no-os-command-from-path": "off" },
   },
   {
-    // Scripts are CLIs: their output is the product.
     files: ["scripts/**/*.ts"],
     rules: { "no-console": "off" },
   },

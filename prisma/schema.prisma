@@ -59,7 +59,6 @@ model Job {
   lastSeenAt   DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   isActive     Boolean   @default(true) @map("is_active")
   clickCount   Int       @default(0) @map("click_count")
-  /// sha256 of the canonical listing. Null until the first upsert after the column exists.
   contentHash  String?   @map("content_hash") @db.Text
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
@@ -75,7 +74,6 @@ model Job {
 
 model JobDailyClick {
   jobId      String   @map("job_id") @db.Uuid
-  /// UTC calendar day.
   day        DateTime @db.Date
   clickCount Int      @default(0) @map("click_count")
   job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "job_daily_clicks_job_id_jobs_id_fk")
@@ -85,14 +83,11 @@ model JobDailyClick {
   @@map("job_daily_clicks")
 }
 
-/// Weekly report numbers, kept after ingest deletes the jobs behind them.
 model WeeklyMarketSnapshot {
-  /// ISO week, such as 2026-W37.
   week         String   @id @db.Text
   start        DateTime @db.Date
   total        Int
   companyCount Int      @map("company_count")
-  /// Top companies, technologies and countries, plus focus and seniority counts.
   breakdowns   Json     @db.JsonB
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -131,23 +126,15 @@ model IngestionRun {
   @@map("ingestion_runs")
 }
 
-/// One row per source per ingestion run, to compare source quality over time.
-/// `runId` has no foreign key: rows are written with their run in the ingest
-/// transaction, and legacy baselines may predate `ingestion_runs`.
 model IngestionSourceRun {
   id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   runId          String       @map("run_id") @db.Uuid
   source         String       @db.Text
   fetched        Int          @default(0)
-  /// Remote, on-topic and recent enough to keep, before cross-source dedupe.
   eligible       Int          @default(0)
-  /// Kept after cross-source dedupe.
   persisted      Int          @default(0)
-  /// First seen in this run.
   newJobs        Int          @default(0) @map("new_jobs")
-  /// Canonical content differed from the stored hash, including a null hash.
   changedJobs    Int          @default(0) @map("changed_jobs")
-  /// Canonical content matched the stored hash, so content columns were left alone.
   unchangedJobs  Int          @default(0) @map("unchanged_jobs")
   medianAgeHours Float?       @map("median_age_hours")
   error          String?      @db.Text
@@ -157,8 +144,6 @@ model IngestionSourceRun {
   @@map("ingestion_source_runs")
 }
 
-/// One raw adapter response. `runId` has no foreign key: storing a page must
-/// not roll back the catalog write, and a missing run row must not block it.
 model IngestRawPage {
   id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   runId      String   @map("run_id") @db.Uuid

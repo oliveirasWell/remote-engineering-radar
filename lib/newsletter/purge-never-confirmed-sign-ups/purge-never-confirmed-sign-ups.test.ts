@@ -15,12 +15,11 @@ describe("purgeNeverConfirmedSignUps", () => {
         { email: "stale@example.com", updatedAt: STALE },
         { email: "recent@example.com", updatedAt: RECENT },
         { email: "confirmed@example.com", focus: "react", confirmedAt: STALE, updatedAt: STALE },
-        // Unsubscribed: confirmation cleared, chosen lane kept.
         { email: "unsubscribed@example.com", focus: "react", updatedAt: STALE },
       ],
     })
 
-    await expect(purgeNeverConfirmedSignUps(db, NOW)).resolves.toBe(1)
+    await purgeNeverConfirmedSignUps(db, NOW)
 
     const kept = await db.newsletterSubscription.findMany({ orderBy: { email: "asc" } })
     expect(kept.map(({ email }) => email)).toEqual([

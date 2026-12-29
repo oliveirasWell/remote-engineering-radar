@@ -25,6 +25,12 @@ const PROFILE = {
   countries: ["brazil" as const],
   jobs: [TEST_REPORT_JOB],
 }
+const renderPage = async () =>
+  render(
+    <I18nProvider locale="pt-BR">
+      {await resolvePageSection(CompanyPage({ params: PARAMS }))}
+    </I18nProvider>,
+  )
 
 describe("CompanyPage", () => {
   it.each([
@@ -40,11 +46,7 @@ describe("CompanyPage", () => {
     vi.mocked(getCompanyProfileData).mockResolvedValue(PROFILE)
     const { companyCard, countries } = messagesFor("pt-BR")
 
-    render(
-      <I18nProvider locale="pt-BR">
-        {await resolvePageSection(CompanyPage({ params: PARAMS }))}
-      </I18nProvider>,
-    )
+    await renderPage()
 
     expect(
       screen.getByRole("heading", { level: 1, name: TEST_REPORT_COMPANY.name }),
@@ -70,11 +72,7 @@ describe("CompanyPage", () => {
       company: { ...TEST_REPORT_COMPANY, websiteUrl: "javascript:alert(1)" },
     })
 
-    render(
-      <I18nProvider locale="pt-BR">
-        {await resolvePageSection(CompanyPage({ params: PARAMS }))}
-      </I18nProvider>,
-    )
+    await renderPage()
 
     expect(
       screen.queryByRole("link", { name: messagesFor("pt-BR").companyCard.viewCompany }),
