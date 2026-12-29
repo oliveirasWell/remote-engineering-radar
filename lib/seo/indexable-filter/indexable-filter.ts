@@ -13,17 +13,12 @@ export type IndexableFilter =
   | { country?: undefined; focus: JobFocusSlug; seniority?: undefined }
   | { country?: undefined; focus?: undefined; seniority: JobSeniority }
 
-/** Every single-filter view search engines may see, if it has enough jobs. */
 export const INDEXABLE_FILTERS: readonly IndexableFilter[] = [
   ...JOB_COUNTRY_FILTER_OPTIONS.map(({ slug }) => ({ country: slug })),
   ...JOB_FOCUS_FILTER_OPTIONS.map(({ slug }) => ({ focus: slug })),
   ...JOB_SENIORITY_LEVELS.map((seniority) => ({ seniority })),
 ]
 
-/**
- * The view's filter when it is exactly one country, focus, or seniority and
- * nothing else; combinations and extra filters are never indexed.
- */
 export const singleIndexableFilter = (
   filters: Record<string, string | number | undefined>,
 ): IndexableFilter | undefined => {

@@ -1,31 +1,22 @@
 "use client"
 
+import { LegalContent } from "@/components/editorial/LegalContent/LegalContent"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { gaMeasurementId } from "@/components/observability/GoogleAnalytics/constants"
 import { editorialFor } from "@/lib/i18n/editorial"
 import { LOCALE_COOKIE } from "@/lib/i18n/messages"
-import { gaMeasurementId } from "@/components/observability/GoogleAnalytics/constants"
-import { CONTACT_EMAIL } from "@/components/site/constants"
-import { EDITORIAL_LINK, EditorialPage } from "@/components/editorial/EditorialPage/EditorialPage"
 
 export const PrivacyContent = () => {
-  const { locale, messages } = useI18n()
+  const { locale } = useI18n()
   const { privacy } = editorialFor(locale)
   const measurementId = gaMeasurementId()
   const facts = [
     { label: privacy.cookieLabel, value: LOCALE_COOKIE },
     ...(measurementId ? [{ label: privacy.analyticsLabel, value: measurementId }] : []),
-    {
-      label: messages.about.contactEmailLabel,
-      value: (
-        <a href={`mailto:${CONTACT_EMAIL}`} className={EDITORIAL_LINK}>
-          {CONTACT_EMAIL}
-        </a>
-      ),
-    },
   ]
 
   return (
-    <EditorialPage {...privacy}>
+    <LegalContent page="privacy">
       <dl className="space-y-3 text-sm">
         {facts.map(({ label, value }) => (
           <div key={label}>
@@ -34,6 +25,6 @@ export const PrivacyContent = () => {
           </div>
         ))}
       </dl>
-    </EditorialPage>
+    </LegalContent>
   )
 }

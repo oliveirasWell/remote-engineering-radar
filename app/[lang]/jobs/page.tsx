@@ -21,8 +21,6 @@ type JobsPageProps = {
   searchParams: Promise<JobsSearchParams>
 }
 
-// Request memoization keys on one primitive, outside the persistent reader.
-// Spreading over an empty parse restores the unset keys that JSON drops.
 const readJobs = cache((key: string) => {
   const filters: JobFilters = { ...parseJobFilters({}), ...JSON.parse(key) }
   return (filters.q ? searchJobsPageData : getJobsPageData)(filters)
@@ -55,23 +53,24 @@ export const generateMetadata = async ({
 
 const JobsResults = async ({ searchParams }: JobsPageProps) => {
   const query = await searchParams
-  const hub = singleIndexableFilter({ ...parseJobFilters(query), limit: undefined })
+  const hub = reportDatabaseConfigured()
+    ? singleIndexableFilter({ ...parseJobFilters(query), limit: undefined })
+    : undefined
   const [{ filters, data }, stats] = await Promise.all([
     readResults(query),
-    hub && reportDatabaseConfigured() ? getHubStats(hub) : undefined,
+    hub && getHubStats(hub),
   ])
-  const shownHub = stats?.total ? hub : undefined
+  const shown = hub && stats?.total ? { hub, stats } : undefined
   return (
     <>
-      {shownHub && stats ? <HubBanner filter={shownHub} stats={stats} /> : null}
+      {shown ? <HubBanner filter={shown.hub} stats={shown.stats} /> : null}
       <JobsReport data={data} filters={filters} />
-      {shownHub ? (
+      {shown ? (
         <NewsletterSignup
-          key={JSON.stringify(shownHub)}
           context="hub"
           enabled={newsletterEnabled()}
-          focus={shownHub.focus}
-          country={shownHub.country}
+          focus={shown.hub.focus}
+          country={shown.hub.country}
         />
       ) : null}
     </>

@@ -22,7 +22,6 @@ const ACTIVE_TAB =
 const INACTIVE_TAB =
   "inline-flex min-h-[44px] items-center text-muted-foreground underline underline-offset-2"
 
-/** Each tab row keeps the other row's selection. */
 const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | undefined) => {
   const params = new URLSearchParams()
   if (country) {
@@ -35,7 +34,6 @@ const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | und
   return query ? `/?${query}` : "/"
 }
 
-/** Every job of one company on /jobs, under the same country and focus. */
 const companyJobsHref = (
   company: string,
   country: JobCountrySlug | undefined,
@@ -108,12 +106,7 @@ export const CompaniesReport = ({
         ))}
       </nav>
       {data.focus ? (
-        <NewsletterSignup
-          key={`${data.focus}:${data.country ?? ""}`}
-          enabled={newsletterEnabled}
-          focus={data.focus}
-          country={data.country}
-        />
+        <NewsletterSignup enabled={newsletterEnabled} focus={data.focus} country={data.country} />
       ) : null}
       <section aria-labelledby="companies-to-watch">
         <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
