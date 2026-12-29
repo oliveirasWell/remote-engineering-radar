@@ -346,13 +346,12 @@ export const runIngestion = async (options: {
 
       await jobsRepository.deleteInactiveOlderThan(JOB_RETENTION_MS, now)
 
-      // One batched read instead of one query per touched company, and
-      // without the description column, which signal detection never reads.
       const jobsByCompany = new Map<string, JobCard[]>()
-      // Hiring signals and the companies to watch describe remote hiring.
-      for (const job of (await jobsRepository.listCardsByCompanyIds([...companyIds])).filter(
-        (card) => card.remotePolicy === REMOTE_POLICY_REMOTE,
-      )) {
+      for (const job of (
+        await jobsRepository.listCardsByCompanyIds([...companyIds], {
+          activeOnly: true,
+        })
+      ).filter((card) => card.remotePolicy === REMOTE_POLICY_REMOTE)) {
         const existing = jobsByCompany.get(job.companyId)
         if (existing) {
           existing.push(job)
