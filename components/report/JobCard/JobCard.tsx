@@ -3,15 +3,16 @@
 import Link from "next/link"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { useI18n } from "@/components/i18n/I18nProvider/I18nProvider"
+import { companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
-import { JOB_CLICK_PATH } from "@/lib/jobs/constants"
+import { JOB_CLICK_PATH, REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
 import { isSafeExternalUrl } from "@/lib/urls/external-url"
 import type { ReportJobCard } from "@/lib/report/types"
 import { formatRelativeTime } from "@/lib/report/format"
 import { hiddenJobsStore } from "./hidden-jobs-store"
 
 type JobCardProps = {
-  job: ReportJobCard
+  job: ReportJobCard & { company?: { slug: string } | null }
 }
 
 export const JobCard = ({ job }: JobCardProps) => {
@@ -33,6 +34,8 @@ export const JobCard = ({ job }: JobCardProps) => {
   const remotePolicy =
     new Map(Object.entries(remote)).get(job.remotePolicy ?? "") ?? job.remotePolicy
   const meta = [remotePolicy, job.location].filter(Boolean).join(" · ")
+  const companySlug = job.remotePolicy === REMOTE_POLICY_REMOTE ? job.company?.slug : undefined
+  const companyName = job.companyName ?? jobCard.unknownCompany
 
   const handleHide = () => {
     if (window.confirm(jobCard.hideConfirmation)) {
@@ -85,7 +88,16 @@ export const JobCard = ({ job }: JobCardProps) => {
         </Link>
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        {job.companyName ?? jobCard.unknownCompany}
+        {companySlug ? (
+          <Link
+            href={localizedPath(locale, companyPath(companySlug))}
+            className="underline underline-offset-2"
+          >
+            {companyName}
+          </Link>
+        ) : (
+          companyName
+        )}
       </p>
       {job.technologies.length > 0 ? (
         <p className="mt-2 text-sm">{job.technologies.join(" · ")}</p>
