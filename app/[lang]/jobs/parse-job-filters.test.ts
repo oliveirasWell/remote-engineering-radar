@@ -36,8 +36,6 @@ describe("parseJobFilters", () => {
   })
 
   it("drops filter values outside the known domain", () => {
-    // Every distinct value is a separate `use cache` key and therefore a
-    // separate database read, so unknown values must not reach the query.
     expect(
       parseJobFilters({
         technology: "not-a-tracked-technology",

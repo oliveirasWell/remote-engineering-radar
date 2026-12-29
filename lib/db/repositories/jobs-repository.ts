@@ -36,7 +36,6 @@ const toGeographies = (value: Prisma.JsonValue): JobGeography[] =>
       entry === "brazil" || entry === "latam" || entry === "americas" || entry === "worldwide",
   )
 
-/** Every column a list view renders — notably not `description`. */
 const jobCardColumns = {
   id: true,
   companyId: true,
@@ -114,7 +113,6 @@ type RankedJob = {
   score: number
 }
 
-/** Most recently posted first, then the higher score. */
 const newestFirst = (left: RankedJob, right: RankedJob): number => {
   const leftMs = (left.postedAt ?? left.firstSeenAt).getTime()
   const rightMs = (right.postedAt ?? right.firstSeenAt).getTime()
@@ -132,7 +130,6 @@ const keepPerCompany = (sorted: RankedJob[], limit: number): string[] => {
     .map((job) => job.id)
 }
 
-/** Case-insensitive substring match; LIKE wildcards in the value stay literal. */
 const containsText = (value: string) => ({
   contains: value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_"),
   mode: "insensitive" as const,
@@ -152,14 +149,12 @@ type ActiveJobsOptions = {
   now?: Date
 }
 
-/** Every word must appear in the job title or the company name. */
 const searchFilters = ({ query = "" }: ActiveJobsOptions = {}): Prisma.JobWhereInput[] =>
   (query.match(/\S+/g) ?? []).map((word) => {
     const match = containsText(word)
     return { OR: [{ title: match }, { company: { name: match } }] }
   })
 
-/** The jobs the site lists; one definition for the list and its count. */
 const activeJobsWhere = (options?: ActiveJobsOptions): Prisma.JobWhereInput => {
   const now = options?.now ?? new Date()
   return {
@@ -335,8 +330,6 @@ export const createJobsRepository = (db: Db) => ({
 
     const where = companyJobsWhere(companyIds, options)
     const perCompanyLimit = options?.perCompanyLimit
-    // Prisma cannot take N rows per group, so rank on a few narrow columns
-    // first and load full cards only for the rows that are kept.
     const keptIds =
       perCompanyLimit === undefined
         ? undefined
@@ -428,15 +421,7 @@ export const createJobsRepository = (db: Db) => ({
     return row ? toJob(row) : null
   },
 
-  /**
-   * One statement per chunk, so a full day's descriptions stay under the
-   * client query timeout. A conflict keeps the stored `firstSeenAt`, and
-   * keeps the stored `postedAt` when the batch has none: feeds routinely
-   * drop that date, and wiping it both stops the job ageing out and sorts
-   * it NULLS FIRST. `score` is always written.
-   */
   upsertManyBySourceJobId: async (inputs: NewJob[]): Promise<number> => {
-    // ON CONFLICT DO UPDATE errors when one statement hits a key twice.
     const rows = [
       ...new Map(
         inputs.map((input) => [`${input.source}\u0000${input.sourceJobId}`, input]),
@@ -447,7 +432,6 @@ export const createJobsRepository = (db: Db) => ({
       : writeJobBatches(db, chunkRows(rows, JOB_UPSERT_BATCH_SIZE), new Date())
   },
 
-  /** Stored canonical hashes. A missing id is new; a null hash counts as changed. */
   findStoredContentHashes: async (
     source: string,
     sourceJobIds: readonly string[],
@@ -534,12 +518,6 @@ export const createJobsRepository = (db: Db) => ({
       RETURNING aggregator.company_id AS "companyId"
     `),
 
-  /**
-   * Himalayas is the source of last resort: a copy any other source also
-   * lists (same company, same normalized title) adds nothing, so it retires.
-   * Like `deactivateAggregatorTwins`, an ambiguous title Himalayas lists more
-   * than once stays, because a title alone cannot tell its openings apart.
-   */
   deactivateHimalayasTwins: async (): Promise<{ companyId: string }[]> =>
     db.$queryRaw<{ companyId: string }[]>(Prisma.sql`
       UPDATE jobs himalayas
@@ -564,7 +542,6 @@ export const createJobsRepository = (db: Db) => ({
       RETURNING himalayas.company_id AS "companyId"
     `),
 
-  /** Rows are only ever deactivated, so without this the table grows forever. */
   deleteInactiveOlderThan: async (retentionMs: number, now: Date = new Date()): Promise<number> =>
     (
       await db.job.deleteMany({

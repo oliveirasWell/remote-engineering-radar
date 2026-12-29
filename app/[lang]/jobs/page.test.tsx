@@ -105,7 +105,6 @@ describe("JobsPage", () => {
       "href",
       `/jobs?country=${FILTERS.country}`,
     )
-    // Switching tracks must keep the filters already applied.
     expect(
       within(tracks).getByRole("link", {
         name: EN_MESSAGES.focus[JOB_FOCUS_CLOUD_OPS],
