@@ -128,6 +128,27 @@ export const EN_MESSAGES = {
     metaDescription: (name: string, count: number) =>
       `${count} open remote ${count === 1 ? "job" : "jobs"} at ${name}, from public listings.`,
   },
+  hub: {
+    curation:
+      "The radar reads public job listings daily and keeps remote roles posted within the last 30 days.",
+    totalJobs: (count: number) =>
+      `${count.toLocaleString("en")} active ${count === 1 ? "job" : "jobs"} in this view`,
+    topCompanies: "Top hiring companies",
+    countryScope: (places: string) => `Remote roles whose listings are tagged ${places}.`,
+    seniorityScope: (level: string) => `Remote tech roles whose listing reads as ${level} level.`,
+    focus: {
+      engineering:
+        "Software roles centered on React, TypeScript, Node.js, GraphQL and React Native.",
+      ai: "Engineers, developers, architects and scientists whose title names AI or machine learning work.",
+      "forward-deployed":
+        "Engineers who deploy and adapt software with customers, including applied AI roles.",
+      "cloud-ops": "Platform, DevOps and infrastructure roles built on cloud tooling.",
+      mobile: "Mobile app roles, including iOS, Android and cross-platform work.",
+      "data-annotation": "AI training, data labeling and RLHF work.",
+      product: "Product manager and product owner roles.",
+      recruiting: "Recruiter, sourcer and talent acquisition roles.",
+    },
+  },
   jobDetailMeta: {
     title: (title: string, company: string | null) => (company ? `${title} at ${company}` : title),
     workModel: (model: string) => `Work model: ${model}`,
@@ -148,6 +169,9 @@ export const EN_MESSAGES = {
     focusJobsTitle: (track: string) => `Remote ${track} jobs`,
     focusJobsDescription: (track: string) =>
       `Remote senior ${track} jobs from public job boards. Updated daily.`,
+    seniorityJobsTitle: (level: string) => `Remote ${level} tech jobs`,
+    seniorityJobsDescription: (level: string) =>
+      `Remote ${level}-level tech jobs from public job boards. Updated daily.`,
   },
   focus: {
     engineering: "React Engineering",
@@ -481,6 +505,28 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
     metaDescription: (name: string, count: number) =>
       `${count} ${count === 1 ? "vaga remota aberta" : "vagas remotas abertas"} na ${name}, de anúncios públicos.`,
   },
+  hub: {
+    curation:
+      "O radar lê anúncios públicos todo dia e mantém vagas remotas publicadas nos últimos 30 dias.",
+    totalJobs: (count: number) =>
+      `${count.toLocaleString("pt-BR")} ${count === 1 ? "vaga ativa" : "vagas ativas"} nesta visão`,
+    topCompanies: "Empresas que mais contratam",
+    countryScope: (places: string) => `Vagas remotas cujos anúncios indicam ${places}.`,
+    seniorityScope: (level: string) =>
+      `Vagas remotas de tecnologia cujo anúncio indica nível ${level}.`,
+    focus: {
+      engineering:
+        "Vagas de software centradas em React, TypeScript, Node.js, GraphQL e React Native.",
+      ai: "Engenharia, desenvolvimento, arquitetura e ciência com IA ou machine learning no título.",
+      "forward-deployed":
+        "Engenharia que implanta e adapta software junto aos clientes, incluindo IA aplicada.",
+      "cloud-ops": "Vagas de plataforma, DevOps e infraestrutura baseadas em ferramentas de cloud.",
+      mobile: "Vagas de aplicativos móveis, incluindo iOS, Android e multiplataforma.",
+      "data-annotation": "Trabalho de treinamento de IA, rotulagem de dados e RLHF.",
+      product: "Vagas de product manager e product owner.",
+      recruiting: "Vagas de recrutamento, sourcing e atração de talentos.",
+    },
+  },
   jobDetailMeta: {
     title: (title: string, company: string | null) => (company ? `${title} na ${company}` : title),
     workModel: (model: string) => `Modelo de trabalho: ${model}`,
@@ -502,6 +548,9 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
     focusJobsTitle: (track: string) => `Vagas remotas de ${track}`,
     focusJobsDescription: (track: string) =>
       `Vagas remotas sênior de ${track} em fontes públicas. Atualizado diariamente.`,
+    seniorityJobsTitle: (level: string) => `Vagas remotas de nível ${level}`,
+    seniorityJobsDescription: (level: string) =>
+      `Vagas remotas de tecnologia de nível ${level} em fontes públicas. Atualizado diariamente.`,
   },
   focus: {
     engineering: "Engenharia React",
@@ -712,6 +761,8 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
 }
 
 export const isLocale = (value: unknown): value is Locale => LOCALES.includes(value as Locale)
+
+export type Messages = typeof EN_MESSAGES
 
 export const messagesFor = (locale: Locale = DEFAULT_LOCALE) =>
   locale === "pt-BR" ? PT_BR_MESSAGES : EN_MESSAGES

@@ -6,10 +6,13 @@ import {
   searchJobsPageData,
   type JobFilters,
 } from "@/lib/report/get-jobs-page-data"
+import { getHubStats } from "@/lib/report/get-hub-stats"
 import { reportDatabaseConfigured } from "@/lib/report/report-database-configured"
 import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
+import { singleIndexableFilter } from "@/lib/seo/indexable-filter/indexable-filter"
 import { searchMetadata } from "@/lib/seo/search-metadata/search-metadata"
 import { parseJobFilters, type JobsSearchParams } from "./parse-job-filters"
+import { HubBanner } from "./hub-banner"
 import { JobsHeading, JobsReport } from "./jobs-presentation"
 
 type JobsPageProps = {
@@ -47,7 +50,16 @@ export const generateMetadata = async ({
 
 const JobsResults = async ({ searchParams }: JobsPageProps) => {
   const { filters, data } = await readResults(await searchParams)
-  return <JobsReport data={data} filters={filters} />
+  const hub = reportDatabaseConfigured()
+    ? singleIndexableFilter({ ...filters, limit: undefined })
+    : undefined
+  const stats = hub && (await getHubStats(hub))
+  return (
+    <>
+      {hub && stats?.total ? <HubBanner filter={hub} stats={stats} /> : null}
+      <JobsReport data={data} filters={filters} />
+    </>
+  )
 }
 
 const JobsPage = ({ searchParams }: JobsPageProps) => (

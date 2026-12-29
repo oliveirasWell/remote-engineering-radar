@@ -176,6 +176,16 @@ const activeJobsWhere = (options?: ActiveJobsOptions): Prisma.JobWhereInput => {
   }
 }
 
+const facetColumns = { companyId: true, technologies: true, countries: true } as const
+
+type JobFacets = Pick<JobCard, "companyId" | "technologies" | "countries">
+
+const toJobFacets = (row: Prisma.JobGetPayload<{ select: typeof facetColumns }>): JobFacets => ({
+  companyId: row.companyId,
+  technologies: toStringArray("technologies", row.technologies),
+  countries: toStringArray("countries", row.countries),
+})
+
 const createData = (input: NewJob, now: Date): Prisma.JobUncheckedCreateInput => ({
   companyId: input.companyId,
   source: input.source,
@@ -360,21 +370,22 @@ export const createJobsRepository = (db: Db) => ({
   listFacetsByCompanyIds: async (
     companyIds: string[],
     options?: CompanyJobsOptions,
-  ): Promise<Pick<JobCard, "companyId" | "technologies" | "countries">[]> => {
+  ): Promise<JobFacets[]> => {
     if (companyIds.length === 0) {
       return []
     }
 
     const rows = await db.job.findMany({
       where: companyJobsWhere(companyIds, options),
-      select: { companyId: true, technologies: true, countries: true },
+      select: facetColumns,
     })
-    return rows.map((row) => ({
-      companyId: row.companyId,
-      technologies: toStringArray("technologies", row.technologies),
-      countries: toStringArray("countries", row.countries),
-    }))
+    return rows.map(toJobFacets)
   },
+
+  listActiveFacets: async (options?: ActiveJobsOptions): Promise<JobFacets[]> =>
+    (await db.job.findMany({ where: activeJobsWhere(options), select: facetColumns })).map(
+      toJobFacets,
+    ),
 
   countByCompanyIds: async (
     companyIds: string[],

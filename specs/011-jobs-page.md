@@ -21,3 +21,10 @@ pnpm test
 pnpm check
 pnpm build
 ```
+
+## Filter hubs
+
+A view with exactly one country, focus, or seniority filter is a hub. Its first
+page opens with editorial copy and statistics over every job it lists: total,
+top companies, technologies, and places. Hubs with fewer than
+`MIN_INDEXABLE_JOBS` jobs are noindex and absent from the sitemap.

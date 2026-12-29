@@ -7,6 +7,9 @@ import { JOBS_PAGE_COPY, JOBS_PAGE_LIMIT } from "./constants"
 import { I18nProvider } from "@/components/i18n/I18nProvider/I18nProvider"
 import { EN_MESSAGES, LOCALE_COOKIE, messagesFor } from "@/lib/i18n/messages"
 import { getJobsPageData, searchJobsPageData } from "@/lib/report/get-jobs-page-data"
+import { getHubStats } from "@/lib/report/get-hub-stats"
+import type { HubStats } from "@/lib/report/types"
+import { companyPath } from "@/lib/companies/company-path"
 import { I18N_TEST, EN_ROUTE_PARAMS } from "../i18n-fixtures"
 import { TEST_JOB } from "@/lib/db/repositories/test-fixtures"
 import {
@@ -28,6 +31,15 @@ vi.mock("@/lib/report/get-jobs-page-data", () => ({
   searchJobsPageData: vi.fn(async () => ({ jobs: [], total: 0 })),
 }))
 
+vi.mock("@/lib/report/get-hub-stats", () => ({ getHubStats: vi.fn() }))
+
+const HUB_STATS: HubStats = {
+  total: 12,
+  companies: [{ name: "Acme Robotics", slug: "acme-robotics", openJobs: 4 }],
+  technologies: ["React"],
+  countries: ["latam"],
+}
+
 const FILTERS = { country: "brazil", seniority: "senior" } as const
 
 afterEach(() => {
@@ -37,7 +49,48 @@ afterEach(() => {
 describe("JobsPage", () => {
   beforeEach(() => {
     vi.mocked(getJobsPageData).mockReset().mockResolvedValue({ jobs: [], total: 0 })
+    vi.mocked(getHubStats).mockReset().mockResolvedValue(HUB_STATS)
   })
+
+  describe.each(["en", "pt-BR"] as const)("hubs in %s", (locale) => {
+    const messages = messagesFor(locale)
+
+    it.each([
+      [{ country: "brazil" }, messages.seo.countryJobsTitle(messages.countries.brazil)],
+      [
+        { focus: JOB_FOCUS_CLOUD_OPS },
+        messages.seo.focusJobsTitle(messages.focus[JOB_FOCUS_CLOUD_OPS]),
+      ],
+      [{ seniority: "senior" }, messages.seo.seniorityJobsTitle(messages.seniority.senior)],
+    ])("introduces the %j hub with live stats", async (query, title) => {
+      render(
+        <I18nProvider locale={locale}>
+          {await resolvePageSection(JobsPage({ searchParams: Promise.resolve(query) }))}
+        </I18nProvider>,
+      )
+
+      const hub = within(screen.getByRole("region", { name: title }))
+      expect(getHubStats).toHaveBeenCalledExactlyOnceWith(query)
+      expect(hub.getByText(messages.hub.totalJobs(HUB_STATS.total))).toBeInTheDocument()
+      expect(hub.getByText(messages.hub.curation)).toBeInTheDocument()
+      expect(hub.getByRole("link", { name: "Acme Robotics" })).toHaveAttribute(
+        "href",
+        localizedPath(locale, companyPath("acme-robotics")),
+      )
+      expect(hub.getByText("React")).toBeInTheDocument()
+      expect(hub.getByText(messages.countries.latam)).toBeInTheDocument()
+    })
+  })
+
+  it.each([{}, FILTERS, { country: "brazil", page: "2" }, { technology: "React" }])(
+    "shows no hub copy outside a single-filter first page (%j)",
+    async (query) => {
+      render(await resolvePageSection(JobsPage({ searchParams: Promise.resolve(query) })))
+
+      expect(getHubStats).not.toHaveBeenCalled()
+      expect(screen.queryByText(EN_MESSAGES.hub.curation)).not.toBeInTheDocument()
+    },
+  )
 
   it("translates the static heading and streaming fallback", () => {
     const page = JobsPage({ searchParams: Promise.resolve({}) })
