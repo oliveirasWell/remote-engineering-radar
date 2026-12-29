@@ -10,22 +10,15 @@ import {
 } from "@/lib/jobs/constants"
 
 type NewsletterSignupProps = {
-  /** Whether this deployment can send the confirmation email. */
   enabled: boolean
-  /** Without one, the reader picks the lane in the form. */
   focus?: JobFocusSlug
   country?: JobCountrySlug
-  /** The editorial surface; omitted on the report's own lane view. */
   context?: "company" | "hub" | "report"
 }
 
 const SubscribeForm = ({ focus, country }: Pick<NewsletterSignupProps, "focus" | "country">) => {
   const { locale, messages } = useI18n()
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle")
-  const statusMessages: Record<string, string> = {
-    sent: messages.newsletter.sent,
-    error: messages.newsletter.error,
-  }
 
   const subscribe = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -76,16 +69,12 @@ const SubscribeForm = ({ focus, country }: Pick<NewsletterSignupProps, "focus" |
         </Button>
       </form>
       <p aria-live="polite" className="mt-2 text-sm">
-        {statusMessages[status] ?? null}
+        {status === "sent" || status === "error" ? messages.newsletter[status] : null}
       </p>
     </>
   )
 }
 
-/**
- * The members area signs the reader in and manages the digest; this link
- * carries the lane the reader is looking at. A plain anchor: another app.
- */
 const AreaEmailLink = ({
   areaUrl,
   focus,
@@ -111,18 +100,20 @@ const AreaEmailLink = ({
   )
 }
 
-/** The members area, when configured, replaces the on-page form. */
 export const NewsletterSignup = ({ enabled, focus, country, context }: NewsletterSignupProps) => {
   const { messages } = useI18n()
   const titleId = useId()
-  // Inlined at build time; set only where the members area is live.
   const areaUrl = process.env.NEXT_PUBLIC_AREA_URL
   if (!areaUrl && !enabled) {
     return null
   }
-  const link = areaUrl ? <AreaEmailLink areaUrl={areaUrl} focus={focus} country={country} /> : null
-  if (link && !context) {
-    return link
+  const action = areaUrl ? (
+    <AreaEmailLink areaUrl={areaUrl} focus={focus} country={country} />
+  ) : (
+    <SubscribeForm key={`${focus}:${country}`} focus={focus} country={country} />
+  )
+  if (areaUrl && !context) {
+    return action
   }
   const { title, description } = context
     ? messages.newsletter.contexts[context]
@@ -138,7 +129,7 @@ export const NewsletterSignup = ({ enabled, focus, country, context }: Newslette
           {messages.newsletter.countryScope(messages.countries[country])}
         </p>
       ) : null}
-      {link ?? <SubscribeForm focus={focus} country={country} />}
+      {action}
     </section>
   )
 }

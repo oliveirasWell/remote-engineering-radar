@@ -16,38 +16,20 @@ import {
 import { formatUpdatedLabel } from "@/lib/report/format"
 import type { CompaniesPageData } from "@/lib/report/get-companies-page-data"
 import { GUIDE_PATH } from "@/lib/seo/constants"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
+import { TEXT_LINK } from "@/components/site/constants"
 import { COMPANY_SORTS, type CompanySort } from "./home-constants"
 import Link from "next/link"
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 
-/** Each tab row keeps the other row's selection. */
-const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | undefined) => {
-  const params = new URLSearchParams()
-  if (country) {
-    params.set("country", country)
-  }
-  if (focus) {
-    params.set("focus", focus)
-  }
-  const query = params.toString()
-  return query ? `/?${query}` : "/"
-}
+const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | undefined) =>
+  withQuery("/", { country, focus })
 
-/** Every job of one company on /jobs, under the same country and focus. */
 const companyJobsHref = (
   company: string,
   country: JobCountrySlug | undefined,
   focus: JobFocusSlug | undefined,
-) => {
-  const params = new URLSearchParams({ company })
-  if (country) {
-    params.set("country", country)
-  }
-  if (focus) {
-    params.set("focus", focus)
-  }
-  return `/jobs?${params.toString()}`
-}
+) => withQuery("/jobs", { company, country, focus })
 
 export const CompaniesReport = ({
   data,
@@ -106,12 +88,7 @@ export const CompaniesReport = ({
         ))}
       </nav>
       {data.focus ? (
-        <NewsletterSignup
-          key={`${data.focus}:${data.country ?? ""}`}
-          enabled={newsletterEnabled}
-          focus={data.focus}
-          country={data.country}
-        />
+        <NewsletterSignup enabled={newsletterEnabled} focus={data.focus} country={data.country} />
       ) : null}
       <section aria-labelledby="companies-to-watch">
         <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -177,10 +154,7 @@ export const HomeHeading = () => {
         {messages.home.subtitle}
       </PageTitle>
       <p className="text-muted-foreground">{messages.home.overview}</p>
-      <Link
-        href={localizedPath(locale, GUIDE_PATH)}
-        className="text-muted-foreground underline underline-offset-2"
-      >
+      <Link href={localizedPath(locale, GUIDE_PATH)} className={TEXT_LINK}>
         {messages.navigation.guide}
       </Link>
     </header>

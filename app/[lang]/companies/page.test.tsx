@@ -22,7 +22,7 @@ describe.each(LOCALES)("CompaniesPage in %s", (lang) => {
     vi.mocked(getCompanyDirectoryData).mockResolvedValue([
       {
         ...TEST_REPORT_COMPANY,
-        openJobs: 2,
+        openEngineeringJobs: 2,
         technologies: ["React"],
         countries: ["brazil"],
       },

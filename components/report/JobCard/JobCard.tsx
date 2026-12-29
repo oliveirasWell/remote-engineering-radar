@@ -37,7 +37,6 @@ export const JobCard = ({ job, headingAs: Heading = "h3" }: JobCardProps) => {
   const remotePolicy =
     new Map(Object.entries(remote)).get(job.remotePolicy ?? "") ?? job.remotePolicy
   const meta = [remotePolicy, job.location].filter(Boolean).join(" · ")
-  // A company page lists remote roles only, so only a remote job guarantees one.
   const companySlug = job.remotePolicy === REMOTE_POLICY_REMOTE ? job.company?.slug : undefined
   const companyName = job.companyName ?? jobCard.unknownCompany
 
