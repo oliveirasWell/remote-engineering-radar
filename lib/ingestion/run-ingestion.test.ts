@@ -8,6 +8,7 @@ import { JOB_RETENTION_MS } from "@/lib/jobs/constants"
 import { scoreJob } from "@/lib/scoring/score-job"
 import { GREENHOUSE_SOURCE_NAME } from "@/lib/sources/greenhouse/constants"
 import { HACKER_NEWS_SOURCE_NAME } from "@/lib/sources/hackernews/constants"
+import { HIMALAYAS_SOURCE_NAME } from "@/lib/sources/himalayas/constants"
 import { createJobicyAdapter } from "@/lib/sources/jobicy/jobicy-adapter"
 import { JOBICY_COUNT, JOBICY_SOURCE_NAME } from "@/lib/sources/jobicy/constants"
 import jobicyPage from "@/lib/sources/jobicy/fixtures/jobs-page-1.json"
@@ -168,7 +169,6 @@ describe("runIngestion", () => {
       expect(createCompaniesRepository).toHaveBeenCalledOnce()
       expect(vi.mocked(createCompaniesRepository).mock.calls[0]![0]).not.toBe(db)
       const transactionRepository = vi.mocked(createCompaniesRepository).mock.results[0]!.value
-      // One statement for the batch, carrying one entry per distinct slug.
       expect.soft(transactionRepository.upsertManyBySlug).toHaveBeenCalledOnce()
       expect.soft(transactionRepository.upsertManyBySlug.mock.calls[0]![0]).toHaveLength(2)
       expect(result).toMatchObject({
@@ -1376,5 +1376,143 @@ describe("runIngestion", () => {
     await expect(createCompaniesRepository(db).findBySlug("bairesdev")).resolves.toMatchObject({
       kind: "consultancy",
     })
+  })
+
+  it("keeps one Himalayas job per opening across per-country copies and later runs", async () => {
+    const db = await createTestDb()
+    const now = new Date("2026-09-09T12:00:00.000Z")
+    const copy = (country: string, postedAt = "2026-09-08T10:00:00.000Z") =>
+      makeJob({
+        source: HIMALAYAS_SOURCE_NAME,
+        sourceJobId: country,
+        title: "Senior React Engineer",
+        url: `https://example.com/jobs/${country}`,
+        location: country,
+        countries: [country],
+        postedAt: new Date(postedAt),
+      })
+    const ingest = (jobs: NormalizedJob[]) =>
+      runIngestion({
+        db,
+        now: () => now,
+        sources: [
+          { name: HIMALAYAS_SOURCE_NAME, fetchJobs: async () => ({ jobs, complete: false }) },
+        ],
+      })
+    const jobsRepository = createJobsRepository(db)
+    const active = () => jobsRepository.listActiveByScore({ now })
+    const otherDay = copy("Chile", "2026-09-07T10:00:00.000Z")
+
+    await ingest([copy("Spain"), copy("Portugal"), otherDay])
+    const first = await active()
+    expect(first.map((job) => job.sourceJobId).sort()).toEqual(["Chile", "Portugal"])
+    const kept = first.find((job) => job.sourceJobId === "Portugal")!
+    expect(kept).toMatchObject({
+      countries: ["portugal", "spain"],
+      location: "Portugal, Spain",
+    })
+
+    await ingest([copy("Georgia")])
+    await ingest([copy("Georgia")])
+
+    const later = await active()
+    expect(later.map((job) => job.sourceJobId).sort()).toEqual(["Chile", "Portugal"])
+    expect(later.find((job) => job.id === kept.id)).toMatchObject({
+      countries: ["georgia", "portugal", "spain"],
+      location: "Georgia, Portugal, Spain",
+    })
+  })
+
+  it("retires stored Himalayas copies and unlisted jobs a partial feed no longer lists", async () => {
+    const db = await createTestDb()
+    const now = new Date("2026-09-09T12:00:00.000Z")
+    const company = await createCompaniesRepository(db).create({
+      name: "Acme Robotics",
+      slug: "acme-robotics",
+      source: HIMALAYAS_SOURCE_NAME,
+    })
+    const jobsRepository = createJobsRepository(db)
+    const store = (sourceJobId: string, title: string, roleFocus: string[]) =>
+      jobsRepository.create({
+        companyId: company.id,
+        source: HIMALAYAS_SOURCE_NAME,
+        sourceJobId,
+        title,
+        url: `https://example.com/jobs/${sourceJobId}`,
+        location: sourceJobId,
+        remotePolicy: "remote",
+        countries: [sourceJobId],
+        roleFocus,
+        postedAt: new Date("2026-09-08T10:00:00.000Z"),
+        firstSeenAt: new Date("2026-09-08T12:00:00.000Z"),
+      })
+    await store("spain", "Senior React Engineer", ["react"])
+    await store("portugal", "Senior React Engineer", ["react"])
+    await store("chile", "Account Executive", [])
+
+    await runIngestion({
+      db,
+      now: () => now,
+      sources: [
+        { name: HIMALAYAS_SOURCE_NAME, fetchJobs: async () => ({ jobs: [], complete: false }) },
+      ],
+    })
+
+    await expect(jobsRepository.listActiveByScore({ now })).resolves.toMatchObject([
+      { sourceJobId: "portugal", countries: ["portugal", "spain"], location: "portugal, spain" },
+    ])
+  })
+
+  it("stores lane and software jobs, drops the rest, and retires a stored job that left", async () => {
+    const db = await createTestDb()
+    const lane = makeJob({
+      source: "greenhouse",
+      sourceJobId: "react",
+      title: "Senior React Engineer",
+      url: "https://example.com/jobs/react",
+    })
+    const backend = makeJob({
+      source: "greenhouse",
+      sourceJobId: "backend",
+      title: "Senior Backend NodeJS Engineer",
+      url: "https://example.com/jobs/backend",
+      description: "Node.js PostgreSQL",
+    })
+    const sales = makeJob({
+      source: "greenhouse",
+      sourceJobId: "sales",
+      title: "Account Executive",
+      url: "https://example.com/jobs/sales",
+      description: "Own the sales pipeline and close deals",
+    })
+    const unlisted = makeJob({
+      source: "greenhouse",
+      sourceJobId: "writer",
+      title: "Technical Writer",
+      url: "https://example.com/jobs/writer",
+      description: "Write product documentation",
+    })
+    const ingest = (jobs: NormalizedJob[]) =>
+      runIngestion({
+        db,
+        sources: [{ name: "greenhouse", fetchJobs: async () => ({ jobs, complete: false }) }],
+      })
+    const jobsRepository = createJobsRepository(db)
+
+    await ingest([lane, backend, sales, unlisted])
+
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "sales")).resolves.toBeNull()
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "writer")).resolves.toBeNull()
+    await ingest([{ ...lane, title: unlisted.title, description: unlisted.description }])
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "react")).resolves.toMatchObject({
+      isActive: false,
+    })
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "backend")).resolves.toMatchObject({
+      isActive: true,
+      roleFocus: ["backend", "software"],
+    })
+    await expect(
+      db.ingestionSourceRun.findFirst({ orderBy: { eligible: "desc" } }),
+    ).resolves.toMatchObject({ eligible: 3, persisted: 2 })
   })
 })

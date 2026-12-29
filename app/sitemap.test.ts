@@ -1,5 +1,5 @@
 import { connection } from "next/server"
-import { LANE_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
+import { LISTED_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
 import { getDb } from "@/lib/db/client"
 import { JOB_ORDER_BY } from "@/lib/db/repositories/constants"
 import { TEST_JOB_ID, TEST_REPORT_ERROR_MESSAGE } from "@/lib/report/test-fixtures"
@@ -111,7 +111,7 @@ describe("sitemap", () => {
             OR: [{ postedAt: { gte: cutoff } }, { postedAt: null, firstSeenAt: { gte: cutoff } }],
           },
           {
-            OR: LANE_ROLE_FOCUS_VALUES.map((lane) => ({
+            OR: LISTED_ROLE_FOCUS_VALUES.map((lane) => ({
               roleFocus: { array_contains: [lane] },
             })),
           },

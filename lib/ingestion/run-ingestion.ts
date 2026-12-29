@@ -1,4 +1,5 @@
 import { classifyJob, shouldPersistClassifiedJob } from "@/lib/classification/classify-job"
+import { LISTED_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
 import type { NewCompany } from "@/lib/companies/types"
 import type { RootDb } from "@/lib/db/client"
 import { createCompaniesRepository } from "@/lib/db/repositories/companies-repository"
@@ -9,6 +10,7 @@ import { createIngestionRunsRepository } from "@/lib/db/repositories/ingestion-r
 import { createJobsRepository } from "@/lib/db/repositories/jobs-repository"
 import { normalizeCompanyName } from "@/lib/deduplication/normalize"
 import { deduplicateJobs } from "@/lib/deduplication/deduplicate-jobs"
+import { mergeCountryCopies } from "@/lib/deduplication/merge-country-copies"
 import { detectHiringSignals } from "@/lib/hiring-signals/detect-hiring-signals"
 import { INGEST_SOURCE_CONCURRENCY } from "@/lib/concurrency/constants"
 import { createAsyncLock } from "@/lib/concurrency/create-async-lock"
@@ -94,6 +96,9 @@ const enrichJob = (job: NormalizedJob, now: Date): EnrichedJob => {
       !isPostedBeyondMaxAge(job, now, JOB_MAX_AGE_MS),
   }
 }
+
+const isListed = (job: EnrichedJob): boolean =>
+  LISTED_ROLE_FOCUS_VALUES.some((focus) => job.roleFocus.includes(focus))
 
 const HOUR_MS = 3_600_000
 
@@ -221,7 +226,7 @@ export const runIngestion = async (options: {
     .filter((job) => isSafeExternalUrl(job.url))
     .map((job) => enrichJob(job, now))
   const persistable = enriched.filter((job) => job.shouldPersist)
-  const { jobs: uniqueJobs } = deduplicateJobs(persistable)
+  const { jobs: uniqueJobs } = deduplicateJobs(mergeCountryCopies(persistable.filter(isListed)))
 
   const companyInputsBySlug = uniqueJobs.reduce((bySlug, job) => {
     const slug = toSlug(job.company.name)
@@ -328,14 +333,15 @@ export const runIngestion = async (options: {
         deactivatedJobs.forEach((job) => companyIds.add(job.companyId))
       }
 
-      const agedOut = await jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now)
-      agedOut.forEach((job) => companyIds.add(job.companyId))
-
-      const aggregatorTwins = await jobsRepository.deactivateAggregatorTwins()
-      aggregatorTwins.forEach((job) => companyIds.add(job.companyId))
-
-      const himalayasTwins = await jobsRepository.deactivateHimalayasTwins()
-      himalayasTwins.forEach((job) => companyIds.add(job.companyId))
+      for (const retire of [
+        () => jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now),
+        jobsRepository.deactivateUnlisted,
+        jobsRepository.mergeHimalayasCountryCopies,
+        jobsRepository.deactivateAggregatorTwins,
+        jobsRepository.deactivateHimalayasTwins,
+      ]) {
+        ;(await retire()).forEach((job) => companyIds.add(job.companyId))
+      }
 
       await jobsRepository.deleteInactiveOlderThan(JOB_RETENTION_MS, now)
 

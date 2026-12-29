@@ -1,4 +1,7 @@
-import { LANE_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
+import {
+  LANE_ROLE_FOCUS_VALUES,
+  LISTED_ROLE_FOCUS_VALUES,
+} from "@/lib/classification/lanes/lane-strategies"
 import { LOCALES } from "@/lib/i18n/messages"
 import { SITEMAP_MAX_JOBS } from "@/lib/seo/constants"
 import { JOB_MAX_AGE_MS, REMOTE_POLICY_REMOTE } from "@/lib/jobs/constants"
@@ -8,7 +11,7 @@ import { createJobsRepository } from "./jobs-repository"
 import { createCompaniesRepository } from "./companies-repository"
 import { TEST_COMPANY, TEST_JOB } from "./test-fixtures"
 
-const OFF_LANE_ROLE_FOCUS = "software"
+const OFF_LANE_ROLE_FOCUS = "backend"
 const SITEMAP_PROTOCOL_URL_LIMIT = 50_000
 const NOW = new Date("2026-09-09T12:00:00Z")
 const CUTOFF = new Date(NOW.getTime() - JOB_MAX_AGE_MS)
@@ -16,7 +19,6 @@ const EXPIRED = new Date(CUTOFF.getTime() - 1)
 
 describe("sitemap jobs query", () => {
   it("includes every public job at the age boundary but excludes inactive, expired, and nonremote rows", async () => {
-    // Isolated PGlite fixture only; never connects to the application database.
     const db = await createTestDb()
     const repository = createJobsRepository(db)
     expect(repository).toHaveProperty("listSitemapJobs", expect.any(Function))
@@ -56,7 +58,7 @@ describe("sitemap jobs query", () => {
     ])
   })
 
-  it("lists jobs of every lane, newest first, and leaves out jobs on no lane", async () => {
+  it("lists software jobs and every lane, newest first, and leaves out jobs on no lane", async () => {
     const db = await createTestDb()
     const repository = createJobsRepository(db)
     const company = await createCompaniesRepository(db).create(TEST_COMPANY)
@@ -70,10 +72,10 @@ describe("sitemap jobs query", () => {
         postedAt: new Date(NOW.getTime() - index),
       })
     const onLane = await Promise.all(
-      LANE_ROLE_FOCUS_VALUES.map((lane, index) => createJob([lane], index)),
+      LISTED_ROLE_FOCUS_VALUES.map((lane, index) => createJob([lane], index)),
     )
-    await createJob([], LANE_ROLE_FOCUS_VALUES.length)
-    await createJob([OFF_LANE_ROLE_FOCUS], LANE_ROLE_FOCUS_VALUES.length + 1)
+    await createJob([], LISTED_ROLE_FOCUS_VALUES.length)
+    await createJob([OFF_LANE_ROLE_FOCUS], LISTED_ROLE_FOCUS_VALUES.length + 1)
 
     await expect(repository.listSitemapJobs(NOW)).resolves.toStrictEqual(
       onLane.map(({ id }) => ({ id })),
