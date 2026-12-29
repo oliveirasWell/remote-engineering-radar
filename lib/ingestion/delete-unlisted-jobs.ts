@@ -24,6 +24,7 @@ const readBatch = (db: RootDb, cursor: string | undefined) =>
       id: true,
       companyId: true,
       isActive: true,
+      source: true,
       title: true,
       description: true,
       location: true,

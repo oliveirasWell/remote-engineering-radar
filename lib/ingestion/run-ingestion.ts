@@ -21,6 +21,7 @@ import { createAsyncLock } from "@/lib/concurrency/create-async-lock"
 import { mapWithConcurrency } from "@/lib/concurrency/map-with-concurrency"
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from "@/lib/ingestion/constants"
 import { deleteUnlistedJobs } from "@/lib/ingestion/delete-unlisted-jobs"
+import { HIMALAYAS_SOURCE_NAME } from "@/lib/sources/himalayas/constants"
 import { isRateLimitedSource } from "@/lib/ingestion/rate-limited-sources"
 import { INGEST_RAW_RETENTION_DAYS } from "@/lib/ingestion/raw-pages/constants"
 import { saveRawPages, type SaveRawPagesInput } from "@/lib/ingestion/raw-pages/save-raw-pages"
@@ -72,6 +73,7 @@ const isPostedBeyondMaxAge = (job: NormalizedJob, now: Date, maxAgeMs: number): 
 
 const enrichJob = (job: NormalizedJob, now: Date): EnrichedJob => {
   const classification = classifyJob({
+    source: job.source,
     title: job.title,
     description: job.description,
     location: job.location,
@@ -162,6 +164,23 @@ const cleanUpUnlistedJobs = async (
       `Cleanup of unlisted jobs failed: ${error instanceof Error ? error.message : String(error)}`,
     )
     return []
+  }
+}
+
+/**
+ * A deleted copy comes back whenever a partial feed lists it without the kept
+ * one: it is neither new nor changed.
+ */
+const uncountReinsertedCopies = (
+  copies: readonly { sourceJobId: string }[],
+  newIds: ReadonlySet<string>,
+  countsBySource: readonly Map<string, number>[],
+): void => {
+  const reinserted = copies.filter((copy) => newIds.has(copy.sourceJobId)).length
+  if (reinserted > 0) {
+    countsBySource.forEach((counts) => {
+      counts.set(HIMALAYAS_SOURCE_NAME, counts.get(HIMALAYAS_SOURCE_NAME)! - reinserted)
+    })
   }
 }
 
@@ -296,6 +315,7 @@ export const runIngestion = async (options: {
       const ingestionRunsRepository = createIngestionRunsRepository(tx)
       const companyIds = new Set<string>(cleanedCompanyIds)
       const companyIdsBySlug = new Map<string, string>()
+      const newHimalayasIds = new Set<string>()
 
       for (const { id, slug } of await companiesRepository.upsertManyBySlug([
         ...companyInputsBySlug.values(),
@@ -309,7 +329,11 @@ export const runIngestion = async (options: {
           source,
           jobs.map((job) => job.sourceJobId),
         )
-        newJobsBySource.set(source, jobs.filter((job) => !storedHashes.has(job.sourceJobId)).length)
+        const newJobs = jobs.filter((job) => !storedHashes.has(job.sourceJobId))
+        newJobsBySource.set(source, newJobs.length)
+        if (source === HIMALAYAS_SOURCE_NAME) {
+          newJobs.forEach((job) => newHimalayasIds.add(job.sourceJobId))
+        }
         const changedJobs = jobs.filter(
           (job) =>
             storedHashes.get(job.sourceJobId) !==
@@ -385,6 +409,12 @@ export const runIngestion = async (options: {
         dryRun: cleanupDryRun,
       })
       countryCopies.forEach((job) => companyIds.add(job.companyId))
+      if (!cleanupDryRun) {
+        uncountReinsertedCopies(countryCopies, newHimalayasIds, [
+          newJobsBySource,
+          changedJobsBySource,
+        ])
+      }
       logger.info(
         cleanupDryRun
           ? `Cleanup dry run: would delete ${countryCopies.length} Himalayas country copies`

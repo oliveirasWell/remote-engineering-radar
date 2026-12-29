@@ -32,6 +32,7 @@ const readBatch = async (db: RootDb, cursor: string | undefined) =>
     where: { isActive: true },
     select: {
       id: true,
+      source: true,
       title: true,
       description: true,
       location: true,
@@ -46,9 +47,13 @@ const readBatch = async (db: RootDb, cursor: string | undefined) =>
 
 /** Same calls as `enrichJob` in run-ingestion.ts, against a stored row. */
 export const classifyStoredJob = (
-  row: Pick<JobRow, "title" | "description" | "location" | "remotePolicy" | "technologies">,
+  row: Pick<
+    JobRow,
+    "source" | "title" | "description" | "location" | "remotePolicy" | "technologies"
+  >,
 ) =>
   classifyJob({
+    source: row.source,
     title: row.title,
     description: row.description ?? undefined,
     location: row.location ?? undefined,

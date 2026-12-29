@@ -86,7 +86,9 @@ export const RECRUITING_TITLE_VETOES = [
 
 /** Positions that test software rather than build it. */
 export const QA_POSITIONS = [
-  /\bqa\b|\bquality\s+assurance\b|\bsdet\b/i,
+  /\bqa\b|\bsdet\b/i,
+  // Alone, "quality assurance" is mostly audit and compliance work.
+  /\bquality\s+assurance\s+(?:engineer|analyst|tester|automation)|\banalista\s+de\s+quality\s+assurance\b/i,
   /\btest(?:ing)?\s+(?:engineer|analyst|automation)\b/i,
 ] as const
 

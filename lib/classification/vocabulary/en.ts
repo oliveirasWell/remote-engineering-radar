@@ -16,6 +16,7 @@ const NON_SOFTWARE_ENGINEERING = [
   "plumbing",
   "sales",
   "substation",
+  "complaints",
   String.raw`water\s+resources`,
   String.raw`supply\s+chain`,
 ].join("|")
@@ -148,6 +149,10 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     new RegExp(String.raw`(?<!\b(?:${NON_SOFTWARE_ENGINEERING})\s)\bengineer(?:s|ing)?\b`, "i"),
     new RegExp(String.raw`(?<!\b(?:${NON_SOFTWARE_DEVELOPER})\s)\b(?:developers?|devs?)\b`, "i"),
     /\bprogrammer\b/i,
+    // Glued words: "BackendEngineer".
+    /(?:end|stack|software|web|mobile|data|cloud)(?:engineer|developer)/i,
+    /\bhead\s+of\s+(?:it|machine\s+learning)\b/i,
+    /\bsoftware\s+(?:verification|quality|designer)\b|\bembedded\s+(?:software|firmware)\b/i,
     /\b(?:software|web|mobile|app)\s+development\b/i,
     /\btech(?:nical)?\s+lead\b/i,
     /\bfront[-\s]?end\b|\bback[-\s]?end\b|\bfull[-\s]?stack\b/i,
@@ -158,7 +163,7 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\b(?:application|app|cloud|information|network|product|it)\s+security\b|\bcyber[-\s]?security\b/i,
     /\bsecurity\s+(?:analyst|architect|researcher|operations)\b|\bpentest|\bpenetration\s+test/i,
     /\bdata\s+(?:scientist|analyst|architect)s?\b/i,
-    /(?<!\b(?:landscape|interior|building)\s)\barchitects?\b/i,
+    /(?<!\b(?:landscape|interior|building|business)\s)\barchitects?\b/i,
     /\bsystems?\s+analyst\b/i,
     /\btesters?\b|\btest\s+automation\b/i,
     /\bmember\s+of\s+(?:the\s+)?technical\s+staff\b/i,
@@ -170,6 +175,9 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /entwickler/i,
   ],
   unrelatedRoleTitle: [
+    // A teaching job is not a tech job, whatever subject it teaches.
+    /^\W*(?:online\s+)?(?:teacher|lehrer|professor|faculty|tutor|instructor|docente|profesora?)\b/i,
+    /\badjunct\b/i,
     /\bsales\s+representative\b/i,
     /\baccount\s+executive\b/i,
     /\b(?:sdr|bdr)\b/i,

@@ -1,4 +1,5 @@
 import { classifyJob, isListedJob, shouldPersistClassifiedJob } from "./classify-job"
+import { HACKER_NEWS_SOURCE_NAME } from "../sources/hackernews/constants"
 
 const GEOGRAPHY_JOB_TITLE = "Senior React Engineer"
 const ACCENTED_SENIORITY_TITLES = [
@@ -53,8 +54,6 @@ const GUARDED_TECH_TITLES = [
   "Product Manager, Tax Platform",
   "AI Trainer - Registered Nurse",
   "SAP Business Warehouse and SAP Business Objects",
-  "Tutor de QA LATAM",
-  "Teacher/Lehrer (m/w/d) AWS Solutions Architect",
   "High School Computer Science Teacher",
 ]
 const AI_EVALUATION_TITLES = [
@@ -649,6 +648,18 @@ const LISTED_TITLES = [
   "Ingeniero de Automatización",
   "Développeuse Java",
   "Softwareentwickler (m/w/d)",
+  "Head of Machine Learning",
+  "Head of IT",
+  "Head of Engineering",
+  "VP of Engineering",
+  "Director of Engineering",
+  "Software Verification Specialist",
+  "Senior Embedded Software Designer",
+  "BackendEngineer, Source Code: Repository Services (Ruby)",
+  "Quality Assurance Engineer",
+  "Software Quality Assurance Specialist",
+  "QA Automation",
+  "SDET",
 ]
 const UNLISTED_TITLES = [
   "Junior Business Developer",
@@ -668,9 +679,29 @@ const UNLISTED_TITLES = [
   "Engenheiro(a) de Vendas",
   "Ingeniero Civil",
   "Water Resources Engineering Director",
+  "Teacher/Lehrer (m/w/d) AWS Solutions Architect",
+  "Teacher (m/w/d) Data Engineer",
+  "Tutor de QA LATAM",
+  "Online Mechanical Engineering Technology Adjunct Faculty",
+  "Engineering Technology Adjunct Faculty",
+  "Instructor - Software Engineering",
+  "Docente de Desarrollo Web",
+  "Complaints Engineer II",
+  "Senior Auditor, Quality Assurance",
+  "Quality Assurance Officer (1 year maternity cover)",
+  "Associate Quality Assurance Coordinator - Financial Services",
+  "Business Architect III",
+  "Web Designer",
+  "UI Designer",
 ]
 
 describe("isListedJob", () => {
+  it("still reads the stack in the body of a Hacker News post", () => {
+    const post = { title: "London", description: "We are hiring to build our React app." }
+    expect(isListedJob(classifyJob({ ...post, source: HACKER_NEWS_SOURCE_NAME }))).toBe(true)
+    expect(isListedJob(classifyJob(post))).toBe(false)
+  })
+
   const listed = (title: string) =>
     isListedJob(classifyJob({ title, description: TECH_HEAVY_DESCRIPTION }))
 

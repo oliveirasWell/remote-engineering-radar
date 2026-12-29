@@ -561,12 +561,14 @@ export const createJobsRepository = (db: Db) => ({
   /**
    * One opening is one company, title, and posting day. The first copy stored
    * stays, takes the others' countries, and the rest are deleted. This covers
-   * copies that reach the database in different runs. A dry run retires them
-   * instead. Returns one row per copy.
+   * copies that reach the database in different runs. A dry run only reads.
+   * Returns one row per copy.
    */
-  mergeHimalayasCountryCopies: async ({ dryRun = false } = {}): Promise<{ companyId: string }[]> =>
-    db.$queryRaw<{ companyId: string }[]>(Prisma.sql`
-      WITH copies AS (
+  mergeHimalayasCountryCopies: async ({ dryRun = false } = {}): Promise<
+    { companyId: string; sourceJobId: string }[]
+  > => {
+    const copies = Prisma.sql`
+      copies AS (
         SELECT id, location, countries, geographies,
           first_value(id) OVER (
             PARTITION BY company_id,
@@ -577,7 +579,18 @@ export const createJobsRepository = (db: Db) => ({
         FROM jobs
         WHERE source = ${HIMALAYAS_SOURCE} AND posted_at IS NOT NULL
           AND btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')) <> ''
-      ),
+      )`
+    const extraCopy = Prisma.sql`jobs.id = copies.id AND copies.id <> copies.kept_id`
+    const returned = Prisma.sql`jobs.company_id AS "companyId", jobs.source_job_id AS "sourceJobId"`
+    if (dryRun) {
+      return db.$queryRaw(Prisma.sql`
+        WITH ${copies}
+        SELECT ${returned} FROM jobs JOIN copies ON ${extraCopy}
+      `)
+    }
+
+    return db.$queryRaw(Prisma.sql`
+      WITH ${copies},
       merged AS (
         SELECT kept_id,
           string_agg(DISTINCT part, ', ' ORDER BY part) AS location,
@@ -599,14 +612,11 @@ export const createJobsRepository = (db: Db) => ({
         FROM merged
         WHERE jobs.id = merged.kept_id
       )
-      ${
-        dryRun
-          ? Prisma.sql`UPDATE jobs SET is_active = false, updated_at = ${new Date()} FROM copies`
-          : Prisma.sql`DELETE FROM jobs USING copies`
-      }
-      WHERE jobs.id = copies.id AND copies.id <> copies.kept_id
-      RETURNING jobs.company_id AS "companyId"
-    `),
+      DELETE FROM jobs USING copies
+      WHERE ${extraCopy}
+      RETURNING ${returned}
+    `)
+  },
 
   deactivateAggregatorTwins: async (): Promise<{ companyId: string }[]> =>
     db.$queryRaw<{ companyId: string }[]>(Prisma.sql`

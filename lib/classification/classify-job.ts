@@ -1,3 +1,4 @@
+import { HACKER_NEWS_SOURCE_NAME } from "@/lib/sources/hackernews/constants"
 import { foldText } from "@/lib/text/fold-text/fold-text"
 import {
   RELEVANT_TECHNOLOGY_NAMES,
@@ -20,6 +21,7 @@ export type ClassifyJobInput = {
   location?: string
   remotePolicy?: string
   technologies?: string[]
+  source?: string
 }
 
 const buildHaystack = (input: ClassifyJobInput): string =>
@@ -83,13 +85,22 @@ const classifyGeography = (haystack: string): JobClassification["geography"] =>
  */
 const DISCIPLINE_ORDER = ["frontend", "fullstack", "backend"] as const
 
-const classifyRoleFocus = (title: string, haystack: string): JobClassification["roleFocus"] => {
+const classifyRoleFocus = (
+  title: string,
+  haystack: string,
+  technologies: string[],
+  source: string | undefined,
+): JobClassification["roleFocus"] => {
   const lane = laneRoleFocus({ title, haystack })
   const disciplines = DISCIPLINE_ORDER.filter((focus) =>
     matchesAny(VOCABULARY.roleFocus[focus], haystack),
   )
-  // Title only: a description that mentions tech does not make a tech job.
-  const isSoftware = matchesAny([...VOCABULARY.softwareTitle, ...QA_POSITIONS], title)
+  // Title only: a description that mentions tech does not make a tech job. Hacker News
+  // is the exception, because its header often names no role at all.
+  const isSoftware =
+    matchesAny([...VOCABULARY.softwareTitle, ...QA_POSITIONS], title) ||
+    (source === HACKER_NEWS_SOURCE_NAME &&
+      (disciplines.length > 0 || technologies.some((tech) => RELEVANT_TECHNOLOGY_NAMES.has(tech))))
 
   return [...(lane ? [lane] : []), ...disciplines, ...(isSoftware ? [SOFTWARE_ROLE_FOCUS] : [])]
 }
@@ -141,7 +152,7 @@ export const classifyJob = (input: ClassifyJobInput): JobClassification => {
   const title = foldText(input.title)
   const haystack = foldText(buildHaystack(input))
   const technologies = extractTechnologies(input, haystack)
-  const roleFocus = classifyRoleFocus(title, haystack)
+  const roleFocus = classifyRoleFocus(title, haystack, technologies, input.source)
 
   return {
     technologies,

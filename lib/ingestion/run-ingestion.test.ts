@@ -1435,6 +1435,10 @@ describe("runIngestion", () => {
     await ingest([copy("Georgia")])
     await ingest([copy("Georgia")])
 
+    await expect(
+      db.ingestionSourceRun.findMany({ where: { newJobs: { gt: 0 } } }),
+    ).resolves.toHaveLength(1)
+
     const later = await active()
     expect(later.map((job) => job.sourceJobId).sort()).toEqual(["Chile", "Portugal"])
     expect(later.find((job) => job.id === kept.id)).toMatchObject({
@@ -1484,7 +1488,7 @@ describe("runIngestion", () => {
     await expect(db.job.findMany()).resolves.toHaveLength(1)
   })
 
-  it("retires Himalayas copies instead of deleting them in a cleanup dry run", async () => {
+  it("leaves Himalayas copies untouched in a cleanup dry run", async () => {
     const db = await createTestDb()
     const messages: string[] = []
     const copy = (country: string) =>
@@ -1513,9 +1517,7 @@ describe("runIngestion", () => {
     await ingest("Portugal")
 
     expect(messages).toContain("Cleanup dry run: would delete 1 Himalayas country copies")
-    await expect(db.job.findMany({ where: { isActive: false } })).resolves.toMatchObject([
-      { sourceJobId: "Portugal" },
-    ])
+    await expect(db.job.findMany({ where: { isActive: true } })).resolves.toHaveLength(2)
   })
 
   it("finishes the ingest when the cleanup fails", async () => {

@@ -57,6 +57,15 @@ describe("normalizeHackerNewsComment", () => {
     expect(job).toMatchObject({ title: "London", location: undefined })
   })
 
+  it("skips a notice above the header", () => {
+    const job = normalizeHackerNewsComment({
+      objectID: "notice-then-header",
+      comment_text: "UPDATE: one role is closed.<p>Acme | Senior Software Engineer | REMOTE",
+    })
+
+    expect(job).toMatchObject({ company: { name: "Acme" }, title: "Senior Software Engineer" })
+  })
+
   it("returns null for comments without the hiring header format", () => {
     expect(
       normalizeHackerNewsComment({

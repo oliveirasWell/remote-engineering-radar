@@ -76,8 +76,10 @@ export const normalizeHackerNewsComment = (comment: HackerNewsComment): Normaliz
     return null
   }
 
+  // A notice such as "UPDATE: ..." can sit above the header.
+  const paragraphs = decodedHtml.split(/<p>/i)
   const header =
-    stripHtml(decodedHtml.split(/<p>/i)[0]!)
+    stripHtml(paragraphs.find((paragraph) => paragraph.includes("|")) ?? paragraphs[0]!)
       .split(/\s{2,}|\n/)[0]
       ?.trim() ?? plain
   const segments = header
