@@ -56,18 +56,17 @@ const JobsResults = async ({ searchParams }: JobsPageProps) => {
     ? singleIndexableFilter({ ...filters, limit: undefined })
     : undefined
   const stats = hub && (await getHubStats(hub))
-  const shownHub = stats?.total ? hub : undefined
+  const shown = hub && stats?.total ? { hub, stats } : undefined
   return (
     <>
-      {shownHub && stats ? <HubBanner filter={shownHub} stats={stats} /> : null}
+      {shown ? <HubBanner filter={shown.hub} stats={shown.stats} /> : null}
       <JobsReport data={data} filters={filters} />
-      {shownHub ? (
+      {shown ? (
         <NewsletterSignup
-          key={JSON.stringify(shownHub)}
           context="hub"
           enabled={newsletterEnabled()}
-          focus={shownHub.focus}
-          country={shownHub.country}
+          focus={shown.hub.focus}
+          country={shown.hub.country}
         />
       ) : null}
     </>
