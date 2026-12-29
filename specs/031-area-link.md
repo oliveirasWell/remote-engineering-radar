@@ -8,7 +8,7 @@ project) from the radar's header.
 ## Behavior
 
 - `NEXT_PUBLIC_AREA_URL` (in `.env.example`) holds the area's production origin.
-- When it is set, `SiteHeader` renders a plain `<a href={NEXT_PUBLIC_AREA_URL}>`
+- When it is set, `SiteHeader` renders a plain `<a>` to the area origin
   inside the main navigation, after the section links, with the same style as an
   inactive tab. It is a plain anchor rather than `next/link` because the target
   is another application.

@@ -17,16 +17,22 @@ import { laneLabel } from "@/lib/jobs/lane-label/lane-label"
 import { formatUpdatedLabel } from "@/lib/report/format"
 import type { CompaniesPageData } from "@/lib/report/get-companies-page-data"
 import { GUIDE_PATH } from "@/lib/seo/constants"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
+import { TEXT_LINK } from "@/components/site/constants"
 import { COMPANY_SORTS, type CompanySort } from "./home-constants"
 import Link from "next/link"
 import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 import { NewestJobs } from "@/components/report/NewestJobs/NewestJobs"
 import type { JobsPageData } from "@/lib/report/get-jobs-page-data"
-import { withQuery } from "@/lib/urls/with-query"
 
-/** Each tab row keeps the other row's selection. */
 const homeHref = (country: JobCountrySlug | undefined, focus: JobFocusSlug | undefined) =>
   withQuery("/", { country, focus })
+
+const companyJobsHref = (
+  company: string,
+  country: JobCountrySlug | undefined,
+  focus: JobFocusSlug | undefined,
+) => withQuery("/jobs", { company, country, focus })
 
 export const CompaniesReport = ({
   data,
@@ -82,12 +88,7 @@ export const CompaniesReport = ({
         ))}
       </nav>
       {data.focus ? (
-        <NewsletterSignup
-          key={`${data.focus}:${data.country ?? ""}`}
-          enabled={newsletterEnabled}
-          focus={data.focus}
-          country={data.country}
-        />
+        <NewsletterSignup enabled={newsletterEnabled} focus={data.focus} country={data.country} />
       ) : null}
       {newestJobs ? <NewestJobs {...newestJobs} country={data.country} focus={data.focus} /> : null}
       <section aria-labelledby="companies-to-watch">
@@ -135,11 +136,7 @@ export const CompaniesReport = ({
                 updatedAt={data.updatedAt}
                 allJobsHref={localizedPath(
                   locale,
-                  withQuery("/jobs", {
-                    company: company.slug,
-                    country: data.country,
-                    focus: data.focus,
-                  }),
+                  companyJobsHref(company.slug, data.country, data.focus),
                 )}
               />
             ))}
@@ -158,10 +155,7 @@ export const HomeHeading = () => {
         {messages.home.subtitle}
       </PageTitle>
       <p className="text-muted-foreground">{messages.home.overview}</p>
-      <Link
-        href={localizedPath(locale, GUIDE_PATH)}
-        className="text-muted-foreground underline underline-offset-2"
-      >
+      <Link href={localizedPath(locale, GUIDE_PATH)} className={TEXT_LINK}>
         {messages.navigation.guide}
       </Link>
     </header>

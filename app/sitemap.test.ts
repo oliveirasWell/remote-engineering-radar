@@ -42,7 +42,6 @@ const COMPANY_SLUG = "acme-robotics"
 const WEEK = "2026-W37"
 const PORTUGUESE_PREFIX = "/pt-BR"
 
-/** Both language versions of a page, each listing both as alternates. */
 const entriesFor = (path: string) => {
   const english = new URL(path, DEFAULT_SITE_ORIGIN).href
   const portuguese = new URL(
@@ -182,7 +181,6 @@ describe("sitemap", () => {
         `/pt-BR?country=${brazil.slug}`,
         `/jobs?country=${brazil.slug}`,
         `/pt-BR/jobs?country=${brazil.slug}`,
-        // Only /jobs filters by seniority, so the companies view is not listed.
         "/jobs?seniority=senior",
         "/pt-BR/jobs?seniority=senior",
       ].map((path) => new URL(path, DEFAULT_SITE_ORIGIN).href),
