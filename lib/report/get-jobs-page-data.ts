@@ -63,10 +63,6 @@ const toJobListing = (job: JobCard, company: Company | undefined): ReportJobList
   clickCount: job.clickCount,
 })
 
-/**
- * Uncached on purpose: free text has unbounded values, so a search must not
- * become a `use cache` key. Views without `q` go through `getJobsPageData`.
- */
 export const searchJobsPageData = async (filters: JobFilters): Promise<JobsPageData> => {
   try {
     const db = getDb()
@@ -83,8 +79,6 @@ export const searchJobsPageData = async (filters: JobFilters): Promise<JobsPageD
       country: filters.country,
       focus: filters.focus,
       company: filters.company,
-      // The on-site penalty only ranks remote lists. A reader who picked a
-      // hybrid or on-site filter sees those roles even below zero.
       minimumScore: filters.minimumScore ?? (remotePolicy === REMOTE_POLICY_REMOTE ? 0 : undefined),
       maxAgeMs: JOB_MAX_AGE_MS,
     }
@@ -142,7 +136,6 @@ export const getJobDetailData = async (id: string): Promise<JobDetailData> => {
     }
 
     const company = await companiesRepository.findById(job.companyId)
-    // The detail page quotes this description and scores from the same text.
     const scored = scoreJob({
       title: job.title,
       description: job.description ?? undefined,
