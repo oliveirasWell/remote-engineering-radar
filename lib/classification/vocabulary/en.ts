@@ -1,5 +1,41 @@
 import type { ClassificationVocabulary } from "./types"
 
+/** "Civil Engineer" builds bridges and "Sales Engineer" sells. */
+const NON_SOFTWARE_ENGINEERING = [
+  "civil",
+  "mechanical",
+  "structural",
+  "electrical",
+  "chemical",
+  "geotechnical",
+  "hvac",
+  "mining",
+  "petroleum",
+  "construction",
+  "roofing",
+  "plumbing",
+  "sales",
+  "substation",
+  String.raw`water\s+resources`,
+  String.raw`supply\s+chain`,
+].join("|")
+
+/** "Business Developer" is sales and "Curriculum Developer" writes courses. */
+const NON_SOFTWARE_DEVELOPER = [
+  "business",
+  "sales",
+  "market",
+  "property",
+  "land",
+  "curriculum",
+  "course",
+  "content",
+  "instructional",
+  "learning",
+  "talent",
+  "organi[sz]ational",
+].join("|")
+
 export const EN_VOCABULARY: ClassificationVocabulary = {
   remote: {
     title: {
@@ -107,16 +143,31 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\bapplied\s+ai\b/i,
     /\bai\s+deployment\b/i,
   ],
+  // Only a title makes a job a software job, so each term names a tech role.
   softwareTitle: [
-    /\bengineer(?:s|ing)?\b/i,
-    /\bdeveloper\b/i,
-    /\bsoftware\b/i,
+    new RegExp(String.raw`(?<!\b(?:${NON_SOFTWARE_ENGINEERING})\s)\bengineer(?:s|ing)?\b`, "i"),
+    new RegExp(String.raw`(?<!\b(?:${NON_SOFTWARE_DEVELOPER})\s)\b(?:developers?|devs?)\b`, "i"),
     /\bprogrammer\b/i,
+    /\b(?:software|web|mobile|app)\s+development\b/i,
     /\btech(?:nical)?\s+lead\b/i,
     /\bfront[-\s]?end\b|\bback[-\s]?end\b|\bfull[-\s]?stack\b/i,
-    /\bmobile\b|\bios\b|\bandroid\b/i,
-    /\bweb\b/i,
-    /\bcto\b/i,
+    /\bcto\b|\bchief\s+technology\s+officer\b/i,
+    /\bsre\b|\bsite\s+reliability\b/i,
+    /\b(?:devops|devsecops|secops|sysops|mlops|appsec|infosec)\b/i,
+    /\bsys(?:tem)?[-\s]?admin\b|\b(?:systems?|network|database)\s+administrator\b|\bdba\b/i,
+    /\b(?:application|app|cloud|information|network|product|it)\s+security\b|\bcyber[-\s]?security\b/i,
+    /\bsecurity\s+(?:analyst|architect|researcher|operations)\b|\bpentest|\bpenetration\s+test/i,
+    /\bdata\s+(?:scientist|analyst|architect)s?\b/i,
+    /(?<!\b(?:landscape|interior|building)\s)\barchitects?\b/i,
+    /\bsystems?\s+analyst\b/i,
+    /\btesters?\b|\btest\s+automation\b/i,
+    /\bmember\s+of\s+(?:the\s+)?technical\s+staff\b/i,
+    // Spanish, French and German titles arrive through GetOnBrd and Himalayas.
+    /\bdesarrollador(?:a|\(a\))?(?=\W|$)(?!\s+de\s+negocios)/i,
+    /\bingenier[oa]\b(?!(?:\(a\))?\s+(?:civil|mecanic|electric|quimic|industrial|de\s+ventas))/i,
+    /\barquitect[oa](?:\(a\))?\s+(?:de\s+)?(?:software|soluciones|sistemas|datos|apis)\b/i,
+    /\bdeveloppeu(?:r|se)\b|\bingenieur\s+logiciel\b/i,
+    /entwickler/i,
   ],
   unrelatedRoleTitle: [
     /\bsales\s+representative\b/i,

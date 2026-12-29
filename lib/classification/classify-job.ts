@@ -10,6 +10,7 @@ import {
   LISTED_ROLE_FOCUS_VALUES,
   laneRoleFocus,
 } from "./lanes/lane-strategies"
+import { QA_POSITIONS } from "./lanes/constants"
 import type { JobClassification, JobRemotePolicy } from "./types"
 import { VOCABULARY } from "./vocabulary/vocabulary"
 
@@ -82,19 +83,13 @@ const classifyGeography = (haystack: string): JobClassification["geography"] =>
  */
 const DISCIPLINE_ORDER = ["frontend", "fullstack", "backend"] as const
 
-const classifyRoleFocus = (
-  title: string,
-  haystack: string,
-  technologies: string[],
-): JobClassification["roleFocus"] => {
+const classifyRoleFocus = (title: string, haystack: string): JobClassification["roleFocus"] => {
   const lane = laneRoleFocus({ title, haystack })
   const disciplines = DISCIPLINE_ORDER.filter((focus) =>
     matchesAny(VOCABULARY.roleFocus[focus], haystack),
   )
-  const isSoftware =
-    disciplines.length > 0 ||
-    matchesAny(VOCABULARY.softwareTitle, title) ||
-    technologies.some((tech) => RELEVANT_TECHNOLOGY_NAMES.has(tech))
+  // Title only: a description that mentions tech does not make a tech job.
+  const isSoftware = matchesAny([...VOCABULARY.softwareTitle, ...QA_POSITIONS], title)
 
   return [...(lane ? [lane] : []), ...disciplines, ...(isSoftware ? [SOFTWARE_ROLE_FOCUS] : [])]
 }
@@ -133,14 +128,20 @@ const isUnrelatedRole = (title: string, roleFocus: JobClassification["roleFocus"
     !matchesAny(VOCABULARY.techTermTitle, title) &&
     !LISTED_ROLE_FOCUS_VALUES.some((focus) => roleFocus.includes(focus)))
 
+/** The stack only weighs on the score: a Java or data engineer is still a tech job. */
 export const shouldPersistClassifiedJob = (classification: JobClassification): boolean =>
-  !classification.isUnrelatedRole && !classification.isUnrelatedStack
+  !classification.isUnrelatedRole
+
+/** What the radar stores and keeps: ingest and the stored-job cleanup both ask here. */
+export const isListedJob = (classification: JobClassification): boolean =>
+  shouldPersistClassifiedJob(classification) &&
+  LISTED_ROLE_FOCUS_VALUES.some((focus) => classification.roleFocus.includes(focus))
 
 export const classifyJob = (input: ClassifyJobInput): JobClassification => {
   const title = foldText(input.title)
   const haystack = foldText(buildHaystack(input))
   const technologies = extractTechnologies(input, haystack)
-  const roleFocus = classifyRoleFocus(title, haystack, technologies)
+  const roleFocus = classifyRoleFocus(title, haystack)
 
   return {
     technologies,

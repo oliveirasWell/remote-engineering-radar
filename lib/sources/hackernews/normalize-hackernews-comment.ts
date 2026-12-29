@@ -1,6 +1,7 @@
+import { classifyJob, isListedJob } from "../../classification/classify-job"
 import { stripHtml } from "../strip-html"
 import type { NormalizedJob } from "../types"
-import { HACKER_NEWS_SOURCE_NAME } from "./constants"
+import { HACKER_NEWS_SOURCE_NAME, HN_MAX_ROLE_SEGMENT_LENGTH } from "./constants"
 
 export type HackerNewsComment = {
   objectID?: unknown
@@ -75,7 +76,10 @@ export const normalizeHackerNewsComment = (comment: HackerNewsComment): Normaliz
     return null
   }
 
-  const header = plain.split(/\s{2,}|\n/)[0]?.trim() ?? plain
+  const header =
+    stripHtml(decodedHtml.split(/<p>/i)[0]!)
+      .split(/\s{2,}|\n/)[0]
+      ?.trim() ?? plain
   const segments = header
     .split("|")
     .map((segment) => segment.trim())
@@ -86,10 +90,24 @@ export const normalizeHackerNewsComment = (comment: HackerNewsComment): Normaliz
   }
 
   const companyName = segments[0]
-  const title = segments[1]
-  const location = segments.slice(2).find((segment) => {
+  // Posters often put a location or a link second, so prefer the segment that names a role.
+  // The last segment often runs on into the body, so only a short one can be a role.
+  const title =
+    segments
+      .slice(1)
+      .find(
+        (segment) =>
+          segment.length <= HN_MAX_ROLE_SEGMENT_LENGTH &&
+          isListedJob(classifyJob({ title: segment })),
+      ) ?? segments[1]
+  const location = segments.slice(1).find((segment) => {
     const lower = segment.toLowerCase()
-    return !lower.startsWith("$") && !lower.includes("full-time") && !lower.includes("visa")
+    return (
+      segment !== title &&
+      !lower.startsWith("$") &&
+      !lower.includes("full-time") &&
+      !lower.includes("visa")
+    )
   })
 
   if (!companyName || !title) {

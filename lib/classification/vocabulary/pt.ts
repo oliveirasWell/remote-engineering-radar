@@ -6,6 +6,16 @@ import type { ClassificationVocabulary } from "./types"
  */
 const WORK_MODEL = String.raw`\b(?:modelo|regime)(?:\s+de\s+trabalho)?\s*:?\s*["“”']?`
 
+/** "Engenheiro Civil" and "Engenheiro de Vendas" are not software jobs. */
+const NON_SOFTWARE_ENGINEERING = [
+  "civil",
+  "mecanic",
+  "eletric",
+  "quimic",
+  "agronom",
+  String.raw`de\s+(?:vendas|producao|obras|seguranca\s+do\s+trabalho)`,
+].join("|")
+
 export const PT_VOCABULARY: ClassificationVocabulary = {
   remote: {
     title: {
@@ -76,10 +86,16 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
   ],
   forwardDeployedTitle: [/\b(?:ia|inteligencia\s+artificial)\s+aplicada\b/i],
   softwareTitle: [
-    /\bdesenvolvedor(?:a|\(a\))?(?=\W|$)/i,
+    /\bdesenvolvedor(?:a|\(a\))?(?=\W|$)(?!\s+de\s+negocios)/i,
     /\bprogramador(?:a|\(a\))?(?=\W|$)/i,
-    /\bengenheir[oa]\s+de\s+software\b/i,
+    new RegExp(String.raw`\bengenheir[oa]\b(?!(?:\(a\))?\s+(?:${NON_SOFTWARE_ENGINEERING}))`, "i"),
+    /\bengenharia\s+de\s+(?:software|dados|plataforma)\b/i,
+    // A bare "arquiteto" designs buildings.
+    /\barquitet[oa](?:\(a\))?\s+(?:de\s+)?(?:software|solucoes|sistemas|dados|cloud|nuvem|ti|seguranca|plataforma)\b/i,
     /\blider\s+tecnic[oa]\b/i,
+    /\banalista\s+(?:de\s+)?(?:sistemas|testes?|dados|programador|desenvolvimento\s+de\s+(?:sistemas|software))\b/i,
+    /\bcientista\s+de\s+dados\b/i,
+    /\bseguranca\s+da\s+informacao\b/i,
   ],
   unrelatedRoleTitle: [
     /\brepresentante\s+comercial\b/i,

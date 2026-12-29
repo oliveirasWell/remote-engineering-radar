@@ -9,7 +9,10 @@ import {
   INGEST_SOURCE_CONCURRENCY_ENV,
   readConcurrencyLimit,
 } from "../lib/concurrency/constants"
-import { INGESTION_TRANSACTION_TIMEOUT_MS } from "../lib/ingestion/constants"
+import {
+  INGEST_CLEANUP_DRY_RUN_ENV,
+  INGESTION_TRANSACTION_TIMEOUT_MS,
+} from "../lib/ingestion/constants"
 import { readKeepRawPages, readRawRetentionDays } from "../lib/ingestion/raw-pages/constants"
 import { runIngestion, type IngestionResult } from "../lib/ingestion/run-ingestion"
 import { purgeNeverConfirmedSignUps } from "../lib/newsletter/purge-never-confirmed-sign-ups/purge-never-confirmed-sign-ups"
@@ -232,6 +235,7 @@ const main = async () => {
       sources,
       rawRetentionDays: readRawRetentionDays(process.env),
       keepRawPages: readKeepRawPages(process.env),
+      cleanupDryRun: process.env[INGEST_CLEANUP_DRY_RUN_ENV] === "true",
       sourceConcurrency: readConcurrencyLimit(
         process.env[INGEST_SOURCE_CONCURRENCY_ENV],
         INGEST_SOURCE_CONCURRENCY,

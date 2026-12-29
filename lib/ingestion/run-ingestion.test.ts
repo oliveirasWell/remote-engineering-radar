@@ -1443,7 +1443,7 @@ describe("runIngestion", () => {
     })
   })
 
-  it("retires stored Himalayas copies and unlisted jobs a partial feed no longer lists", async () => {
+  it("deletes stored Himalayas copies and unlisted jobs a partial feed no longer lists", async () => {
     const db = await createTestDb()
     const now = new Date("2026-09-09T12:00:00.000Z")
     const company = await createCompaniesRepository(db).create({
@@ -1481,6 +1481,58 @@ describe("runIngestion", () => {
     await expect(jobsRepository.listActiveByScore({ now })).resolves.toMatchObject([
       { sourceJobId: "portugal", countries: ["portugal", "spain"], location: "portugal, spain" },
     ])
+    await expect(db.job.findMany()).resolves.toHaveLength(1)
+  })
+
+  it("retires Himalayas copies instead of deleting them in a cleanup dry run", async () => {
+    const db = await createTestDb()
+    const messages: string[] = []
+    const copy = (country: string) =>
+      makeJob({
+        source: HIMALAYAS_SOURCE_NAME,
+        sourceJobId: country,
+        title: "Senior React Engineer",
+        url: `https://example.com/jobs/${country}`,
+        postedAt: new Date("2026-09-08T10:00:00.000Z"),
+      })
+    const ingest = (country: string) =>
+      runIngestion({
+        db,
+        now: () => new Date("2026-09-09T12:00:00.000Z"),
+        cleanupDryRun: true,
+        logger: { info: (message) => messages.push(message), error: () => {} },
+        sources: [
+          {
+            name: HIMALAYAS_SOURCE_NAME,
+            fetchJobs: async () => ({ jobs: [copy(country)], complete: false }),
+          },
+        ],
+      })
+
+    await ingest("Spain")
+    await ingest("Portugal")
+
+    expect(messages).toContain("Cleanup dry run: would delete 1 Himalayas country copies")
+    await expect(db.job.findMany({ where: { isActive: false } })).resolves.toMatchObject([
+      { sourceJobId: "Portugal" },
+    ])
+  })
+
+  it("finishes the ingest when the cleanup fails", async () => {
+    const db = await createTestDb()
+    const errors: string[] = []
+    vi.spyOn(db.job, "findMany").mockRejectedValueOnce(new Error("statement timeout"))
+
+    await runIngestion({
+      db,
+      sources: [],
+      logger: { info: () => {}, error: (message) => errors.push(message) },
+    })
+
+    expect(errors).toContain("Cleanup of unlisted jobs failed: statement timeout")
+    await expect(createIngestionRunsRepository(db).getLatestCompletedAt()).resolves.toBeInstanceOf(
+      Date,
+    )
   })
 
   it("stores lane and software jobs, drops the rest, and retires a stored job that left", async () => {

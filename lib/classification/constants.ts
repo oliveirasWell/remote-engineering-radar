@@ -57,9 +57,8 @@ export const PLATFORM_ROLE_FOCUS = "platform" as const
 export const DATA_ANNOTATION_ROLE_FOCUS = "annotation" as const
 
 /**
- * The role-focus value that marks a software job: a software title, a
- * frontend/backend/fullstack focus, or a React-stack technology. It is not a
- * track, so no chip is built on it, but it keeps a job listed and keeps an
+ * The role-focus value that marks a software job: a title that names a tech
+ * role. It is not a track, so no chip is built on it, but it keeps a job listed and keeps an
  * obviously technical title off the unrelated-role list.
  */
 export const SOFTWARE_ROLE_FOCUS = "software" as const

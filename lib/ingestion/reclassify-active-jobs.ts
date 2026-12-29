@@ -45,14 +45,19 @@ const readBatch = async (db: RootDb, cursor: string | undefined) =>
   })
 
 /** Same calls as `enrichJob` in run-ingestion.ts, against a stored row. */
-const toUpdate = (row: JobRow): JobUpdate => {
-  const classification = classifyJob({
+export const classifyStoredJob = (
+  row: Pick<JobRow, "title" | "description" | "location" | "remotePolicy" | "technologies">,
+) =>
+  classifyJob({
     title: row.title,
     description: row.description ?? undefined,
     location: row.location ?? undefined,
     remotePolicy: row.remotePolicy ?? undefined,
     technologies: readStringArray(row.technologies),
   })
+
+const toUpdate = (row: JobRow): JobUpdate => {
+  const classification = classifyStoredJob(row)
 
   return {
     id: row.id,

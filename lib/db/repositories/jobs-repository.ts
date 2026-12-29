@@ -216,7 +216,7 @@ const createData = (input: NewJob, now: Date): Prisma.JobUncheckedCreateInput =>
   isActive: input.isActive ?? true,
 })
 
-const chunkRows = <T>(rows: readonly T[], size: number): T[][] =>
+export const chunkRows = <T>(rows: readonly T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(rows.length / size) }, (_, index) =>
     rows.slice(index * size, index * size + size),
   )
@@ -558,19 +558,13 @@ export const createJobsRepository = (db: Db) => ({
       select: { companyId: true },
     }),
 
-  deactivateUnlisted: async (): Promise<{ companyId: string }[]> =>
-    db.job.updateManyAndReturn({
-      where: { isActive: true, NOT: IS_LISTED },
-      data: { isActive: false, updatedAt: new Date() },
-      select: { companyId: true },
-    }),
-
   /**
    * One opening is one company, title, and posting day. The first copy stored
-   * stays, takes the others' countries, and the rest retire. This covers
-   * copies that reach the database in different runs.
+   * stays, takes the others' countries, and the rest are deleted. This covers
+   * copies that reach the database in different runs. A dry run retires them
+   * instead. Returns one row per copy.
    */
-  mergeHimalayasCountryCopies: async (): Promise<{ companyId: string }[]> =>
+  mergeHimalayasCountryCopies: async ({ dryRun = false } = {}): Promise<{ companyId: string }[]> =>
     db.$queryRaw<{ companyId: string }[]>(Prisma.sql`
       WITH copies AS (
         SELECT id, location, countries, geographies,
@@ -578,10 +572,10 @@ export const createJobsRepository = (db: Db) => ({
             PARTITION BY company_id,
               btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')),
               (posted_at AT TIME ZONE 'UTC')::date
-            ORDER BY first_seen_at, posted_at, source_job_id COLLATE "C"
+            ORDER BY is_active DESC, first_seen_at, posted_at, source_job_id COLLATE "C"
           ) AS kept_id
         FROM jobs
-        WHERE is_active AND source = ${HIMALAYAS_SOURCE} AND posted_at IS NOT NULL
+        WHERE source = ${HIMALAYAS_SOURCE} AND posted_at IS NOT NULL
           AND btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')) <> ''
       ),
       merged AS (
@@ -605,8 +599,11 @@ export const createJobsRepository = (db: Db) => ({
         FROM merged
         WHERE jobs.id = merged.kept_id
       )
-      UPDATE jobs SET is_active = false, updated_at = ${new Date()}
-      FROM copies
+      ${
+        dryRun
+          ? Prisma.sql`UPDATE jobs SET is_active = false, updated_at = ${new Date()} FROM copies`
+          : Prisma.sql`DELETE FROM jobs USING copies`
+      }
       WHERE jobs.id = copies.id AND copies.id <> copies.kept_id
       RETURNING jobs.company_id AS "companyId"
     `),

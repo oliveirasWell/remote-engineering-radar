@@ -1,5 +1,8 @@
-import { classifyJob, shouldPersistClassifiedJob } from "@/lib/classification/classify-job"
-import { LISTED_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
+import {
+  classifyJob,
+  isListedJob,
+  shouldPersistClassifiedJob,
+} from "@/lib/classification/classify-job"
 import type { NewCompany } from "@/lib/companies/types"
 import type { RootDb } from "@/lib/db/client"
 import { createCompaniesRepository } from "@/lib/db/repositories/companies-repository"
@@ -17,6 +20,7 @@ import { INGEST_SOURCE_CONCURRENCY } from "@/lib/concurrency/constants"
 import { createAsyncLock } from "@/lib/concurrency/create-async-lock"
 import { mapWithConcurrency } from "@/lib/concurrency/map-with-concurrency"
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from "@/lib/ingestion/constants"
+import { deleteUnlistedJobs } from "@/lib/ingestion/delete-unlisted-jobs"
 import { isRateLimitedSource } from "@/lib/ingestion/rate-limited-sources"
 import { INGEST_RAW_RETENTION_DAYS } from "@/lib/ingestion/raw-pages/constants"
 import { saveRawPages, type SaveRawPagesInput } from "@/lib/ingestion/raw-pages/save-raw-pages"
@@ -57,6 +61,7 @@ type EnrichedJob = NormalizedJob & {
   countries: string[]
   roleFocus: string[]
   shouldPersist: boolean
+  isListed: boolean
 }
 
 const toSlug = (name: string): string =>
@@ -97,11 +102,9 @@ const enrichJob = (job: NormalizedJob, now: Date): EnrichedJob => {
       shouldPersistClassifiedJob(classification) &&
       isKeptWorkModel(remotePolicy, countries) &&
       !isPostedBeyondMaxAge(job, now, JOB_MAX_AGE_MS),
+    isListed: isListedJob(classification),
   }
 }
-
-const isListed = (job: EnrichedJob): boolean =>
-  LISTED_ROLE_FOCUS_VALUES.some((focus) => job.roleFocus.includes(focus))
 
 const HOUR_MS = 3_600_000
 
@@ -133,6 +136,32 @@ const removeMissingVerifiedBoards = async (
         logger.error(`Failed to remove ${source.name} board ${failure.board}: ${String(error)}`)
       }
     }
+  }
+}
+
+/** Runs before the ingest transaction, so its failure costs the run nothing. */
+const cleanUpUnlistedJobs = async (
+  db: RootDb,
+  dryRun: boolean,
+  logger: IngestionLogger,
+): Promise<string[]> => {
+  try {
+    const { matched, deleted, skipped, companyIds } = await deleteUnlistedJobs(db, { dryRun })
+    if (skipped) {
+      logger.error(`Cleanup skipped: ${matched} unlisted jobs is too large a share to delete`)
+    } else {
+      logger.info(
+        dryRun
+          ? `Cleanup dry run: would delete ${matched} unlisted jobs`
+          : `Cleanup: deleted ${deleted} unlisted jobs`,
+      )
+    }
+    return companyIds
+  } catch (error) {
+    logger.error(
+      `Cleanup of unlisted jobs failed: ${error instanceof Error ? error.message : String(error)}`,
+    )
+    return []
   }
 }
 
@@ -209,6 +238,7 @@ export const runIngestion = async (options: {
   keepRawPages?: boolean
   saveRawPages?: (db: RootDb, input: SaveRawPagesInput) => Promise<void>
   sourceConcurrency?: number
+  cleanupDryRun?: boolean
 }): Promise<IngestionResult> => {
   const logger = options.logger ?? {
     info: (message: string) => console.info(message),
@@ -233,7 +263,7 @@ export const runIngestion = async (options: {
   // `persistable` still counts unlisted jobs: it is the quality gate's
   // `eligible`, which has to stay comparable with earlier runs.
   const { jobs: uniqueJobs } = deduplicateJobs(
-    mergeCountryCopies(dropCrossPosts(persistable.filter(isListed))),
+    mergeCountryCopies(dropCrossPosts(persistable.filter((job) => job.isListed))),
   )
 
   // Match sequential upserts: last name/source wins, but only safe URLs
@@ -250,6 +280,9 @@ export const runIngestion = async (options: {
     })
   }, new Map<string, NewCompany>())
 
+  const cleanupDryRun = options.cleanupDryRun === true
+  const cleanedCompanyIds = await cleanUpUnlistedJobs(options.db, cleanupDryRun, logger)
+
   const persistedBySource = new Map<string, number>()
   const newJobsBySource = new Map<string, number>()
   const changedJobsBySource = new Map<string, number>()
@@ -261,7 +294,7 @@ export const runIngestion = async (options: {
       const jobsRepository = createJobsRepository(tx)
       const hiringSignalsRepository = createHiringSignalsRepository(tx)
       const ingestionRunsRepository = createIngestionRunsRepository(tx)
-      const companyIds = new Set<string>()
+      const companyIds = new Set<string>(cleanedCompanyIds)
       const companyIdsBySlug = new Map<string, string>()
 
       for (const { id, slug } of await companiesRepository.upsertManyBySlug([
@@ -348,11 +381,15 @@ export const runIngestion = async (options: {
       const agedOut = await jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now)
       agedOut.forEach((job) => companyIds.add(job.companyId))
 
-      const unlisted = await jobsRepository.deactivateUnlisted()
-      unlisted.forEach((job) => companyIds.add(job.companyId))
-
-      const countryCopies = await jobsRepository.mergeHimalayasCountryCopies()
+      const countryCopies = await jobsRepository.mergeHimalayasCountryCopies({
+        dryRun: cleanupDryRun,
+      })
       countryCopies.forEach((job) => companyIds.add(job.companyId))
+      logger.info(
+        cleanupDryRun
+          ? `Cleanup dry run: would delete ${countryCopies.length} Himalayas country copies`
+          : `Cleanup: deleted ${countryCopies.length} Himalayas country copies`,
+      )
 
       const aggregatorTwins = await jobsRepository.deactivateAggregatorTwins()
       aggregatorTwins.forEach((job) => companyIds.add(job.companyId))
