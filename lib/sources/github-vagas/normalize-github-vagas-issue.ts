@@ -1,22 +1,10 @@
+import { asString } from "../as-string"
+import { readGithubIssue } from "../github-issues/read-github-issue"
+import type { GithubIssue } from "../github-issues/types"
 import type { NormalizedJob } from "../types"
 import { RELEVANT_TECHNOLOGY_NAMES } from "../../classification/constants"
-import { FRONTENDBR_SOURCE_NAME, type GithubVagasSourceName } from "./constants"
+import type { GithubVagasSourceName } from "./constants"
 
-export type GithubVagasIssue = {
-  number?: unknown
-  title?: unknown
-  html_url?: unknown
-  created_at?: unknown
-  labels?: unknown
-  body?: unknown
-  pull_request?: unknown
-}
-
-/**
- * Both scales are ordered least to most. When an issue carries conflicting
- * labels the highest-ranked one wins, so `Estágio` + `Sênior` reads as senior.
- * Modality explicitly stated in the title is handled separately.
- */
 type ClassificationRule = {
   value: string
   labels: readonly string[]
@@ -65,23 +53,12 @@ const PARENTHESIS_DEPTH_CHANGE: Readonly<Record<string, number>> = {
   ")": -1,
 }
 
-/** Depth sticks below zero once a ')' closes nothing. */
 const hasBalancedParentheses = (value: string): boolean =>
   [...value].reduce(
     (depth, character) => (depth < 0 ? depth : depth + (PARENTHESIS_DEPTH_CHANGE[character] ?? 0)),
     0,
   ) === 0
 
-const asString = (value: unknown): string | undefined => {
-  if (typeof value !== "string") {
-    return undefined
-  }
-
-  const trimmed = value.trim()
-  return trimmed.length > 0 ? trimmed : undefined
-}
-
-/** Lowercase without accents or a leading emoji: `👴 Sênior` reads as `senior`. */
 const fold = (value: string): string =>
   value
     .normalize("NFD")
@@ -129,11 +106,6 @@ const splitOnSeparator = (
   return title && company ? { title, company } : undefined
 }
 
-/**
- * `vagas` board titles follow `[Local] Cargo na EMPRESA`, but posts drift to
- * `Cargo - EMPRESA` and `Cargo (EMPRESA)`. Titles naming no company at all are
- * skipped rather than guessed, so deduplication never invents a company.
- */
 const splitTitle = (
   rawTitle: string,
 ): { location?: string; title: string; company: string } | null => {
@@ -168,35 +140,12 @@ const splitTitle = (
     : null
 }
 
-const readPostedAt = (value: unknown): Date | undefined => {
-  const raw = asString(value)
-  if (!raw) {
-    return undefined
-  }
-
-  const date = new Date(raw)
-  return Number.isNaN(date.getTime()) ? undefined : date
-}
-
 export const normalizeGithubVagasIssue = (
-  issue: GithubVagasIssue,
-  source: GithubVagasSourceName = FRONTENDBR_SOURCE_NAME,
+  issue: GithubIssue,
+  source: GithubVagasSourceName,
 ): NormalizedJob | null => {
-  if (issue.pull_request) {
-    return null
-  }
-
-  const sourceJobId =
-    typeof issue.number === "number" && Number.isFinite(issue.number)
-      ? String(issue.number)
-      : undefined
-  const rawTitle = asString(issue.title)
-  const url = asString(issue.html_url)
-  if (!sourceJobId || !rawTitle || !url) {
-    return null
-  }
-
-  const parts = splitTitle(rawTitle)
+  const fields = readGithubIssue(issue)
+  const parts = fields && splitTitle(fields.title)
   if (!parts) {
     return null
   }
@@ -204,21 +153,18 @@ export const normalizeGithubVagasIssue = (
   const labelNames = readLabelNames(issue.labels)
 
   return {
+    ...fields,
     source,
-    sourceJobId,
     company: {
       name: parts.company,
     },
     title: parts.title,
-    url,
     location: parts.location,
     remotePolicy:
       readRemotePolicyFromLocation(parts.location) ??
       highestRanked(labelNames, REMOTE_POLICY_RULES),
-    description: asString(issue.body),
     technologies: [],
     countries: ["brazil"],
     seniority: highestRanked(labelNames, SENIORITY_RULES),
-    postedAt: readPostedAt(issue.created_at),
   }
 }

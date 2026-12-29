@@ -23,7 +23,7 @@ const job = (source: string, sourceJobId: string): NormalizedJob => ({
   title: SHARED_TITLE,
   url: SHARED_URL,
   technologies: [],
-  description: "React.js Next.js Jest TypeScript GraphQL Senior Remote LATAM",
+  description: "React TypeScript GraphQL Senior Remote LATAM",
   location: "Remote LATAM",
   remotePolicy: "remote",
 })

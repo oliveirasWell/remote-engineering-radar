@@ -21,7 +21,6 @@ const posting = (id: string, overrides: Record<string, unknown> = {}) => ({
 
 type Posting = ReturnType<typeof posting>
 
-/** Serves one company's list in pages of `pageSize`, and each posting's detail. */
 const serve = (postings: Posting[], pageSize = SMARTRECRUITERS_PAGE_SIZE) =>
   vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(String(input))

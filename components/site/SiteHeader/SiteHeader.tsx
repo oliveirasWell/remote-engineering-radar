@@ -14,7 +14,6 @@ import { GUIDE_PATH } from "@/lib/seo/constants"
 
 const NavigationLinks = ({ pathname }: { pathname?: string | null }) => {
   const { locale, messages } = useI18n()
-  // A separate application, so a plain anchor.
   const areaHref = areaUrl()
   const sharedPath = pathname ? unlocalizedPath(pathname) : undefined
   const links = [
@@ -61,7 +60,6 @@ export const SiteHeader = () => {
         <SiteWordmark className="text-base" />
       </Link>
       <div className="flex flex-wrap items-center gap-4">
-        {/* Dynamic job routes suspend pathname reads during prerendering. */}
         <Suspense fallback={<NavigationLinks />}>
           <ActiveNavigation />
         </Suspense>

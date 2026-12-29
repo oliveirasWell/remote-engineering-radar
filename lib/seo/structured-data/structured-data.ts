@@ -31,7 +31,6 @@ export const organizationData = () => ({
   sameAs: [REPOSITORY_URL],
 })
 
-/** Home, then each step down to the current page. */
 const breadcrumbList = (locale: Locale, steps: { name: string; path: string }[]) => ({
   "@context": SCHEMA_CONTEXT,
   "@type": "BreadcrumbList",
@@ -74,16 +73,14 @@ export const companyData = (
   ...(isSafeExternalUrl(websiteUrl) ? { sameAs: websiteUrl } : {}),
 })
 
-type ReportWeek = Pick<WeeklyReport, "week">
-
-export const reportBreadcrumbData = ({ week }: ReportWeek, locale: Locale) =>
+export const reportBreadcrumbData = ({ week }: Pick<WeeklyReport, "week">, locale: Locale) =>
   breadcrumbList(locale, [
     { name: messagesFor(locale).navigation.reports, path: REPORTS_PATH },
     { name: week, path: reportPath(week) },
   ])
 
 export const reportArticleData = (
-  { week, start }: ReportWeek & Pick<WeeklyReport, "start">,
+  { week, start }: Pick<WeeklyReport, "week" | "start">,
   description: string,
   locale: Locale,
 ) => {
@@ -101,7 +98,6 @@ export const reportArticleData = (
   }
 }
 
-/** Google reads the description as HTML; listings are stored as plain text. */
 const toHtml = (text: string): string =>
   text
     .replaceAll("&", "&amp;")
@@ -109,11 +105,6 @@ const toHtml = (text: string): string =>
     .replaceAll(">", "&gt;")
     .replaceAll("\n", "<br>")
 
-/**
- * Null unless the listing itself states everything Google requires. One
- * unrecognized place or region (LATAM, worldwide) drops the whole posting:
- * naming only the recognized countries would misstate who can apply.
- */
 export const jobPostingData = (job: ReportJobDetail) => {
   const description = job.description?.trim()
   const countries = job.countries.map((slug) => COUNTRY_NAMES.get(slug))
@@ -136,9 +127,7 @@ export const jobPostingData = (job: ReportJobDetail) => {
     title: job.title,
     description: toHtml(description),
     datePosted: job.postedAt.toISOString(),
-    // The detail page 404s once the listing is older than this.
     validThrough: new Date(job.postedAt.getTime() + JOB_MAX_AGE_MS).toISOString(),
-    // Applications happen on the source's site, never on this one.
     directApply: false,
     hiringOrganization: {
       "@type": "Organization",

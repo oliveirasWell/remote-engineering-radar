@@ -3,10 +3,8 @@ import { uniqueBySourceJobId } from "@/lib/sources/unique-by-source-job-id"
 import { ASHBY_SOURCE_NAME } from "@/lib/sources/ashby/constants"
 import { normalizeAshbyJob, type AshbyJobRecord } from "@/lib/sources/ashby/normalize-ashby-job"
 import { GITHUB_VAGAS_SOURCE_NAMES } from "@/lib/sources/github-vagas/constants"
-import {
-  normalizeGithubVagasIssue,
-  type GithubVagasIssue,
-} from "@/lib/sources/github-vagas/normalize-github-vagas-issue"
+import type { GithubIssue } from "@/lib/sources/github-issues/types"
+import { normalizeGithubVagasIssue } from "@/lib/sources/github-vagas/normalize-github-vagas-issue"
 import { GETONBRD_SOURCE_NAME } from "@/lib/sources/getonbrd/constants"
 import {
   normalizeGetOnBrdJob,
@@ -35,14 +33,11 @@ import { normalizeJoobleJob, type JoobleJobRecord } from "@/lib/sources/jooble/n
 import { LEVER_SOURCE_NAME } from "@/lib/sources/lever/constants"
 import { normalizeLeverJob, type LeverJobRecord } from "@/lib/sources/lever/normalize-lever-job"
 import { QUAVE_SOURCE_NAME } from "@/lib/sources/quave/constants"
-import { normalizeQuaveIssue, type QuaveIssue } from "@/lib/sources/quave/normalize-quave-issue"
+import { normalizeQuaveIssue } from "@/lib/sources/quave/normalize-quave-issue"
 import { REALWORKFROMANYWHERE_SOURCE_NAME } from "@/lib/sources/realworkfromanywhere/constants"
 import { parseRealWorkFromAnywhereFeed } from "@/lib/sources/realworkfromanywhere/parse-realworkfromanywhere-feed"
 import { SMARTRECRUITERS_SOURCE_NAME } from "@/lib/sources/smartrecruiters/constants"
-import {
-  normalizeSmartRecruitersJob,
-  type SmartRecruitersPosting,
-} from "@/lib/sources/smartrecruiters/normalize-smartrecruiters-job"
+import { normalizeSmartRecruitersJob } from "@/lib/sources/smartrecruiters/normalize-smartrecruiters-job"
 import { WEWORKREMOTELY_SOURCE_NAME } from "@/lib/sources/weworkremotely/constants"
 import { parseWeWorkRemotelyFeed } from "@/lib/sources/weworkremotely/parse-weworkremotely-feed"
 import { YCOMBINATOR_SOURCE_NAME } from "@/lib/sources/ycombinator/constants"
@@ -128,13 +123,7 @@ const replayers: Record<string, PageReplay> = {
     jobsFrom(arrayBody(page.body), (record: LeverJobRecord) =>
       normalizeLeverJob(record, requireBoard(page)),
     ),
-  // List pages carry no description; only the detail pages hold jobs.
-  [SMARTRECRUITERS_SOURCE_NAME]: (page) =>
-    isObject(page.body) && "content" in page.body
-      ? []
-      : jobsFrom([page.body], (record: SmartRecruitersPosting & Record<string, unknown>) =>
-          normalizeSmartRecruitersJob(record),
-        ),
+  [SMARTRECRUITERS_SOURCE_NAME]: (page) => jobsFrom([page.body], normalizeSmartRecruitersJob),
   [HIMALAYAS_SOURCE_NAME]: (page) =>
     jobsFrom(recordsAt(page.body, "jobs"), (record: HimalayasJobRecord) =>
       normalizeHimalayasJob(record),
@@ -155,13 +144,13 @@ const replayers: Record<string, PageReplay> = {
     GITHUB_VAGAS_SOURCE_NAMES.map((source): [string, PageReplay] => [
       source,
       (page) =>
-        jobsFrom(arrayBody(page.body), (record: GithubVagasIssue) =>
+        jobsFrom(arrayBody(page.body), (record: GithubIssue) =>
           normalizeGithubVagasIssue(record, source),
         ),
     ]),
   ),
   [QUAVE_SOURCE_NAME]: (page) =>
-    jobsFrom(arrayBody(page.body), (record: QuaveIssue) => normalizeQuaveIssue(record)),
+    jobsFrom(arrayBody(page.body), (record: GithubIssue) => normalizeQuaveIssue(record)),
   [WEWORKREMOTELY_SOURCE_NAME]: (page) => parseWeWorkRemotelyFeed(textBody(page.body)),
   [REALWORKFROMANYWHERE_SOURCE_NAME]: (page) => parseRealWorkFromAnywhereFeed(textBody(page.body)),
   [YCOMBINATOR_SOURCE_NAME]: (page) =>
@@ -188,7 +177,6 @@ const replayPage = (page: ReplayPage): { jobs: NormalizedJob[]; error?: string }
   }
 }
 
-/** Dry-run: current normalizers only. Nothing is written. */
 export const replayRawPages = (pages: readonly ReplayPage[]): ReplayResult => {
   const replayed = pages.map((page) => ({
     url: page.url,

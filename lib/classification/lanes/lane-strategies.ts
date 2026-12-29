@@ -48,14 +48,6 @@ const describesForwardDeployed = anyOf({ terms: FORWARD_DEPLOYED_BODY_TERMS })
 const isForwardDeployed: LaneRule = (input) =>
   namesForwardDeployed(input) || (namesDeploymentEngineer(input) && describesForwardDeployed(input))
 
-/**
- * First lane whose rules all pass wins. Order is narrowest claim first: a
- * recruiting or product posting names its own job, "Applied AI Engineer" is
- * forward deployed before it is AI, and both precede annotation because that
- * lane also reads bodies, which ML postings fill with annotation work. A cloud
- * posting needs its tools, and React is what is left of the software jobs.
- * Adding a lane is one row here; adding a condition is one rule in that row.
- */
 const LANE_STRATEGIES: readonly LaneStrategy[] = [
   {
     roleFocus: RECRUITING_ROLE_FOCUS,
@@ -124,15 +116,10 @@ const LANE_STRATEGIES: readonly LaneStrategy[] = [
 const allRulesPass = (lane: LaneStrategy, input: LaneInput): boolean =>
   lane.rules.every((rule) => rule(input))
 
-/** Every value a lane can write, for the rules that ask "is this on a track?". */
 export const LANE_ROLE_FOCUS_VALUES: readonly LaneRoleFocus[] = LANE_STRATEGIES.map(
   (lane) => lane.roleFocus,
 )
 
-/**
- * What the radar stores and lists: every lane, plus generic software jobs
- * (backend, fullstack, frontend) that have no chip of their own.
- */
 export const LISTED_ROLE_FOCUS_VALUES = [SOFTWARE_ROLE_FOCUS, ...LANE_ROLE_FOCUS_VALUES] as const
 
 export const laneRoleFocus = (input: LaneInput): LaneRoleFocus | undefined =>

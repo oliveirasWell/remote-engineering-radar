@@ -17,14 +17,13 @@ const earliestFirst = (left: LocatedJob, right: LocatedJob): number =>
   (left.postedAt?.getTime() ?? 0) - (right.postedAt?.getTime() ?? 0) ||
   (left.sourceJobId < right.sourceJobId ? -1 : 1)
 
-/** Himalayas publishes one opening once per country, each under its own guid. */
 export const mergeCountryCopies = <T extends LocatedJob>(jobs: readonly T[]): T[] =>
   [...Map.groupBy(jobs, openingKey).values()].map((copies) => {
-    const [kept, ...rest] = copies.toSorted(earliestFirst)
-    return rest.length === 0
-      ? kept!
+    const kept = copies.toSorted(earliestFirst)[0]!
+    return copies.length === 1
+      ? kept
       : {
-          ...kept!,
+          ...kept,
           location: union(copies.flatMap((job) => job.location?.split(", ") ?? [])).join(", "),
           countries: union(copies.flatMap((job) => job.countries)),
           geographies: union(copies.flatMap((job) => job.geographies)),

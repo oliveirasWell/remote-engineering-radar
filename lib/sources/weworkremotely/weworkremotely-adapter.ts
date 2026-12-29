@@ -27,7 +27,6 @@ export const createWeWorkRemotelyAdapter = (
 
     return {
       jobs,
-      // The feeds hold recent postings only, so absence closes nothing.
       complete: false,
       ...(failedBoards.length > 0 ? { failedBoards } : {}),
     }
