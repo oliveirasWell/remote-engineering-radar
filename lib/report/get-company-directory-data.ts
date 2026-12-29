@@ -6,25 +6,22 @@ import { JOB_MAX_AGE_MS } from "@/lib/jobs/constants"
 import { companyFacets } from "./company-facets"
 import { REPORT_CACHE_LIFE } from "./constants"
 import { logReportError } from "./log-report-error"
-import type { CompanyDirectoryItem } from "./types"
 
-/** Every company with a listed job, newest opening first. */
-export const getCompanyDirectoryData = async (): Promise<CompanyDirectoryItem[]> => {
+export const getCompanyDirectoryData = async () => {
   "use cache"
   cacheLife(REPORT_CACHE_LIFE)
 
   try {
     const db = getDb()
-    const window = { maxJobAgeMs: JOB_MAX_AGE_MS, now: new Date() }
-    // ponytail: unpaginated; paginate when the page or the sitemap gets too heavy.
-    // A score of zero still has open jobs, so no hiring-score floor.
+    const now = new Date()
     const companies = await createCompaniesRepository(db).listByHiringScore({
-      ...window,
       minimumHiringScore: -1,
+      maxJobAgeMs: JOB_MAX_AGE_MS,
+      now,
     })
     const jobs = await createJobsRepository(db).listFacetsByCompanyIds(
       companies.map((company) => company.id),
-      { maxAgeMs: JOB_MAX_AGE_MS, now: window.now },
+      { maxAgeMs: JOB_MAX_AGE_MS, now },
     )
     const jobsByCompany = Map.groupBy(jobs, (job) => job.companyId)
 
@@ -35,7 +32,7 @@ export const getCompanyDirectoryData = async (): Promise<CompanyDirectoryItem[]>
         name,
         slug,
         kind,
-        openJobs: companyJobs.length,
+        openEngineeringJobs: companyJobs.length,
         ...companyFacets(companyJobs),
       }
     })
