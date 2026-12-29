@@ -36,6 +36,8 @@ import { LEVER_SOURCE_NAME } from "@/lib/sources/lever/constants"
 import { normalizeLeverJob, type LeverJobRecord } from "@/lib/sources/lever/normalize-lever-job"
 import { QUAVE_SOURCE_NAME } from "@/lib/sources/quave/constants"
 import { normalizeQuaveIssue, type QuaveIssue } from "@/lib/sources/quave/normalize-quave-issue"
+import { WEWORKREMOTELY_SOURCE_NAME } from "@/lib/sources/weworkremotely/constants"
+import { parseWeWorkRemotelyFeed } from "@/lib/sources/weworkremotely/parse-weworkremotely-feed"
 import { YCOMBINATOR_SOURCE_NAME } from "@/lib/sources/ycombinator/constants"
 import { parseYCombinatorListingHtml } from "@/lib/sources/ycombinator/ycombinator-adapter"
 import { normalizeYCombinatorJob } from "@/lib/sources/ycombinator/normalize-ycombinator-job"
@@ -139,6 +141,7 @@ const replayers: Record<string, PageReplay> = {
     jobsFrom(arrayBody(page.body), (record: FrontendBrIssue) => normalizeFrontendBrIssue(record)),
   [QUAVE_SOURCE_NAME]: (page) =>
     jobsFrom(arrayBody(page.body), (record: QuaveIssue) => normalizeQuaveIssue(record)),
+  [WEWORKREMOTELY_SOURCE_NAME]: (page) => parseWeWorkRemotelyFeed(textBody(page.body)),
   [YCOMBINATOR_SOURCE_NAME]: (page) =>
     parseYCombinatorListingHtml(textBody(page.body)).flatMap(
       (record) => normalizeYCombinatorJob(record) ?? [],

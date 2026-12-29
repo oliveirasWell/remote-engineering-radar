@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>We Work Remotely: Back-End Programming Jobs</title>
+    <item>
+      <title>Northwind : Senior Software Engineer</title>
+      <region>Anywhere in the World</region>
+      <country>🇺🇸 United States of America</country>
+      <description>&lt;p&gt;Build APIs in Kotlin &amp;amp; Java.&lt;/p&gt;</description>
+      <pubDate>Wed, 16 Dec 2026 18:35:56 +0000</pubDate>
+      <guid>https://weworkremotely.com/remote-jobs/northwind-senior-software-engineer</guid>
+      <link>https://weworkremotely.com/remote-jobs/northwind-senior-software-engineer?utm_source=rss</link>
+    </item>
+    <item>
+      <title>Fabrikam: Payments Engineer &amp; Lead</title>
+      <region>Latin America Only</region>
+      <country></country>
+      <description>&lt;p&gt;Payments.&lt;/p&gt;</description>
+      <pubDate>Tue, 15 Dec 2026 10:00:00 +0000</pubDate>
+      <guid>https://weworkremotely.com/remote-jobs/fabrikam-payments-engineer</guid>
+    </item>
+  </channel>
+</rss>

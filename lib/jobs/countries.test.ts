@@ -36,6 +36,14 @@ describe("normalizeCountryName", () => {
     },
   )
 
+  it.each([
+    ["United States of America", "united-states"],
+    ["United Kingdom of Great Britain and Northern Ireland", "united-kingdom"],
+    ["UK", "united-kingdom"],
+  ])("normalizes the formal or short name %s", (name, slug) => {
+    expect(normalizeCountryName(name)).toBe(slug)
+  })
+
   it("normalizes common country names", () => {
     expect(normalizeCountryName("Brazil")).toBe("brazil")
     expect(normalizeCountryName("Brasil")).toBe("brazil")

@@ -375,6 +375,11 @@ export const EN_MESSAGES = {
         description: "Public remote engineering feed (count-limited).",
       },
       {
+        name: "We Work Remotely",
+        description:
+          "Public RSS category feeds (recent postings); each job links to its We Work Remotely page.",
+      },
+      {
         name: "frontendbr",
         description: "Open issues from the frontendbr/vagas GitHub repository.",
       },
@@ -791,6 +796,11 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
       {
         name: "Jobicy",
         description: "Feed público de engenharia remota (com limite de quantidade).",
+      },
+      {
+        name: "We Work Remotely",
+        description:
+          "Feeds RSS públicos por categoria (vagas recentes); cada vaga leva à página dela no We Work Remotely.",
       },
       {
         name: "frontendbr",
