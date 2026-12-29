@@ -87,7 +87,6 @@ export const reportIngestionSourceFailures = (
       ),
       {
         tags: { job: "ingest", source: source.name },
-        // A rate limit hits many boards at once and is one problem.
         fingerprint:
           source.error === RATE_LIMITED_ERROR
             ? ["ingest-rate-limited", source.name]
@@ -97,7 +96,6 @@ export const reportIngestionSourceFailures = (
   })
 }
 
-// GitHub Actions ends an annotation at the first raw line break.
 const escapeAnnotation = (message: string): string =>
   message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A")
 
@@ -139,9 +137,6 @@ export const finishIngest = (result: IngestionResult): void => {
   }
 }
 
-// pg aborts each statement at query_timeout. Request traffic keeps the 30s
-// default. This job's transaction runs for up to ten minutes, and each
-// statement uses that same budget.
 export const createIngestionDb = () =>
   createDb(undefined, {
     queryTimeoutMs: INGESTION_TRANSACTION_TIMEOUT_MS,
@@ -215,12 +210,9 @@ const main = async () => {
       createQuaveAdapter({ token: process.env.GITHUB_TOKEN }),
       createYCombinatorAdapter(),
       createWeWorkRemotelyAdapter(),
-      // Brazilian recruiting roles; only with a Brazil partner key.
       ...(process.env.JOOBLE_API_KEY
         ? [createJoobleAdapter({ apiKey: process.env.JOOBLE_API_KEY })]
         : []),
-      // Last on purpose: in-run dedupe keeps the first copy it sees, so every
-      // other source wins over Himalayas, which only fills the gaps.
       createHimalayasAdapter(),
     ]
     const result = await runIngestion({

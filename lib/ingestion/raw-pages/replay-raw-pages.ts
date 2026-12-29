@@ -173,7 +173,6 @@ const replayPage = (page: ReplayPage): { jobs: NormalizedJob[]; error?: string }
   }
 }
 
-/** Dry-run: current normalizers only. Nothing is written. */
 export const replayRawPages = (pages: readonly ReplayPage[]): ReplayResult => {
   const replayed = pages.map((page) => ({
     url: page.url,

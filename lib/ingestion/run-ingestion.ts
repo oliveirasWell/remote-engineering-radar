@@ -78,8 +78,6 @@ const enrichJob = (job: NormalizedJob, now: Date): EnrichedJob => {
     sourceCountries: job.countries,
     location: job.location,
   })
-  // Resolve the work model before scoring, so a role filed as on-site by
-  // default carries the same on-site penalty the detail page applies.
   const workModel = classification.remotePolicy ?? defaultWorkModel(countries)
   const scored = scoreClassifiedJob({ ...classification, remotePolicy: workModel }, job.seniority)
   const remotePolicy = workModel ?? job.remotePolicy
@@ -105,7 +103,6 @@ const isListed = (job: EnrichedJob): boolean =>
 
 const HOUR_MS = 3_600_000
 
-/** Hours since posting for the jobs that carry a date, as the source reports it. */
 const medianAgeHours = (jobs: readonly NormalizedJob[], now: Date): number | undefined =>
   median(
     jobs.flatMap((job) =>
@@ -230,14 +227,10 @@ export const runIngestion = async (options: {
     .filter((job) => isSafeExternalUrl(job.url))
     .map((job) => enrichJob(job, now))
   const persistable = enriched.filter((job) => job.shouldPersist)
-  // `persistable` still counts unlisted jobs: it is the quality gate's
-  // `eligible`, which has to stay comparable with earlier runs.
   const { jobs: uniqueJobs } = deduplicateJobs(
     mergeCountryCopies(dropCrossPosts(persistable.filter(isListed))),
   )
 
-  // Match sequential upserts: last name/source wins, but only safe URLs
-  // replace websites, so each entry reads the one it replaces.
   const companyInputsBySlug = uniqueJobs.reduce((bySlug, job) => {
     const slug = toSlug(job.company.name)
     return bySlug.set(slug, {
@@ -330,8 +323,6 @@ export const runIngestion = async (options: {
             .filter((job) => job.source === sourceResult.name)
             .map((job) => job.sourceJobId),
         )
-        // Partial feeds can retire observed ineligible jobs and duplicates,
-        // but only complete snapshots can retire jobs that were not observed.
         const deactivatedJobs = completeSources.has(sourceResult.name)
           ? await jobsRepository.deactivateMissingBySource(sourceResult.name, [...sourceJobIds])
           : await jobsRepository.deactivateBySourceJobIds(
@@ -345,27 +336,19 @@ export const runIngestion = async (options: {
         deactivatedJobs.forEach((job) => companyIds.add(job.companyId))
       }
 
-      const agedOut = await jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now)
-      agedOut.forEach((job) => companyIds.add(job.companyId))
-
-      const unlisted = await jobsRepository.deactivateUnlisted()
-      unlisted.forEach((job) => companyIds.add(job.companyId))
-
-      const countryCopies = await jobsRepository.mergeHimalayasCountryCopies()
-      countryCopies.forEach((job) => companyIds.add(job.companyId))
-
-      const aggregatorTwins = await jobsRepository.deactivateAggregatorTwins()
-      aggregatorTwins.forEach((job) => companyIds.add(job.companyId))
-
-      const himalayasTwins = await jobsRepository.deactivateHimalayasTwins()
-      himalayasTwins.forEach((job) => companyIds.add(job.companyId))
+      for (const retire of [
+        () => jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now),
+        jobsRepository.deactivateUnlisted,
+        jobsRepository.mergeHimalayasCountryCopies,
+        jobsRepository.deactivateAggregatorTwins,
+        jobsRepository.deactivateHimalayasTwins,
+      ]) {
+        ;(await retire()).forEach((job) => companyIds.add(job.companyId))
+      }
 
       await jobsRepository.deleteInactiveOlderThan(JOB_RETENTION_MS, now)
 
-      // One batched read instead of one query per touched company, and
-      // without the description column, which signal detection never reads.
       const jobsByCompany = new Map<string, JobCard[]>()
-      // Hiring signals and the companies to watch describe remote hiring.
       for (const job of (
         await jobsRepository.listCardsByCompanyIds([...companyIds], {
           activeOnly: true,
@@ -443,14 +426,11 @@ export const runIngestion = async (options: {
   logger.info(`Ingestion complete: ${persistedJobs} jobs across ${companiesUpdated} companies`)
 
   const storeRawPages = options.saveRawPages ?? saveRawPages
-  // A failed source keeps its pages so the run can be replayed; the next
-  // clean run clears them.
   const failedSources = new Set(
-    sourceResults.flatMap((source) => (source.error === undefined ? [] : [source.name])),
+    sourceResults.filter((source) => source.error !== undefined).map((source) => source.name),
   )
-  const keepRawPages = options.keepRawPages === true || failedSources.size > 0
   try {
-    await (keepRawPages
+    await (options.keepRawPages || failedSources.size > 0
       ? storeRawPages(options.db, {
           runId,
           pages: options.keepRawPages

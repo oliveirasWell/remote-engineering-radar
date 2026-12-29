@@ -169,7 +169,6 @@ const verifyPrivileges = async (connectionString: string): Promise<void> => {
                AND relation.relname IN ('companies', 'jobs', 'hiring_signals', 'ingestion_runs', 'data_migrations', 'ats_boards', 'newsletter_subscriptions', 'newsletter_dispatches', 'ingestion_source_runs', 'ingest_raw_pages', 'job_daily_clicks', 'weekly_market_snapshots', '_prisma_migrations')
           ) AS owner_owns_radar_tables,
           owner.rolname = 'postgres' AS owner_is_postgres,
-          -- USAGE matches the effective role privileges needed to alter default ACLs.
           pg_has_role(current_user, owner.oid, 'USAGE') AS current_role_can_manage_owner,
           CASE WHEN defaults.defaclnamespace = 0 THEN 'global' ELSE 'public' END AS namespace
         FROM pg_default_acl defaults
@@ -177,7 +176,6 @@ const verifyPrivileges = async (connectionString: string): Promise<void> => {
         JOIN pg_roles grantee ON grantee.oid = privilege.grantee
         JOIN pg_roles owner ON owner.oid = defaults.defaclrole
         WHERE defaults.defaclobjtype = 'r'
-          -- Unrelated provider defaults do not apply to tables created by Radar's roles.
           AND (
             owner.rolname = current_user
             OR EXISTS (

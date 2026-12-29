@@ -19,7 +19,6 @@ const EXPIRED = new Date(CUTOFF.getTime() - 1)
 
 describe("sitemap jobs query", () => {
   it("includes every public job at the age boundary but excludes inactive, expired, and nonremote rows", async () => {
-    // Isolated PGlite fixture only; never connects to the application database.
     const db = await createTestDb()
     const repository = createJobsRepository(db)
     expect(repository).toHaveProperty("listSitemapJobs", expect.any(Function))

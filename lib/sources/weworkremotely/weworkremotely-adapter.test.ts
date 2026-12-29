@@ -90,12 +90,10 @@ describe("parseWeWorkRemotelyFeed", () => {
 })
 
 describe("createWeWorkRemotelyAdapter", () => {
-  const feedName = (input: RequestInfo | URL): string => String(input)
-
   it("reads every feed, lists a repeated job once and never claims completeness", async () => {
     const fetchMock = vi.fn(
       async (input: RequestInfo | URL) =>
-        new Response(feedName(input).includes(devopsFeed) ? devops : backEnd),
+        new Response(String(input).includes(devopsFeed) ? devops : backEnd),
     )
     const adapter = createWeWorkRemotelyAdapter({ fetch: asFetch(fetchMock) })
 
@@ -111,7 +109,7 @@ describe("createWeWorkRemotelyAdapter", () => {
   it("keeps the other feeds when one fails", async () => {
     const logError = vi.spyOn(console, "error").mockImplementation(() => {})
     const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
-      feedName(input).includes(failingFeed)
+      String(input).includes(failingFeed)
         ? new Response("", { status: 404 })
         : new Response(backEnd),
     )

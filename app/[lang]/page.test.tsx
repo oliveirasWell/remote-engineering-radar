@@ -333,7 +333,6 @@ describe("home country tabs", () => {
       })
 
       const page = Home({ searchParams: Promise.resolve({ country }) })
-      // Resolve the async section before rendering; Vitest cannot mount async RSCs.
       const section = page.props.children[1].props.children as ReactElement<
         Parameters<typeof Home>[0],
         (props: Parameters<typeof Home>[0]) => Promise<ReactNode>
