@@ -5,7 +5,11 @@ import {
   TECHNOLOGY_PATTERNS,
   UNRELATED_STACK_PATTERNS,
 } from "./constants"
-import { LANE_ROLE_FOCUS_VALUES, laneRoleFocus } from "./lanes/lane-strategies"
+import {
+  LANE_ROLE_FOCUS_VALUES,
+  LISTED_ROLE_FOCUS_VALUES,
+  laneRoleFocus,
+} from "./lanes/lane-strategies"
 import type { JobClassification, JobRemotePolicy } from "./types"
 import { VOCABULARY } from "./vocabulary/vocabulary"
 
@@ -122,14 +126,12 @@ const isUnrelatedStack = (
     : UNRELATED_STACK_PATTERNS.some((pattern) => pattern.test(haystack))
 }
 
-/** Any of these means the title's non-tech word describes the domain, not the job. */
-const TECH_SIGNAL_ROLE_FOCUS = [SOFTWARE_ROLE_FOCUS, ...LANE_ROLE_FOCUS_VALUES] as const
-
+// A software or lane signal means the title's non-tech word describes the domain, not the job.
 const isUnrelatedRole = (title: string, roleFocus: JobClassification["roleFocus"]): boolean =>
   matchesAny(VOCABULARY.unrelatedRoleTitle, title) ||
   (matchesAny(VOCABULARY.nonTechTitle, title) &&
     !matchesAny(VOCABULARY.techTermTitle, title) &&
-    !TECH_SIGNAL_ROLE_FOCUS.some((focus) => roleFocus.includes(focus)))
+    !LISTED_ROLE_FOCUS_VALUES.some((focus) => roleFocus.includes(focus)))
 
 export const shouldPersistClassifiedJob = (classification: JobClassification): boolean =>
   !classification.isUnrelatedRole && !classification.isUnrelatedStack

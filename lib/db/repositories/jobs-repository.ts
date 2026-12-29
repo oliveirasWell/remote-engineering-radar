@@ -1,5 +1,5 @@
 import { Prisma, type Job as PrismaJob } from "@prisma/client"
-import { LANE_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
+import { LISTED_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
 import type { JobGeography } from "@/lib/classification/types"
 import {
   JOB_MAX_AGE_MS,
@@ -22,8 +22,8 @@ const HIMALAYAS_SOURCE = "himalayas"
 export const AGGREGATOR_SOURCES = [HIMALAYAS_SOURCE, "jobicy"] as const
 const DIRECT_BOARD_SOURCES = ["greenhouse", "ashby", "lever"] as const
 
-const ON_A_LANE: Prisma.JobWhereInput = {
-  OR: LANE_ROLE_FOCUS_VALUES.map((lane) => ({ roleFocus: { array_contains: [lane] } })),
+const IS_LISTED: Prisma.JobWhereInput = {
+  OR: LISTED_ROLE_FOCUS_VALUES.map((focus) => ({ roleFocus: { array_contains: [focus] } })),
 }
 
 const toStringArray = (column: string, value: Prisma.JsonValue): string[] => {
@@ -315,7 +315,7 @@ export const createJobsRepository = (db: Db) => ({
       where: {
         isActive: true,
         remotePolicy: REMOTE_POLICY_REMOTE,
-        AND: [coalescedPostedAtFilter("gte", new Date(now.getTime() - JOB_MAX_AGE_MS)), ON_A_LANE],
+        AND: [coalescedPostedAtFilter("gte", new Date(now.getTime() - JOB_MAX_AGE_MS)), IS_LISTED],
       },
       select: { id: true },
       orderBy: JOB_ORDER_BY.newest,
@@ -558,9 +558,9 @@ export const createJobsRepository = (db: Db) => ({
       select: { companyId: true },
     }),
 
-  deactivateLaneless: async (): Promise<{ companyId: string }[]> =>
+  deactivateUnlisted: async (): Promise<{ companyId: string }[]> =>
     db.job.updateManyAndReturn({
-      where: { isActive: true, NOT: ON_A_LANE },
+      where: { isActive: true, NOT: IS_LISTED },
       data: { isActive: false, updatedAt: new Date() },
       select: { companyId: true },
     }),

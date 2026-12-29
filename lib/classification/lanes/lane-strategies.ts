@@ -7,6 +7,7 @@ import {
   PRODUCT_ROLE_FOCUS,
   REACT_ROLE_FOCUS,
   RECRUITING_ROLE_FOCUS,
+  SOFTWARE_ROLE_FOCUS,
 } from "../constants"
 import { VOCABULARY } from "../vocabulary/vocabulary"
 import { anyOf } from "./any-of"
@@ -127,6 +128,12 @@ const allRulesPass = (lane: LaneStrategy, input: LaneInput): boolean =>
 export const LANE_ROLE_FOCUS_VALUES: readonly LaneRoleFocus[] = LANE_STRATEGIES.map(
   (lane) => lane.roleFocus,
 )
+
+/**
+ * What the radar stores and lists: every lane, plus generic software jobs
+ * (backend, fullstack, frontend) that have no chip of their own.
+ */
+export const LISTED_ROLE_FOCUS_VALUES = [SOFTWARE_ROLE_FOCUS, ...LANE_ROLE_FOCUS_VALUES] as const
 
 export const laneRoleFocus = (input: LaneInput): LaneRoleFocus | undefined =>
   LANE_STRATEGIES.find((lane) => allRulesPass(lane, input))?.roleFocus
