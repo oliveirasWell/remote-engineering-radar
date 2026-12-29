@@ -1,4 +1,5 @@
 import { classifyJob, shouldPersistClassifiedJob } from "@/lib/classification/classify-job"
+import { LANE_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
 import type { NewCompany } from "@/lib/companies/types"
 import type { RootDb } from "@/lib/db/client"
 import { createCompaniesRepository } from "@/lib/db/repositories/companies-repository"
@@ -9,6 +10,7 @@ import { createIngestionRunsRepository } from "@/lib/db/repositories/ingestion-r
 import { createJobsRepository } from "@/lib/db/repositories/jobs-repository"
 import { normalizeCompanyName } from "@/lib/deduplication/normalize"
 import { deduplicateJobs } from "@/lib/deduplication/deduplicate-jobs"
+import { mergeCountryCopies } from "@/lib/deduplication/merge-country-copies"
 import { detectHiringSignals } from "@/lib/hiring-signals/detect-hiring-signals"
 import { INGEST_SOURCE_CONCURRENCY } from "@/lib/concurrency/constants"
 import { createAsyncLock } from "@/lib/concurrency/create-async-lock"
@@ -96,6 +98,9 @@ const enrichJob = (job: NormalizedJob, now: Date): EnrichedJob => {
       !isPostedBeyondMaxAge(job, now, JOB_MAX_AGE_MS),
   }
 }
+
+const isOnALane = (job: EnrichedJob): boolean =>
+  LANE_ROLE_FOCUS_VALUES.some((lane) => job.roleFocus.includes(lane))
 
 const HOUR_MS = 3_600_000
 
@@ -224,7 +229,9 @@ export const runIngestion = async (options: {
     .filter((job) => isSafeExternalUrl(job.url))
     .map((job) => enrichJob(job, now))
   const persistable = enriched.filter((job) => job.shouldPersist)
-  const { jobs: uniqueJobs } = deduplicateJobs(persistable)
+  // `persistable` still counts lane-less jobs: it is the quality gate's
+  // `eligible`, which has to stay comparable with earlier runs.
+  const { jobs: uniqueJobs } = deduplicateJobs(mergeCountryCopies(persistable.filter(isOnALane)))
 
   // Match sequential upserts: last name/source wins, but only safe URLs
   // replace websites, so each entry reads the one it replaces.
@@ -337,6 +344,12 @@ export const runIngestion = async (options: {
 
       const agedOut = await jobsRepository.deactivateOlderThan(JOB_MAX_AGE_MS, now)
       agedOut.forEach((job) => companyIds.add(job.companyId))
+
+      const laneless = await jobsRepository.deactivateLaneless()
+      laneless.forEach((job) => companyIds.add(job.companyId))
+
+      const countryCopies = await jobsRepository.mergeHimalayasCountryCopies()
+      countryCopies.forEach((job) => companyIds.add(job.companyId))
 
       const aggregatorTwins = await jobsRepository.deactivateAggregatorTwins()
       aggregatorTwins.forEach((job) => companyIds.add(job.companyId))

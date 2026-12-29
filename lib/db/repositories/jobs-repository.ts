@@ -22,6 +22,10 @@ const HIMALAYAS_SOURCE = "himalayas"
 export const AGGREGATOR_SOURCES = [HIMALAYAS_SOURCE, "jobicy"] as const
 const DIRECT_BOARD_SOURCES = ["greenhouse", "ashby", "lever"] as const
 
+const ON_A_LANE: Prisma.JobWhereInput = {
+  OR: LANE_ROLE_FOCUS_VALUES.map((lane) => ({ roleFocus: { array_contains: [lane] } })),
+}
+
 const toStringArray = (column: string, value: Prisma.JsonValue): string[] => {
   if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
     throw new Error(`Invalid jobs.${column} JSON: expected an array of strings`)
@@ -275,7 +279,7 @@ const upsertJobBatch = (db: Db, rows: readonly NewJob[], now: Date): Promise<num
       technologies = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.technologies ELSE jobs.technologies END,
       geographies = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.geographies ELSE jobs.geographies END,
       countries = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.countries ELSE jobs.countries END,
-      role_focus = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.role_focus ELSE jobs.role_focus END,
+      role_focus = EXCLUDED.role_focus,
       seniority = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.seniority ELSE jobs.seniority END,
       score = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN EXCLUDED.score ELSE jobs.score END,
       posted_at = CASE WHEN jobs.content_hash IS DISTINCT FROM EXCLUDED.content_hash THEN COALESCE(EXCLUDED.posted_at, jobs.posted_at) ELSE jobs.posted_at END,
@@ -311,14 +315,7 @@ export const createJobsRepository = (db: Db) => ({
       where: {
         isActive: true,
         remotePolicy: REMOTE_POLICY_REMOTE,
-        AND: [
-          coalescedPostedAtFilter("gte", new Date(now.getTime() - JOB_MAX_AGE_MS)),
-          {
-            OR: LANE_ROLE_FOCUS_VALUES.map((lane) => ({
-              roleFocus: { array_contains: [lane] },
-            })),
-          },
-        ],
+        AND: [coalescedPostedAtFilter("gte", new Date(now.getTime() - JOB_MAX_AGE_MS)), ON_A_LANE],
       },
       select: { id: true },
       orderBy: JOB_ORDER_BY.newest,
@@ -560,6 +557,59 @@ export const createJobsRepository = (db: Db) => ({
       data: { isActive: false, updatedAt: now },
       select: { companyId: true },
     }),
+
+  deactivateLaneless: async (): Promise<{ companyId: string }[]> =>
+    db.job.updateManyAndReturn({
+      where: { isActive: true, NOT: ON_A_LANE },
+      data: { isActive: false, updatedAt: new Date() },
+      select: { companyId: true },
+    }),
+
+  /**
+   * One opening is one company, title, and posting day. The first copy stored
+   * stays, takes the others' countries, and the rest retire. This covers
+   * copies that reach the database in different runs.
+   */
+  mergeHimalayasCountryCopies: async (): Promise<{ companyId: string }[]> =>
+    db.$queryRaw<{ companyId: string }[]>(Prisma.sql`
+      WITH copies AS (
+        SELECT id, location, countries, geographies,
+          first_value(id) OVER (
+            PARTITION BY company_id,
+              btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')),
+              (posted_at AT TIME ZONE 'UTC')::date
+            ORDER BY first_seen_at, posted_at, source_job_id COLLATE "C"
+          ) AS kept_id
+        FROM jobs
+        WHERE is_active AND source = ${HIMALAYAS_SOURCE} AND posted_at IS NOT NULL
+          AND btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')) <> ''
+      ),
+      merged AS (
+        SELECT kept_id,
+          string_agg(DISTINCT part, ', ' ORDER BY part) AS location,
+          jsonb_agg(DISTINCT country) FILTER (WHERE country IS NOT NULL) AS countries,
+          jsonb_agg(DISTINCT geography) FILTER (WHERE geography IS NOT NULL) AS geographies
+        FROM copies
+        LEFT JOIN LATERAL unnest(string_to_array(copies.location, ', ')) part ON true
+        LEFT JOIN LATERAL jsonb_array_elements(copies.countries) country ON true
+        LEFT JOIN LATERAL jsonb_array_elements(copies.geographies) geography ON true
+        GROUP BY kept_id
+        HAVING count(DISTINCT id) > 1
+      ),
+      kept AS (
+        UPDATE jobs SET
+          location = merged.location,
+          countries = coalesce(merged.countries, '[]'),
+          geographies = coalesce(merged.geographies, '[]'),
+          updated_at = ${new Date()}
+        FROM merged
+        WHERE jobs.id = merged.kept_id
+      )
+      UPDATE jobs SET is_active = false, updated_at = ${new Date()}
+      FROM copies
+      WHERE jobs.id = copies.id AND copies.id <> copies.kept_id
+      RETURNING jobs.company_id AS "companyId"
+    `),
 
   deactivateAggregatorTwins: async (): Promise<{ companyId: string }[]> =>
     db.$queryRaw<{ companyId: string }[]>(Prisma.sql`

@@ -8,6 +8,7 @@ import { JOB_RETENTION_MS } from "@/lib/jobs/constants"
 import { scoreJob } from "@/lib/scoring/score-job"
 import { GREENHOUSE_SOURCE_NAME } from "@/lib/sources/greenhouse/constants"
 import { HACKER_NEWS_SOURCE_NAME } from "@/lib/sources/hackernews/constants"
+import { HIMALAYAS_SOURCE_NAME } from "@/lib/sources/himalayas/constants"
 import { createJobicyAdapter } from "@/lib/sources/jobicy/jobicy-adapter"
 import { JOBICY_COUNT, JOBICY_SOURCE_NAME } from "@/lib/sources/jobicy/constants"
 import jobicyPage from "@/lib/sources/jobicy/fixtures/jobs-page-1.json"
@@ -45,7 +46,7 @@ const makeJob = (
 ): NormalizedJob => ({
   company: { name: "Acme Robotics", websiteUrl: "https://acme.example" },
   technologies: [],
-  description: "React TypeScript GraphQL Senior Remote LATAM",
+  description: "React.js Next.js Jest TypeScript GraphQL Senior Remote LATAM",
   location: "Remote LATAM",
   remotePolicy: "remote",
   ...overrides,
@@ -472,7 +473,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/onsite",
       remotePolicy: "onsite",
       location: "Paris",
-      description: "React TypeScript Senior on-site in Paris",
+      description: "React.js Next.js Jest TypeScript Senior on-site in Paris",
     })
     const sources: JobSource[] = [
       {
@@ -609,7 +610,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/br-hybrid",
       location: "Osasco, Sao Paulo, Brazil",
       remotePolicy: "hybrid",
-      description: "React TypeScript Senior hybrid in Osasco",
+      description: "React.js Next.js Jest TypeScript Senior hybrid in Osasco",
     })
     const brazilOnsite = makeJob({
       source: "greenhouse",
@@ -618,7 +619,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/br-onsite",
       location: "São Paulo, Brazil",
       remotePolicy: "onsite",
-      description: "Node.js TypeScript Senior on-site in São Paulo",
+      description: "React.js Next.js Jest Node.js TypeScript Senior on-site in São Paulo",
     })
     const berlinHybrid = makeJob({
       source: "greenhouse",
@@ -627,7 +628,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/de-hybrid",
       location: "Berlin, Germany",
       remotePolicy: "hybrid",
-      description: "React TypeScript Staff hybrid in Berlin",
+      description: "React.js Next.js Jest TypeScript Staff hybrid in Berlin",
     })
 
     await runIngestion({
@@ -666,7 +667,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/br-unknown",
       location: "Osasco, Sao Paulo, Brazil",
       remotePolicy: undefined,
-      description: "React TypeScript Senior frontend",
+      description: "React.js Next.js Jest TypeScript Senior frontend",
     })
     const unknownBerlin = makeJob({
       source: "greenhouse",
@@ -675,7 +676,7 @@ describe("runIngestion", () => {
       url: "https://example.com/jobs/de-unknown",
       location: "Berlin, Germany",
       remotePolicy: undefined,
-      description: "React TypeScript Senior frontend",
+      description: "React.js Next.js Jest TypeScript Senior frontend",
     })
 
     await runIngestion({
@@ -705,7 +706,7 @@ describe("runIngestion", () => {
       source: "greenhouse",
       title: "Senior Frontend Engineer",
       location: "Osasco, Sao Paulo, Brazil",
-      description: "React TypeScript Senior frontend",
+      description: "React.js Next.js Jest TypeScript Senior frontend",
     }
 
     await runIngestion({
@@ -773,7 +774,7 @@ describe("runIngestion", () => {
       sourceJobId: "8542",
       title: "Desenvolvedor Frontend",
       url: "https://github.com/frontendbr/vagas/issues/8542",
-      description: "React e TypeScript",
+      description: "React.js Next.js Jest e TypeScript",
       location: "Remoto",
       seniority: "senior",
     })
@@ -829,7 +830,7 @@ describe("runIngestion", () => {
       id: jobicyPage.jobs[0].id + index,
       url: `${jobicyPage.jobs[0].url}/${index}`,
       jobTitle: `Senior Frontend Engineer ${index}`,
-      jobDescription: "React TypeScript GraphQL Senior Remote LATAM",
+      jobDescription: "React.js Next.js Jest TypeScript GraphQL Senior Remote LATAM",
       pubDate: now.toISOString(),
     }))
     let offset = 0
@@ -1178,7 +1179,7 @@ describe("runIngestion", () => {
             url: "https://example.com/jobs/pk-1",
             location,
             description:
-              "Senior React engineer. Remote. Our worldwide customers span Brazil, Latin America, and the United States.",
+              "Senior React.js engineer with TypeScript, Next.js and Jest. Remote. Our worldwide customers span Brazil, Latin America, and the United States.",
           }),
         ],
       }),
@@ -1376,5 +1377,126 @@ describe("runIngestion", () => {
     await expect(createCompaniesRepository(db).findBySlug("bairesdev")).resolves.toMatchObject({
       kind: "consultancy",
     })
+  })
+
+  it("keeps one Himalayas job per opening across per-country copies and later runs", async () => {
+    const db = await createTestDb()
+    const now = new Date("2026-09-09T12:00:00.000Z")
+    const copy = (country: string, postedAt = "2026-09-08T10:00:00.000Z") =>
+      makeJob({
+        source: HIMALAYAS_SOURCE_NAME,
+        sourceJobId: country,
+        title: "Senior React Engineer",
+        url: `https://example.com/jobs/${country}`,
+        location: country,
+        countries: [country],
+        postedAt: new Date(postedAt),
+      })
+    const ingest = (jobs: NormalizedJob[]) =>
+      runIngestion({
+        db,
+        now: () => now,
+        sources: [
+          { name: HIMALAYAS_SOURCE_NAME, fetchJobs: async () => ({ jobs, complete: false }) },
+        ],
+      })
+    const jobsRepository = createJobsRepository(db)
+    const active = () => jobsRepository.listActiveByScore({ now })
+    const otherDay = copy("Chile", "2026-09-07T10:00:00.000Z")
+
+    await ingest([copy("Spain"), copy("Portugal"), otherDay])
+    const first = await active()
+    expect(first.map((job) => job.sourceJobId).sort()).toEqual(["Chile", "Portugal"])
+    const kept = first.find((job) => job.sourceJobId === "Portugal")!
+    expect(kept).toMatchObject({
+      countries: ["portugal", "spain"],
+      location: "Portugal, Spain",
+    })
+
+    // A later run that sees only a copy it never stored must not replace the kept job.
+    await ingest([copy("Georgia")])
+    await ingest([copy("Georgia")])
+
+    const later = await active()
+    expect(later.map((job) => job.sourceJobId).sort()).toEqual(["Chile", "Portugal"])
+    expect(later.find((job) => job.id === kept.id)).toMatchObject({
+      countries: ["georgia", "portugal", "spain"],
+      location: "Georgia, Portugal, Spain",
+    })
+  })
+
+  it("retires stored Himalayas copies and lane-less jobs a partial feed no longer lists", async () => {
+    const db = await createTestDb()
+    const now = new Date("2026-09-09T12:00:00.000Z")
+    const company = await createCompaniesRepository(db).create({
+      name: "Acme Robotics",
+      slug: "acme-robotics",
+      source: HIMALAYAS_SOURCE_NAME,
+    })
+    const jobsRepository = createJobsRepository(db)
+    const store = (sourceJobId: string, title: string, roleFocus: string[]) =>
+      jobsRepository.create({
+        companyId: company.id,
+        source: HIMALAYAS_SOURCE_NAME,
+        sourceJobId,
+        title,
+        url: `https://example.com/jobs/${sourceJobId}`,
+        location: sourceJobId,
+        remotePolicy: "remote",
+        countries: [sourceJobId],
+        roleFocus,
+        postedAt: new Date("2026-09-08T10:00:00.000Z"),
+        firstSeenAt: new Date("2026-09-08T12:00:00.000Z"),
+      })
+    await store("spain", "Senior React Engineer", ["react"])
+    await store("portugal", "Senior React Engineer", ["react"])
+    await store("chile", "Account Executive", [])
+
+    await runIngestion({
+      db,
+      now: () => now,
+      sources: [
+        { name: HIMALAYAS_SOURCE_NAME, fetchJobs: async () => ({ jobs: [], complete: false }) },
+      ],
+    })
+
+    await expect(jobsRepository.listActiveByScore({ now })).resolves.toMatchObject([
+      { sourceJobId: "portugal", countries: ["portugal", "spain"], location: "portugal, spain" },
+    ])
+  })
+
+  it("stores only jobs on a lane and retires a stored job that left its lane", async () => {
+    const db = await createTestDb()
+    const lane = makeJob({
+      source: "greenhouse",
+      sourceJobId: "react",
+      title: "Senior React Engineer",
+      url: "https://example.com/jobs/react",
+    })
+    const laneless = makeJob({
+      source: "greenhouse",
+      sourceJobId: "backend",
+      title: "Senior Backend Engineer",
+      url: "https://example.com/jobs/backend",
+      description: "Go PostgreSQL",
+    })
+    const ingest = (jobs: NormalizedJob[]) =>
+      runIngestion({
+        db,
+        sources: [{ name: "greenhouse", fetchJobs: async () => ({ jobs, complete: false }) }],
+      })
+    const jobsRepository = createJobsRepository(db)
+
+    await ingest([lane, laneless])
+
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "backend")).resolves.toBeNull()
+    await ingest([{ ...lane, title: "Senior Backend Engineer", description: "Go PostgreSQL" }])
+    await expect(jobsRepository.findBySourceJobId("greenhouse", "react")).resolves.toMatchObject({
+      isActive: false,
+    })
+    // The quality gate compares `eligible`, which the lane rule must not move.
+    await expect(
+      db.ingestionSourceRun.findFirst({ orderBy: { eligible: "desc" } }),
+    ).resolves.toMatchObject({ eligible: 2, persisted: 1 })
   })
 })

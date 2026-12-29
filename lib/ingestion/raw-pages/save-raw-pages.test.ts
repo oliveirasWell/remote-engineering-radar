@@ -37,7 +37,7 @@ const pageBody = {
       absolute_url: JOB_URL,
       company_name: "Acme Robotics",
       location: { name: "Remote - LATAM" },
-      content: "React TypeScript GraphQL Senior Remote LATAM",
+      content: "React.js Next.js Jest TypeScript GraphQL Senior Remote LATAM",
     },
   ],
   meta: { total: 1 },
@@ -192,7 +192,7 @@ describe("runIngestion raw pages", () => {
       url: JOB_URL,
       location: "Remote LATAM",
       remotePolicy: "remote",
-      description: "React TypeScript GraphQL Senior Remote LATAM",
+      description: "React.js Next.js Jest TypeScript GraphQL Senior Remote LATAM",
       technologies: [],
     }
 
