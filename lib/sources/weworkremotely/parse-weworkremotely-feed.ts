@@ -1,19 +1,10 @@
 import type { NormalizedJob } from "../types"
-import { stripHtml } from "../strip-html"
-import { isSafeExternalUrl } from "../../urls/external-url"
+import { parseRssFeed, readText } from "../rss"
 import {
   WEWORKREMOTELY_ANYWHERE_REGION,
   WEWORKREMOTELY_SOURCE_NAME,
   WEWORKREMOTELY_WORLDWIDE_COUNTRIES,
 } from "./constants"
-
-const readText = (item: string, tag: string): string =>
-  stripHtml(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(item)?.[1] ?? "")
-
-const readPostedAt = (item: string): Date | undefined => {
-  const postedAt = new Date(readText(item, "pubDate"))
-  return Number.isNaN(postedAt.getTime()) ? undefined : postedAt
-}
 
 const splitCountryList = (list: string): string[] =>
   list
@@ -42,43 +33,20 @@ const readCountries = (item: string): string[] => {
     : [region.replace(/ Only$/, "")]
 }
 
-const normalizeItem = (item: string): NormalizedJob | null => {
-  const url = readText(item, "guid")
+const readListing = (item: string) => {
   const [heading = "", ...rest] = readText(item, "title").split(":")
-  const companyName = heading.trim()
-  const title = rest.join(":").trim()
-
-  if (!companyName || !title || !isSafeExternalUrl(url)) {
-    return null
-  }
-
   const countries = readCountries(item)
   const restrictions = countries.filter(
     (country) => !WEWORKREMOTELY_WORLDWIDE_COUNTRIES.includes(country),
   )
 
   return {
-    source: WEWORKREMOTELY_SOURCE_NAME,
-    sourceJobId: url,
-    company: { name: companyName },
-    title,
-    url,
+    company: { name: heading.trim() },
+    title: rest.join(":").trim(),
     location: restrictions.join(", ") || "Remote",
-    remotePolicy: "remote",
-    description: stripHtml(readText(item, "description")) || undefined,
-    technologies: [],
     countries,
-    postedAt: readPostedAt(item),
   }
 }
 
-export const parseWeWorkRemotelyFeed = (xml: string): NormalizedJob[] => {
-  if (!xml.includes("<rss")) {
-    throw new Error("We Work Remotely response has an unexpected shape")
-  }
-
-  return xml
-    .split("<item>")
-    .slice(1)
-    .flatMap((item) => normalizeItem(item) ?? [])
-}
+export const parseWeWorkRemotelyFeed = (xml: string): NormalizedJob[] =>
+  parseRssFeed(xml, WEWORKREMOTELY_SOURCE_NAME, readListing)

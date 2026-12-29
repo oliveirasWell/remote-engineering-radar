@@ -14,6 +14,7 @@ const JOB_SOURCE_LABELS: Record<string, string> = {
   ycombinator: "Y Combinator",
   weworkremotely: "We Work Remotely",
   smartrecruiters: "SmartRecruiters",
+  realworkfromanywhere: "Real Work From Anywhere",
 }
 
 export const jobSourceLabel = (source: string): string => JOB_SOURCE_LABELS[source] ?? source

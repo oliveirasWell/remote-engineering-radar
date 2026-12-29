@@ -8,6 +8,7 @@ import { JOBICY_SOURCE_NAME } from "@/lib/sources/jobicy/constants"
 import { JOOBLE_SOURCE_NAME } from "@/lib/sources/jooble/constants"
 import { LEVER_SOURCE_NAME } from "@/lib/sources/lever/constants"
 import { QUAVE_SOURCE_NAME } from "@/lib/sources/quave/constants"
+import { REALWORKFROMANYWHERE_SOURCE_NAME } from "@/lib/sources/realworkfromanywhere/constants"
 import { SMARTRECRUITERS_SOURCE_NAME } from "@/lib/sources/smartrecruiters/constants"
 import { WEWORKREMOTELY_SOURCE_NAME } from "@/lib/sources/weworkremotely/constants"
 import { YCOMBINATOR_SOURCE_NAME } from "@/lib/sources/ycombinator/constants"
@@ -27,6 +28,7 @@ const SOURCE_NAMES = [
   YCOMBINATOR_SOURCE_NAME,
   WEWORKREMOTELY_SOURCE_NAME,
   SMARTRECRUITERS_SOURCE_NAME,
+  REALWORKFROMANYWHERE_SOURCE_NAME,
 ]
 
 const UNKNOWN_SOURCE = "custom-board"
@@ -40,6 +42,7 @@ describe("jobSourceLabel", () => {
     expect(jobSourceLabel(YCOMBINATOR_SOURCE_NAME)).toBe("Y Combinator")
     expect(jobSourceLabel(WEWORKREMOTELY_SOURCE_NAME)).toBe("We Work Remotely")
     expect(jobSourceLabel(SMARTRECRUITERS_SOURCE_NAME)).toBe("SmartRecruiters")
+    expect(jobSourceLabel(REALWORKFROMANYWHERE_SOURCE_NAME)).toBe("Real Work From Anywhere")
     expect(jobSourceLabel(UNKNOWN_SOURCE)).toBe(UNKNOWN_SOURCE)
   })
 })

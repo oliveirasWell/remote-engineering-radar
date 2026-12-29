@@ -1,7 +1,5 @@
-import type { JobSource, NormalizedJob } from "../types"
-import { fetchBoards } from "../fetch-boards"
-import { discardResponse, fetchWithRetry, readTextResponse } from "../fetch-json"
-import { uniqueBySourceJobId } from "../unique-by-source-job-id"
+import type { JobSource } from "../types"
+import { fetchRssFeeds } from "../rss"
 import {
   WEWORKREMOTELY_FEED_BASE_URL,
   WEWORKREMOTELY_FEEDS,
@@ -13,39 +11,16 @@ export type WeWorkRemotelyAdapterOptions = {
   fetch?: typeof fetch
 }
 
-const fetchFeedJobs = async (feed: string, fetchImpl: typeof fetch): Promise<NormalizedJob[]> => {
-  const response = await fetchWithRetry(`${WEWORKREMOTELY_FEED_BASE_URL}/${feed}.rss`, fetchImpl)
-
-  if (!response.ok) {
-    await discardResponse(response)
-    throw Object.assign(new Error(`We Work Remotely request failed for ${feed}`), {
-      status: response.status,
-    })
-  }
-
-  return parseWeWorkRemotelyFeed(await readTextResponse(response))
-}
-
 export const createWeWorkRemotelyAdapter = (
   options: WeWorkRemotelyAdapterOptions = {},
-): JobSource => {
-  const fetchImpl = options.fetch ?? fetch
-
-  return {
-    name: WEWORKREMOTELY_SOURCE_NAME,
-    fetchJobs: async () => {
-      const { jobs, failedBoards } = await fetchBoards(
-        WEWORKREMOTELY_FEEDS,
-        1,
-        (feed) => fetchFeedJobs(feed, fetchImpl),
-        { sourceName: WEWORKREMOTELY_SOURCE_NAME },
-      )
-
-      return {
-        jobs: uniqueBySourceJobId(jobs),
-        complete: false,
-        ...(failedBoards.length > 0 ? { failedBoards } : {}),
-      }
-    },
-  }
-}
+): JobSource => ({
+  name: WEWORKREMOTELY_SOURCE_NAME,
+  fetchJobs: () =>
+    fetchRssFeeds({
+      source: WEWORKREMOTELY_SOURCE_NAME,
+      feeds: WEWORKREMOTELY_FEEDS,
+      feedUrl: (feed) => `${WEWORKREMOTELY_FEED_BASE_URL}/${feed}.rss`,
+      parse: parseWeWorkRemotelyFeed,
+      fetch: options.fetch,
+    }),
+})
