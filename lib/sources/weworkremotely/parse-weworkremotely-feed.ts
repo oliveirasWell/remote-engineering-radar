@@ -7,28 +7,14 @@ import {
   WEWORKREMOTELY_WORLDWIDE_COUNTRIES,
 } from "./constants"
 
-// Feed items are flat and HTML arrives entity-escaped, so no XML parser is needed.
-const readField = (item: string, tag: string): string | undefined =>
-  new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(item)?.[1]?.trim() || undefined
-
-const readText = (item: string, tag: string): string | undefined => {
-  const value = readField(item, tag)
-  return value ? stripHtml(value) || undefined : undefined
-}
-
-// The description is HTML escaped once more for XML, entities included.
-const readDescription = (item: string): string | undefined =>
-  stripHtml(readText(item, "description") ?? "") || undefined
+const readText = (item: string, tag: string): string =>
+  stripHtml(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(item)?.[1] ?? "")
 
 const readPostedAt = (item: string): Date | undefined => {
-  const postedAt = new Date(readField(item, "pubDate") ?? "")
+  const postedAt = new Date(readText(item, "pubDate"))
   return Number.isNaN(postedAt.getTime()) ? undefined : postedAt
 }
 
-/**
- * Flags separate the entries: names themselves contain "and" ("Bosnia and
- * Herzegovina"), so the English list punctuation cannot.
- */
 const splitCountryList = (list: string): string[] =>
   list
     .split(/\p{Regional_Indicator}{2}/u)
@@ -36,18 +22,13 @@ const splitCountryList = (list: string): string[] =>
       entry
         .replaceAll(/\([^()]*\)/g, "")
         .trim()
-        .replace(/ and$/, "")
-        .replace(/,$/, "")
+        .replace(/,?( and)?$/, "")
         .trim(),
     )
     .filter(Boolean)
 
-/**
- * A listed country is the real restriction, even under an "Anywhere" region.
- * With neither, the reach is unknown rather than worldwide.
- */
 const readCountries = (item: string): string[] => {
-  const listed = splitCountryList(readText(item, "country") ?? "")
+  const listed = splitCountryList(readText(item, "country"))
   if (listed.length > 0) {
     return listed
   }
@@ -62,14 +43,12 @@ const readCountries = (item: string): string[] => {
 }
 
 const normalizeItem = (item: string): NormalizedJob | null => {
-  // The guid is the job page without tracking parameters.
   const url = readText(item, "guid")
-  const heading = readText(item, "title") ?? ""
-  const colon = heading.indexOf(":")
-  const companyName = heading.slice(0, Math.max(colon, 0)).trim()
-  const title = heading.slice(colon + 1).trim()
+  const [heading = "", ...rest] = readText(item, "title").split(":")
+  const companyName = heading.trim()
+  const title = rest.join(":").trim()
 
-  if (!url || !companyName || !title || !isSafeExternalUrl(url)) {
+  if (!companyName || !title || !isSafeExternalUrl(url)) {
     return null
   }
 
@@ -86,7 +65,7 @@ const normalizeItem = (item: string): NormalizedJob | null => {
     url,
     location: restrictions.join(", ") || "Remote",
     remotePolicy: "remote",
-    description: readDescription(item),
+    description: stripHtml(readText(item, "description")) || undefined,
     technologies: [],
     countries,
     postedAt: readPostedAt(item),

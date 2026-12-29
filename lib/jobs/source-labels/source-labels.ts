@@ -13,5 +13,4 @@ const JOB_SOURCE_LABELS: Record<string, string> = {
   weworkremotely: "We Work Remotely",
 }
 
-/** The public name of a stored source slug. Unknown sources stay as stored. */
 export const jobSourceLabel = (source: string): string => JOB_SOURCE_LABELS[source] ?? source
