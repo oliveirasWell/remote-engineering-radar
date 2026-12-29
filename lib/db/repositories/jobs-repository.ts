@@ -387,7 +387,6 @@ export const createJobsRepository = (db: Db) => ({
       toJobFacets,
     ),
 
-  /** Every stored remote job dated since the cutoff, closed ones included. */
   listRemoteSince: async (cutoff: Date) =>
     (
       await db.job.findMany({

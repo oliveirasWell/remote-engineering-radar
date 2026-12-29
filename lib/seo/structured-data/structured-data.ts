@@ -73,16 +73,14 @@ export const companyData = (
   ...(isSafeExternalUrl(websiteUrl) ? { sameAs: websiteUrl } : {}),
 })
 
-type ReportWeek = Pick<WeeklyReport, "week">
-
-export const reportBreadcrumbData = ({ week }: ReportWeek, locale: Locale) =>
+export const reportBreadcrumbData = ({ week }: Pick<WeeklyReport, "week">, locale: Locale) =>
   breadcrumbList(locale, [
     { name: messagesFor(locale).navigation.reports, path: REPORTS_PATH },
     { name: week, path: reportPath(week) },
   ])
 
 export const reportArticleData = (
-  { week, start }: ReportWeek & Pick<WeeklyReport, "start">,
+  { week, start }: Pick<WeeklyReport, "week" | "start">,
   description: string,
   locale: Locale,
 ) => {

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { render, screen } from "@testing-library/react"
-import { isValidElement, type ReactElement, type ReactNode } from "react"
+import { type ReactElement, type ReactNode } from "react"
 import { I18nProvider } from "@/components/i18n/I18nProvider/I18nProvider"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
-import { LOCALES, messagesFor } from "@/lib/i18n/messages"
+import { LOCALES, messagesFor, type Locale } from "@/lib/i18n/messages"
 import { getWeeklyReports } from "@/lib/report/get-weekly-reports"
 import { TEST_WEEKLY_REPORT } from "@/lib/report/test-fixtures"
 import WeeklyReportPage, { generateMetadata } from "./page"
@@ -17,17 +17,12 @@ vi.mock("@/lib/report/report-database-configured", () => ({
 const { week } = TEST_WEEKLY_REPORT
 const PATH = `/reports/${week}`
 
-/** The page wraps its async body in Suspense; resolve that body to render it. */
-const renderPage = async (lang: string, slug: string) => {
+const renderPage = async (lang: Locale, slug: string) => {
   const boundary = WeeklyReportPage({
     params: Promise.resolve({ lang, week: slug }),
-  }) as ReactElement<{ children: ReactElement }>
-  const body = boundary.props.children as ReactElement<object>
-  const resolved = await (body.type as (props: object) => Promise<ReactNode>)(body.props)
-  if (!isValidElement(resolved)) {
-    throw new Error("no page")
-  }
-  return render(<I18nProvider locale={lang as "en"}>{resolved}</I18nProvider>)
+  }) as ReactElement<{ children: ReactElement<object, (props: object) => Promise<ReactNode>> }>
+  const body = boundary.props.children
+  return render(<I18nProvider locale={lang}>{await body.type(body.props)}</I18nProvider>)
 }
 
 describe.each(LOCALES)("WeeklyReportPage in %s", (lang) => {
