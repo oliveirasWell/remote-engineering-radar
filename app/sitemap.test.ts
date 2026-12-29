@@ -36,7 +36,6 @@ const LANGUAGE_COUNT = 2
 const COMPANY_SLUG = "acme-robotics"
 const PORTUGUESE_PREFIX = "/pt-BR"
 
-/** Both language versions of a page, each listing both as alternates. */
 const entriesFor = (path: string) => {
   const english = new URL(path, DEFAULT_SITE_ORIGIN).href
   const portuguese = new URL(
