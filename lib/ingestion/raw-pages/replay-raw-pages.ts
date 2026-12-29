@@ -36,6 +36,8 @@ import { LEVER_SOURCE_NAME } from "@/lib/sources/lever/constants"
 import { normalizeLeverJob, type LeverJobRecord } from "@/lib/sources/lever/normalize-lever-job"
 import { QUAVE_SOURCE_NAME } from "@/lib/sources/quave/constants"
 import { normalizeQuaveIssue, type QuaveIssue } from "@/lib/sources/quave/normalize-quave-issue"
+import { REALWORKFROMANYWHERE_SOURCE_NAME } from "@/lib/sources/realworkfromanywhere/constants"
+import { parseRealWorkFromAnywhereFeed } from "@/lib/sources/realworkfromanywhere/parse-realworkfromanywhere-feed"
 import { SMARTRECRUITERS_SOURCE_NAME } from "@/lib/sources/smartrecruiters/constants"
 import {
   normalizeSmartRecruitersJob,
@@ -161,6 +163,7 @@ const replayers: Record<string, PageReplay> = {
   [QUAVE_SOURCE_NAME]: (page) =>
     jobsFrom(arrayBody(page.body), (record: QuaveIssue) => normalizeQuaveIssue(record)),
   [WEWORKREMOTELY_SOURCE_NAME]: (page) => parseWeWorkRemotelyFeed(textBody(page.body)),
+  [REALWORKFROMANYWHERE_SOURCE_NAME]: (page) => parseRealWorkFromAnywhereFeed(textBody(page.body)),
   [YCOMBINATOR_SOURCE_NAME]: (page) =>
     parseYCombinatorListingHtml(textBody(page.body)).flatMap(
       (record) => normalizeYCombinatorJob(record) ?? [],

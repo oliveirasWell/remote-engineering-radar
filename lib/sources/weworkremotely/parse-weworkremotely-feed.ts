@@ -1,29 +1,11 @@
 import type { NormalizedJob } from "../types"
-import { stripHtml } from "../strip-html"
+import { readDescription, readPostedAt, readRssItems, readText } from "../rss"
 import { isSafeExternalUrl } from "../../urls/external-url"
 import {
   WEWORKREMOTELY_ANYWHERE_REGION,
   WEWORKREMOTELY_SOURCE_NAME,
   WEWORKREMOTELY_WORLDWIDE_COUNTRIES,
 } from "./constants"
-
-// Feed items are flat and HTML arrives entity-escaped, so no XML parser is needed.
-const readField = (item: string, tag: string): string | undefined =>
-  new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(item)?.[1]?.trim() || undefined
-
-const readText = (item: string, tag: string): string | undefined => {
-  const value = readField(item, tag)
-  return value ? stripHtml(value) || undefined : undefined
-}
-
-// The description is HTML escaped once more for XML, entities included.
-const readDescription = (item: string): string | undefined =>
-  stripHtml(readText(item, "description") ?? "") || undefined
-
-const readPostedAt = (item: string): Date | undefined => {
-  const postedAt = new Date(readField(item, "pubDate") ?? "")
-  return Number.isNaN(postedAt.getTime()) ? undefined : postedAt
-}
 
 /**
  * Flags separate the entries: names themselves contain "and" ("Bosnia and
@@ -93,13 +75,5 @@ const normalizeItem = (item: string): NormalizedJob | null => {
   }
 }
 
-export const parseWeWorkRemotelyFeed = (xml: string): NormalizedJob[] => {
-  if (!xml.includes("<rss")) {
-    throw new Error("We Work Remotely response has an unexpected shape")
-  }
-
-  return xml
-    .split("<item>")
-    .slice(1)
-    .flatMap((item) => normalizeItem(item) ?? [])
-}
+export const parseWeWorkRemotelyFeed = (xml: string): NormalizedJob[] =>
+  readRssItems(xml, "We Work Remotely").flatMap((item) => normalizeItem(item) ?? [])

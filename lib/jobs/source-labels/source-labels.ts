@@ -14,6 +14,7 @@ const JOB_SOURCE_LABELS: Record<string, string> = {
   ycombinator: "Y Combinator",
   weworkremotely: "We Work Remotely",
   smartrecruiters: "SmartRecruiters",
+  realworkfromanywhere: "Real Work From Anywhere",
 }
 
 /** The public name of a stored source slug. Unknown sources stay as stored. */

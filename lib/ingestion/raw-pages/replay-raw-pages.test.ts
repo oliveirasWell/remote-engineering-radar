@@ -6,6 +6,7 @@ import {
   HIMALAYAS_SEARCH_API_URL,
   HIMALAYAS_SOURCE_NAME,
 } from "@/lib/sources/himalayas/constants"
+import { REALWORKFROMANYWHERE_SOURCE_NAME } from "@/lib/sources/realworkfromanywhere/constants"
 import smartRecruitersDetail from "@/lib/sources/smartrecruiters/fixtures/posting-detail.json"
 import { SMARTRECRUITERS_SOURCE_NAME } from "@/lib/sources/smartrecruiters/constants"
 import { WEWORKREMOTELY_SOURCE_NAME } from "@/lib/sources/weworkremotely/constants"
@@ -114,6 +115,23 @@ describe("replayRawPages", () => {
     const result = replayRawPages([
       page({ totalFound: 1, content: [smartRecruitersDetail] }),
       page(smartRecruitersDetail),
+    ])
+
+    expect(result.failures).toEqual([])
+    expect(result.jobs).toHaveLength(1)
+  })
+
+  it("replays a Real Work From Anywhere feed stored as text", () => {
+    const text = `<rss><item><title><![CDATA[Engineer at Contoso]]></title><guid>https://www.realworkfromanywhere.com/jobs/x</guid></item></rss>`
+
+    const result = replayRawPages([
+      {
+        source: REALWORKFROMANYWHERE_SOURCE_NAME,
+        board: null,
+        url: "https://www.realworkfromanywhere.com/remote-backend-jobs/rss.xml",
+        httpStatus: 200,
+        body: { text },
+      },
     ])
 
     expect(result.failures).toEqual([])
