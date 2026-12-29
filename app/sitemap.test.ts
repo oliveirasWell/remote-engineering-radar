@@ -168,7 +168,6 @@ describe("sitemap", () => {
         `/pt-BR?country=${brazil.slug}`,
         `/jobs?country=${brazil.slug}`,
         `/pt-BR/jobs?country=${brazil.slug}`,
-        // Only /jobs filters by seniority, so the companies view is not listed.
         "/jobs?seniority=senior",
         "/pt-BR/jobs?seniority=senior",
       ].map((path) => new URL(path, DEFAULT_SITE_ORIGIN).href),

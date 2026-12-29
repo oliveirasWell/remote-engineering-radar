@@ -21,7 +21,6 @@ const sitemapFilterPaths = async (): Promise<string[]> => {
   return INDEXABLE_FILTERS.filter((_filter, index) => counts[index] >= MIN_INDEXABLE_JOBS).flatMap(
     (filter) => {
       const query = new URLSearchParams(Object.entries(filter)).toString()
-      // The companies view does not filter by seniority.
       return filter.seniority ? [`/jobs?${query}`] : [`/?${query}`, `/jobs?${query}`]
     },
   )

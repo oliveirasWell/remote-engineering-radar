@@ -9,7 +9,6 @@ import { REPORT_CACHE_LIFE } from "./constants"
 import { logReportError } from "./log-report-error"
 import type { HubStats } from "./types"
 
-/** Aggregates over every job a single-filter hub lists, not only its first page. */
 export const getHubStats = async (filter: IndexableFilter): Promise<HubStats> => {
   "use cache"
   cacheLife(REPORT_CACHE_LIFE)

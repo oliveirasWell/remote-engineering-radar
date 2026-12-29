@@ -50,8 +50,10 @@ export const generateMetadata = async ({
 
 const JobsResults = async ({ searchParams }: JobsPageProps) => {
   const { filters, data } = await readResults(await searchParams)
-  const hub = singleIndexableFilter({ ...filters, limit: undefined })
-  const stats = hub && reportDatabaseConfigured() ? await getHubStats(hub) : undefined
+  const hub = reportDatabaseConfigured()
+    ? singleIndexableFilter({ ...filters, limit: undefined })
+    : undefined
+  const stats = hub && (await getHubStats(hub))
   return (
     <>
       {hub && stats?.total ? <HubBanner filter={hub} stats={stats} /> : null}

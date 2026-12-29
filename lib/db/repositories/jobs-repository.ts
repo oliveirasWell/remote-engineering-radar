@@ -382,7 +382,6 @@ export const createJobsRepository = (db: Db) => ({
     return rows.map(toJobFacets)
   },
 
-  /** The facet columns of every job `countActive` counts. */
   listActiveFacets: async (options?: ActiveJobsOptions): Promise<JobFacets[]> =>
     (await db.job.findMany({ where: activeJobsWhere(options), select: facetColumns })).map(
       toJobFacets,
