@@ -37,6 +37,9 @@ const NON_SOFTWARE_DEVELOPER = [
   "organi[sz]ational",
 ].join("|")
 
+/** A bare "data" is left out: "Data Entry Manager" runs clerks. */
+const DATA_AI = String.raw`(?:data\s+science|machine\s+learning|ai|ml)`
+
 export const EN_VOCABULARY: ClassificationVocabulary = {
   remote: {
     title: {
@@ -151,7 +154,14 @@ export const EN_VOCABULARY: ClassificationVocabulary = {
     /\bprogrammer\b/i,
     // Glued words: "BackendEngineer".
     /(?:end|stack|software|web|mobile|data|cloud)(?:engineer|developer)/i,
-    /\bhead\s+of\s+(?:it|machine\s+learning)\b/i,
+    /\bhead\s+of\s+it\b/i,
+    /\bhead\s+of\s+data\b(?!\s+(?:entry|protection|cent(?:er|re)))/i,
+    // Leading or researching data science and AI: "Manager, Data Science".
+    new RegExp(
+      String.raw`\b(?:head|director|vp|vice\s+president|manager)(?:\s+of\s+|\s*[,-]\s*)${DATA_AI}\b`,
+      "i",
+    ),
+    new RegExp(String.raw`\b${DATA_AI}\s+(?:manager|director|lead|researcher|scientist)\b`, "i"),
     /\bsoftware\s+(?:verification|quality|designer)\b|\bembedded\s+(?:software|firmware)\b/i,
     /\b(?:software|web|mobile|app)\s+development\b/i,
     /\btech(?:nical)?\s+lead\b/i,

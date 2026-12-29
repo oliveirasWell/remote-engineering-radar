@@ -16,6 +16,9 @@ const NON_SOFTWARE_ENGINEERING = [
   String.raw`de\s+(?:vendas|producao|obras|seguranca\s+do\s+trabalho)`,
 ].join("|")
 
+const LEADERSHIP = String.raw`(?:gerente|coordenador(?:a|\(a\))?|diretor(?:a|\(a\))?|head|lider)`
+const DATA_AI = String.raw`(?:ciencia\s+de\s+dados|dados|ia|inteligencia\s+artificial|aprendizado\s+de\s+maquina)`
+
 export const PT_VOCABULARY: ClassificationVocabulary = {
   remote: {
     title: {
@@ -95,6 +98,7 @@ export const PT_VOCABULARY: ClassificationVocabulary = {
     /\blider\s+tecnic[oa]\b/i,
     /\banalista\s+(?:de\s+)?(?:sistemas|testes?|dados|programador|desenvolvimento\s+de\s+(?:sistemas|software))\b/i,
     /\bcientista\s+de\s+dados\b/i,
+    new RegExp(String.raw`\b${LEADERSHIP}\s+de\s+${DATA_AI}\b`, "i"),
     /\bseguranca\s+da\s+informacao\b/i,
   ],
   unrelatedRoleTitle: [

@@ -660,6 +660,16 @@ const LISTED_TITLES = [
   "Software Quality Assurance Specialist",
   "QA Automation",
   "SDET",
+  "Manager, Data Science - Marketplace Intelligence & Forecasting (Inference)",
+  "Data Science Manager",
+  "Director of Data Science",
+  "Head of Data",
+  "Head of AI",
+  "VP of Data Science",
+  "Engineering Manager, ML",
+  "Machine Learning Researcher - Narratologist",
+  "Gerente de Ciência de Dados",
+  "Head de Dados",
 ]
 const UNLISTED_TITLES = [
   "Junior Business Developer",
@@ -693,6 +703,14 @@ const UNLISTED_TITLES = [
   "Business Architect III",
   "Web Designer",
   "UI Designer",
+  "Teacher (m/w/d) Data Science",
+  "Professor of Machine Learning",
+  "Professor de Ciência de Dados",
+  "Sales Manager",
+  "Data Entry Clerk",
+  "Marketing Manager",
+  "Manager, Human Resources",
+  "Legal Expert",
 ]
 
 describe("isListedJob", () => {
@@ -707,6 +725,12 @@ describe("isListedJob", () => {
 
   it.each(LISTED_TITLES)("lists the tech role %s", (title) => {
     expect(listed(title)).toBe(true)
+  })
+
+  it("lists a data science recruiter as recruiting, not as software", () => {
+    expect(classifyJob({ title: "Recruiter, Data Science" }).roleFocus).toEqual([
+      RECRUITING_ROLE_FOCUS,
+    ])
   })
 
   it.each(UNLISTED_TITLES)("does not list %s on a tech description alone", (title) => {
