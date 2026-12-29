@@ -6,6 +6,7 @@ import {
   HIMALAYAS_SEARCH_API_URL,
   HIMALAYAS_SOURCE_NAME,
 } from "@/lib/sources/himalayas/constants"
+import { WEWORKREMOTELY_SOURCE_NAME } from "@/lib/sources/weworkremotely/constants"
 import { YCOMBINATOR_SOURCE_NAME } from "@/lib/sources/ycombinator/constants"
 import {
   REPLAY_MISSING_BOARD,
@@ -97,6 +98,23 @@ describe("replayRawPages", () => {
 
     expect(failures).toEqual([])
     expect(jobs.map((job) => job.sourceJobId)).toEqual(kept.map((job) => job.guid))
+  })
+
+  it("replays a We Work Remotely feed stored as text", () => {
+    const text = `<rss><item><title>Contoso: Engineer</title><guid>https://weworkremotely.com/remote-jobs/x</guid></item></rss>`
+
+    const result = replayRawPages([
+      {
+        source: WEWORKREMOTELY_SOURCE_NAME,
+        board: null,
+        url: "https://weworkremotely.com/categories/remote-programming-jobs.rss",
+        httpStatus: 200,
+        body: { text },
+      },
+    ])
+
+    expect(result.failures).toEqual([])
+    expect(result.jobs).toHaveLength(1)
   })
 
   it("replays a Y Combinator HTML page stored as text", () => {

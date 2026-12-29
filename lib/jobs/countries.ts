@@ -17,6 +17,10 @@ const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
   uruguay: "uruguay",
   paraguay: "paraguay",
   "united states": "united-states",
+  "united states of america": "united-states",
+  "united kingdom": "united-kingdom",
+  "united kingdom of great britain and northern ireland": "united-kingdom",
+  uk: "united-kingdom",
   usa: "united-states",
   us: "united-states",
   canada: "canada",
@@ -35,7 +39,6 @@ const COUNTRY_ALIASES: Readonly<Record<string, string>> = {
   pk: "pakistan",
   pak: "pakistan",
   paquistao: "pakistan",
-  // Brazilian cities and states boards name without the country (SPEC-037).
   "sao paulo": "brazil",
   sp: "brazil",
   "rio de janeiro": "brazil",
@@ -80,7 +83,6 @@ export const resolveJobCountries = (input: {
 }): string[] => {
   const candidates = [
     ...(input.sourceCountries ?? []),
-    // Parentheses too: "Brazil (São Paulo - Hybrid)".
     ...(input.location?.split(/[,|/()]|\s*-\s*/) ?? []),
   ]
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>We Work Remotely: DevOps and Sysadmin Jobs</title>
+    <item>
+      <title>Fabrikam: Payments Engineer &amp; Lead</title>
+      <region>Latin America Only</region>
+      <guid>https://weworkremotely.com/remote-jobs/fabrikam-payments-engineer</guid>
+    </item>
+    <item>
+      <title>Contoso: Platform Engineer</title>
+      <region>Anywhere in the World</region>
+      <guid>https://weworkremotely.com/remote-jobs/contoso-platform-engineer</guid>
+    </item>
+    <item>
+      <title>Title without a company</title>
+      <guid>https://weworkremotely.com/remote-jobs/no-company</guid>
+    </item>
+    <item>
+      <title>Contoso: Insecure Link</title>
+      <guid>http://weworkremotely.com/remote-jobs/insecure</guid>
+    </item>
+    <item>
+      <title>Contoso: No Guid</title>
+    </item>
+  </channel>
+</rss>
