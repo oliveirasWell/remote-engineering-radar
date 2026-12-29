@@ -1,7 +1,9 @@
-import { connection } from "next/server"
+import { cacheLife } from "next/cache"
 import { LISTED_ROLE_FOCUS_VALUES } from "@/lib/classification/lanes/lane-strategies"
 import { getDb } from "@/lib/db/client"
+import { DATABASE_URL_ENV } from "@/lib/db/constants"
 import { JOB_ORDER_BY } from "@/lib/db/repositories/constants"
+import { REPORT_CACHE_LIFE } from "@/lib/report/constants"
 import { TEST_JOB_ID, TEST_REPORT_ERROR_MESSAGE } from "@/lib/report/test-fixtures"
 import {
   JOB_COUNTRY_FILTER_OPTIONS,
@@ -22,7 +24,7 @@ import { getCompanyDirectoryData } from "@/lib/report/get-company-directory-data
 import { getWeeklyReports } from "@/lib/report/get-weekly-reports"
 import sitemap from "./sitemap"
 
-vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }))
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }))
 vi.mock("@/lib/db/client", () => ({ getDb: vi.fn() }))
 vi.mock("@/lib/seo/filter-job-count", () => ({
   filterJobCount: vi.fn(async () => 0),
@@ -62,9 +64,10 @@ describe("sitemap", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(NOW)
-    vi.mocked(connection).mockClear()
+    vi.mocked(cacheLife).mockClear()
     vi.mocked(getDb).mockReset()
     vi.stubEnv("SITE_URL", "")
+    vi.stubEnv(DATABASE_URL_ENV, "postgres://localhost/radar")
   })
 
   afterEach(() => {
@@ -72,7 +75,7 @@ describe("sitemap", () => {
     vi.unstubAllEnvs()
   })
 
-  it("waits for a real request, lists more than 100 eligible jobs, and selects only IDs without fabricated lastmod", async () => {
+  it("is cached with the report lifetime, lists more than 100 eligible jobs, and selects only IDs without fabricated lastmod", async () => {
     const findMany = vi.fn(async () => JOBS)
     vi.mocked(getCompanyDirectoryData).mockResolvedValueOnce([{ slug: COMPANY_SLUG }] as Awaited<
       ReturnType<typeof getCompanyDirectoryData>
@@ -80,10 +83,9 @@ describe("sitemap", () => {
     vi.mocked(getWeeklyReports).mockResolvedValueOnce([{ week: WEEK }] as Awaited<
       ReturnType<typeof getWeeklyReports>
     >)
-    vi.mocked(getDb).mockImplementation(() => {
-      expect(connection).toHaveBeenCalledExactlyOnceWith()
-      return { job: { findMany } } as unknown as ReturnType<typeof getDb>
-    })
+    vi.mocked(getDb).mockReturnValue({
+      job: { findMany },
+    } as unknown as ReturnType<typeof getDb>)
 
     await expect(sitemap()).resolves.toStrictEqual(
       [
@@ -101,6 +103,7 @@ describe("sitemap", () => {
         ...JOBS.map(({ id }) => `/jobs/${id}`),
       ].flatMap(entriesFor),
     )
+    expect(cacheLife).toHaveBeenCalledWith(REPORT_CACHE_LIFE)
     const cutoff = new Date(NOW.getTime() - JOB_MAX_AGE_MS)
     expect(findMany).toHaveBeenCalledExactlyOnceWith({
       where: {
@@ -123,10 +126,9 @@ describe("sitemap", () => {
     })
   })
 
-  it("does not touch the DB while prerendering is waiting for connection", async () => {
-    const prerenderInterrupted = new Error(TEST_REPORT_ERROR_MESSAGE)
-    vi.mocked(connection).mockRejectedValueOnce(prerenderInterrupted)
-    await expect(sitemap()).rejects.toBe(prerenderInterrupted)
+  it("prerenders only the static pages when no database is configured", async () => {
+    vi.stubEnv(DATABASE_URL_ENV, "")
+    await expect(sitemap()).resolves.toHaveLength(9 * LANGUAGE_COUNT)
     expect(getDb).not.toHaveBeenCalled()
   })
 

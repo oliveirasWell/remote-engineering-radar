@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next"
-import { connection } from "next/server"
+import { cacheLife } from "next/cache"
 import { COMPANIES_PATH, companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { LOCALES } from "@/lib/i18n/messages"
+import { REPORT_CACHE_LIFE } from "@/lib/report/constants"
 import { getCompanyDirectoryData } from "@/lib/report/get-company-directory-data"
 import { getWeeklyReports } from "@/lib/report/get-weekly-reports"
+import { reportDatabaseConfigured } from "@/lib/report/report-database-configured"
 import { REPORTS_PATH, reportPath } from "@/lib/report/report-path"
 import {
   CONTACT_PATH,
@@ -28,12 +30,22 @@ const sitemapFilterPaths = async (): Promise<string[]> => {
   )
 }
 
+const sitemapData = async () => {
+  if (!reportDatabaseConfigured()) {
+    return { jobs: [], filterPaths: [], companies: [], reports: [] }
+  }
+  return {
+    jobs: await sitemapJobs(),
+    filterPaths: await sitemapFilterPaths(),
+    companies: await getCompanyDirectoryData(),
+    reports: await getWeeklyReports(),
+  }
+}
+
 const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
-  await connection()
-  const jobs = await sitemapJobs()
-  const filterPaths = await sitemapFilterPaths()
-  const companies = await getCompanyDirectoryData()
-  const reports = await getWeeklyReports()
+  "use cache"
+  cacheLife(REPORT_CACHE_LIFE)
+  const { jobs, filterPaths, companies, reports } = await sitemapData()
   const origin = siteOrigin()
   return [
     "/",

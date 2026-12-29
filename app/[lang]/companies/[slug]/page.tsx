@@ -14,15 +14,24 @@ import { messagesFor } from "@/lib/i18n/messages"
 import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
 import { newsletterEnabled } from "@/lib/newsletter/newsletter-enabled/newsletter-enabled"
 import { getCompanyProfileData } from "@/lib/report/get-company-profile-data"
+import { reportDatabaseConfigured } from "@/lib/report/report-database-configured"
 import { canonicalMetadata } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import { companyBreadcrumbData, companyData } from "@/lib/seo/structured-data/structured-data"
 import { isSafeExternalUrl } from "@/lib/urls/external-url"
+import { PRERENDER_PLACEHOLDER } from "../../constants"
 
 type CompanyPageProps = {
   params: Promise<{ slug: string; lang: string }>
 }
 
-const readProfile = cache(async (slug: string) => (await getCompanyProfileData(slug)) ?? notFound())
+export const ensureStatic = "navigation"
+
+export const generateStaticParams = () => [{ slug: PRERENDER_PLACEHOLDER }]
+
+const readProfile = cache(
+  async (slug: string) =>
+    (reportDatabaseConfigured() ? await getCompanyProfileData(slug) : null) ?? notFound(),
+)
 
 export const generateMetadata = async ({ params }: CompanyPageProps): Promise<Metadata> => {
   const { company, jobs } = await readProfile((await params).slug)

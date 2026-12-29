@@ -9,12 +9,17 @@ import { messagesFor } from "@/lib/i18n/messages"
 import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
 import { canonicalMetadata } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import { breadcrumbData, jobPostingData } from "@/lib/seo/structured-data/structured-data"
+import { PRERENDER_PLACEHOLDER } from "../../constants"
 import { JobDetailHeading, JobDetailReport } from "./job-detail-presentation"
 import { parseJobId } from "./parse-job-id"
 
 type JobDetailPageProps = {
   params: Promise<{ id: string; lang: string }>
 }
+
+export const ensureStatic = "navigation"
+
+export const generateStaticParams = () => [{ id: PRERENDER_PLACEHOLDER }]
 
 const readJob = cache(async (jobId: string | undefined) => {
   if (!jobId) {

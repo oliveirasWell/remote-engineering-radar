@@ -5,7 +5,6 @@ import { LOCALE_REDIRECTS, LOCALE_REWRITES } from "./lib/i18n/locale-routes/loca
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  htmlLimitedBots: /.*/,
   reactCompiler: true,
   poweredByHeader: false,
   redirects: async () => LOCALE_REDIRECTS,
