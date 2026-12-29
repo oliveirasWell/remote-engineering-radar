@@ -15,8 +15,6 @@ const { requestCaches } = vi.hoisted(() => ({
 
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
-  // Model React's per-request Object.is argument identity. Real RSC/status
-  // behavior is exercised separately under next start, not by Vitest.
   cache: <T extends (...args: never[]) => unknown>(read: T) => {
     const entries: { args: Parameters<T>; value: ReturnType<T> }[] = []
     requestCaches.add(entries)
@@ -51,7 +49,7 @@ beforeEach(() => {
     entries.length = 0
   }
   vi.mocked(getCompaniesPageData).mockReset().mockResolvedValue({ companies: [], updatedAt: null })
-  vi.mocked(getJobsPageData).mockReset().mockResolvedValue({ jobs: [] })
+  vi.mocked(getJobsPageData).mockReset().mockResolvedValue({ jobs: [], total: 0 })
   vi.mocked(getJobDetailData)
     .mockReset()
     .mockResolvedValue({ job: { ...TEST_REPORT_JOB, id: TEST_JOB_ID } })

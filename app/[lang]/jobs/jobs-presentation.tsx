@@ -6,46 +6,46 @@ import { JobCard } from "@/components/report/JobCard/JobCard"
 import { Button, PageTitle } from "@oliveiraswell/ds"
 import type { JobFilters, JobsPageData } from "@/lib/report/get-jobs-page-data"
 import { TECHNOLOGY_NAMES } from "@/lib/classification/constants"
-import { JOB_FOCUS_FILTER_OPTIONS, type JobFocusSlug } from "@/lib/jobs/constants"
+import { JOB_FOCUS_FILTER_OPTIONS } from "@/lib/jobs/constants"
 import { GUIDE_PATH } from "@/lib/seo/constants"
+import { singleIndexableFilter } from "@/lib/seo/indexable-filter/indexable-filter"
+import { withQuery } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import Link from "next/link"
+import { JOB_SEARCH_MAX_LENGTH, JOBS_MAX_PAGE, JOBS_PAGE_LIMIT } from "./constants"
 
 const CHIP_BASE = "inline-flex min-h-[44px] items-center"
 const ACTIVE_CHIP = `${CHIP_BASE} font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)]`
 const INACTIVE_CHIP = `${CHIP_BASE} text-muted-foreground underline underline-offset-2`
 
-/**
- * Track switching keeps the filters already applied, so a country or seniority
- * choice survives moving between focus areas.
- */
-const focusHref = (filters: JobFilters, focus: JobFocusSlug | undefined) => {
-  const entries: Array<[string, string | number | undefined]> = [
-    ["technology", filters.technology],
-    ["seniority", filters.seniority],
-    ["remote", filters.remote],
-    ["country", filters.country],
-    ["minimumScore", filters.minimumScore],
-    ["company", filters.company],
-    ["focus", focus],
-  ]
-  const params = new URLSearchParams(
-    entries
-      .filter(([, value]) => value !== undefined)
-      .map(([name, value]) => [name, String(value)]),
-  )
-  const query = params.toString()
-  return query ? `/jobs?${query}` : "/jobs"
+const jobsHref = ({
+  technology,
+  seniority,
+  remote,
+  country,
+  minimumScore,
+  company,
+  focus,
+  q,
+  page,
+}: JobFilters) =>
+  withQuery("/jobs", {
+    technology,
+    seniority,
+    remote,
+    country,
+    minimumScore,
+    company,
+    focus,
+    q,
+    page,
+  })
+
+const crawlRel = (filters: JobFilters) => {
+  const view = { ...filters, limit: undefined, page: undefined }
+  return jobsHref(view) === "/jobs" || singleIndexableFilter(view) ? undefined : "nofollow"
 }
 
-export const JobsReport = ({
-  data,
-  filters,
-  hasError,
-}: {
-  data: JobsPageData
-  filters: JobFilters
-  hasError?: boolean
-}) => {
+export const JobsReport = ({ data, filters }: { data: JobsPageData; filters: JobFilters }) => {
   const { locale, messages } = useI18n()
   const fields = [
     {
@@ -56,18 +56,23 @@ export const JobsReport = ({
     { name: "remote", options: Object.entries(messages.remote) },
     { name: "country", options: Object.entries(messages.countries) },
   ] as const
+  const { page = 1 } = filters
+  const pages = Math.min(Math.ceil(data.total / JOBS_PAGE_LIMIT), JOBS_MAX_PAGE)
+  const firstPage = { ...filters, page: undefined }
+  const jobsLink = (target: JobFilters) => ({
+    href: localizedPath(locale, jobsHref(target)),
+    rel: crawlRel(target),
+  })
+  const [emptyText, emptyAction, emptyTarget] =
+    data.total === 0
+      ? [messages.jobs.empty, messages.jobs.clearFilters, {}]
+      : [messages.jobs.emptyPage, messages.jobs.firstPage, firstPage]
 
   return (
     <>
-      {hasError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {messages.report.error}
-        </p>
-      ) : null}
-
       <nav aria-label={messages.jobs.focusLabel} className="flex flex-wrap gap-3 text-sm">
         <Link
-          href={localizedPath(locale, focusHref(filters, undefined))}
+          {...jobsLink({ ...firstPage, focus: undefined })}
           className={filters.focus ? INACTIVE_CHIP : ACTIVE_CHIP}
         >
           {messages.jobs.focusAll}
@@ -75,7 +80,7 @@ export const JobsReport = ({
         {JOB_FOCUS_FILTER_OPTIONS.map((option) => (
           <Link
             key={option.slug}
-            href={localizedPath(locale, focusHref(filters, option.slug))}
+            {...jobsLink({ ...firstPage, focus: option.slug })}
             className={filters.focus === option.slug ? ACTIVE_CHIP : INACTIVE_CHIP}
           >
             {messages.focus[option.slug]}
@@ -87,7 +92,17 @@ export const JobsReport = ({
         <h2 id="job-filters" className="sr-only">
           {messages.jobs.filtersHeading}
         </h2>
-        <form className="grid gap-3 sm:grid-cols-2" method="get">
+        <form key={jobsHref(firstPage)} className="grid gap-3 sm:grid-cols-2" method="get">
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            <span>{messages.jobs.search}</span>
+            <input
+              name="q"
+              type="search"
+              maxLength={JOB_SEARCH_MAX_LENGTH}
+              defaultValue={filters.q ?? ""}
+              className="rounded border border-border bg-card px-3 py-2"
+            />
+          </label>
           {filters.focus ? <input type="hidden" name="focus" value={filters.focus} /> : null}
           {filters.company ? <input type="hidden" name="company" value={filters.company} /> : null}
           {fields.map((field) => (
@@ -127,12 +142,51 @@ export const JobsReport = ({
       </section>
 
       <section>
-        {data.jobs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{messages.jobs.empty}</p>
+        {page <= pages ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {messages.jobs.resultCount(data.total, page, pages)}
+            </p>
+            {data.jobs.map((job) => (
+              <JobCard key={job.id} job={job} />
+            ))}
+          </>
         ) : (
-          data.jobs.map((job) => <JobCard key={job.id} job={job} />)
+          <div className="flex flex-col items-start text-sm text-muted-foreground">
+            <p>{emptyText}</p>
+            <Link {...jobsLink(emptyTarget)} className={INACTIVE_CHIP}>
+              {emptyAction}
+            </Link>
+          </div>
         )}
       </section>
+
+      {pages > 1 && page <= pages ? (
+        <nav
+          aria-label={messages.jobs.paginationLabel}
+          className="flex justify-between gap-3 text-sm"
+        >
+          {page > 1 ? (
+            <Link
+              {...jobsLink({
+                ...filters,
+                page: page > 2 ? page - 1 : undefined,
+              })}
+              className={INACTIVE_CHIP}
+            >
+              {messages.jobs.previousPage}
+            </Link>
+          ) : null}
+          {page < pages ? (
+            <Link
+              {...jobsLink({ ...filters, page: page + 1 })}
+              className={`${INACTIVE_CHIP} ml-auto`}
+            >
+              {messages.jobs.nextPage}
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </>
   )
 }

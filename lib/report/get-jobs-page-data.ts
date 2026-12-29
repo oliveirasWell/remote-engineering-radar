@@ -25,11 +25,14 @@ export type JobFilters = {
   focus?: JobFocusSlug
   company?: string
   minimumScore?: number
+  q?: string
+  page?: number
   limit?: number
 }
 
 export type JobsPageData = {
   jobs: ReportJobListing[]
+  total: number
 }
 
 export type JobDetailData = {
@@ -60,30 +63,34 @@ const toJobListing = (job: JobCard, company: Company | undefined): ReportJobList
   clickCount: job.clickCount,
 })
 
-export const getJobsPageData = async (filters: JobFilters = {}): Promise<JobsPageData> => {
-  "use cache"
-  cacheLife(REPORT_CACHE_LIFE)
-
+export const searchJobsPageData = async (filters: JobFilters): Promise<JobsPageData> => {
   try {
     const db = getDb()
     const jobsRepository = createJobsRepository(db)
     const companiesRepository = createCompaniesRepository(db)
 
     const remotePolicy = filters.remote ?? REMOTE_POLICY_REMOTE
-    const jobs = await jobsRepository.listActiveByScore({
-      sort: DEFAULT_JOB_SORT,
+    const { limit, page = 1 } = filters
+    const criteria = {
+      query: filters.q,
       technology: filters.technology,
       seniority: filters.seniority,
       remotePolicy,
       country: filters.country,
       focus: filters.focus,
       company: filters.company,
-      // The on-site penalty only ranks remote lists. A reader who picked a
-      // hybrid or on-site filter sees those roles even below zero.
       minimumScore: filters.minimumScore ?? (remotePolicy === REMOTE_POLICY_REMOTE ? 0 : undefined),
-      limit: filters.limit,
       maxAgeMs: JOB_MAX_AGE_MS,
-    })
+    }
+    const [jobs, total] = await Promise.all([
+      jobsRepository.listActiveByScore({
+        ...criteria,
+        sort: DEFAULT_JOB_SORT,
+        limit,
+        offset: (page - 1) * (limit ?? 0),
+      }),
+      jobsRepository.countActive(criteria),
+    ])
 
     const companies = await companiesRepository.listByIds([
       ...new Set(jobs.map((job) => job.companyId)),
@@ -92,11 +99,20 @@ export const getJobsPageData = async (filters: JobFilters = {}): Promise<JobsPag
 
     return {
       jobs: jobs.map((job) => toJobListing(job, companiesById.get(job.companyId))),
+      total,
     }
   } catch (error) {
     logReportError("jobs", error)
     throw error
   }
+}
+
+export const getJobsPageData = async (
+  filters: Omit<JobFilters, "q"> = {},
+): Promise<JobsPageData> => {
+  "use cache"
+  cacheLife(REPORT_CACHE_LIFE)
+  return searchJobsPageData(filters)
 }
 
 export const getJobDetailData = async (id: string): Promise<JobDetailData> => {
@@ -120,7 +136,6 @@ export const getJobDetailData = async (id: string): Promise<JobDetailData> => {
     }
 
     const company = await companiesRepository.findById(job.companyId)
-    // The detail page quotes this description and scores from the same text.
     const scored = scoreJob({
       title: job.title,
       description: job.description ?? undefined,

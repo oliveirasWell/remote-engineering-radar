@@ -6,7 +6,7 @@ import { GUIDE_PATH } from "@/lib/seo/constants"
 import { JOBS_PAGE_COPY, JOBS_PAGE_LIMIT } from "./constants"
 import { I18nProvider } from "@/components/i18n/I18nProvider/I18nProvider"
 import { EN_MESSAGES, LOCALE_COOKIE, messagesFor } from "@/lib/i18n/messages"
-import { getJobsPageData } from "@/lib/report/get-jobs-page-data"
+import { getJobsPageData, searchJobsPageData } from "@/lib/report/get-jobs-page-data"
 import { I18N_TEST, EN_ROUTE_PARAMS } from "../i18n-fixtures"
 import { TEST_JOB } from "@/lib/db/repositories/test-fixtures"
 import {
@@ -24,7 +24,8 @@ vi.mock("@/lib/seo/filter-job-count", () => ({
   filterJobCount: vi.fn(async () => 0),
 }))
 vi.mock("@/lib/report/get-jobs-page-data", () => ({
-  getJobsPageData: vi.fn(async () => ({ jobs: [] })),
+  getJobsPageData: vi.fn(async () => ({ jobs: [], total: 0 })),
+  searchJobsPageData: vi.fn(async () => ({ jobs: [], total: 0 })),
 }))
 
 const FILTERS = { country: "brazil", seniority: "senior" } as const
@@ -35,7 +36,7 @@ afterEach(() => {
 
 describe("JobsPage", () => {
   beforeEach(() => {
-    vi.mocked(getJobsPageData).mockReset().mockResolvedValue({ jobs: [] })
+    vi.mocked(getJobsPageData).mockReset().mockResolvedValue({ jobs: [], total: 0 })
   })
 
   it("translates the static heading and streaming fallback", () => {
@@ -104,7 +105,6 @@ describe("JobsPage", () => {
       "href",
       `/jobs?country=${FILTERS.country}`,
     )
-    // Switching tracks must keep the filters already applied.
     expect(
       within(tracks).getByRole("link", {
         name: EN_MESSAGES.focus[JOB_FOCUS_CLOUD_OPS],
@@ -118,6 +118,22 @@ describe("JobsPage", () => {
     expect(getJobsPageData).toHaveBeenLastCalledWith(
       expect.objectContaining({ focus: JOB_FOCUS_CLOUD_OPS }),
     )
+  })
+
+  it("reads searches past the persistent cache with the page and filters", async () => {
+    const q = TEST_JOB.title
+    render(
+      await resolvePageSection(
+        JobsPage({
+          searchParams: Promise.resolve({ ...FILTERS, q, page: "2" }),
+        }),
+      ),
+    )
+
+    expect(searchJobsPageData).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ ...FILTERS, q, page: 2 }),
+    )
+    expect(getJobsPageData).not.toHaveBeenCalled()
   })
 
   it("shows the focus-stack subtitle for SEO visitors", async () => {
@@ -147,6 +163,8 @@ describe("JobsPage", () => {
       focus: undefined,
       company: undefined,
       minimumScore,
+      q: undefined,
+      page: undefined,
       limit: JOBS_PAGE_LIMIT,
     }
     vi.mocked(getJobsPageData).mockRejectedValueOnce(new Error(TEST_REPORT_ERROR_MESSAGE))
