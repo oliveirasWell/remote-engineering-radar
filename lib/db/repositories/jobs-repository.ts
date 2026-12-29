@@ -19,7 +19,7 @@ import { coalescedPostedAtFilter } from "./posted-at-filter"
 import { JOB_ORDER_BY, JOB_UPSERT_BATCH_SIZE } from "./constants"
 
 const HIMALAYAS_SOURCE = "himalayas"
-const AGGREGATOR_SOURCES = [HIMALAYAS_SOURCE, "jobicy"] as const
+export const AGGREGATOR_SOURCES = [HIMALAYAS_SOURCE, "jobicy"] as const
 const DIRECT_BOARD_SOURCES = ["greenhouse", "ashby", "lever"] as const
 
 const toStringArray = (column: string, value: Prisma.JsonValue): string[] => {
@@ -386,6 +386,30 @@ export const createJobsRepository = (db: Db) => ({
     (await db.job.findMany({ where: activeJobsWhere(options), select: facetColumns })).map(
       toJobFacets,
     ),
+
+  listRemoteSince: async (cutoff: Date) =>
+    (
+      await db.job.findMany({
+        where: {
+          remotePolicy: REMOTE_POLICY_REMOTE,
+          ...coalescedPostedAtFilter("gte", cutoff),
+        },
+        select: {
+          ...facetColumns,
+          title: true,
+          source: true,
+          isActive: true,
+          roleFocus: true,
+          seniority: true,
+          postedAt: true,
+          firstSeenAt: true,
+        },
+      })
+    ).map((row) => ({
+      ...row,
+      ...toJobFacets(row),
+      roleFocus: toStringArray("role_focus", row.roleFocus),
+    })),
 
   countByCompanyIds: async (
     companyIds: string[],

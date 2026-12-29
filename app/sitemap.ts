@@ -4,6 +4,8 @@ import { COMPANIES_PATH, companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { LOCALES } from "@/lib/i18n/messages"
 import { getCompanyDirectoryData } from "@/lib/report/get-company-directory-data"
+import { getWeeklyReports } from "@/lib/report/get-weekly-reports"
+import { REPORTS_PATH, reportPath } from "@/lib/report/report-path"
 import {
   CONTACT_PATH,
   GUIDE_PATH,
@@ -31,6 +33,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
   const jobs = await sitemapJobs()
   const filterPaths = await sitemapFilterPaths()
   const companies = await getCompanyDirectoryData()
+  const reports = await getWeeklyReports()
   const origin = siteOrigin()
   return [
     "/",
@@ -42,6 +45,8 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     CONTACT_PATH,
     COMPANIES_PATH,
     ...companies.map(({ slug }) => companyPath(slug)),
+    REPORTS_PATH,
+    ...reports.map(({ week }) => reportPath(week)),
     ...filterPaths,
     ...jobs.map(({ id }) => `/jobs/${id}`),
   ].flatMap((path) => {

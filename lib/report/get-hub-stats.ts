@@ -4,7 +4,7 @@ import { createCompaniesRepository } from "@/lib/db/repositories/companies-repos
 import { createJobsRepository } from "@/lib/db/repositories/jobs-repository"
 import { JOB_MAX_AGE_MS } from "@/lib/jobs/constants"
 import type { IndexableFilter } from "@/lib/seo/indexable-filter/indexable-filter"
-import { companyFacets, mostFrequent } from "./company-facets"
+import { companyFacets, topCompanies } from "./company-facets"
 import { REPORT_CACHE_LIFE } from "./constants"
 import { logReportError } from "./log-report-error"
 import type { HubStats } from "./types"
@@ -24,14 +24,10 @@ export const getHubStats = async (filter: IndexableFilter): Promise<HubStats> =>
     ])
     const byId = new Map(companies.map((company) => [company.id, company]))
     const employers = jobs.map((job) => byId.get(job.companyId)!)
-    const bySlug = Map.groupBy(employers, (company) => company.slug)
 
     return {
       total: jobs.length,
-      companies: mostFrequent(employers.map((company) => company.slug)).map((slug) => {
-        const rows = bySlug.get(slug)!
-        return { name: rows[0].name, slug, openJobs: rows.length }
-      }),
+      companies: topCompanies(employers),
       ...companyFacets(jobs),
     }
   } catch (error) {

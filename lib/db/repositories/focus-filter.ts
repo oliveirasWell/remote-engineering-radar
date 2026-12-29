@@ -22,12 +22,7 @@ import {
   type JobFocusSlug,
 } from "@/lib/jobs/constants"
 
-/**
- * Every chip is the presence of its lane's role focus, and a job is on at
- * most one lane, so the chips are disjoint. Jobs no lane claimed appear only
- * under "All roles".
- */
-const TRACK_ROLE_FOCUS: Readonly<Record<JobFocusSlug, LaneRoleFocus>> = {
+export const TRACK_ROLE_FOCUS: Readonly<Record<JobFocusSlug, LaneRoleFocus>> = {
   [JOB_FOCUS_ENGINEERING]: REACT_ROLE_FOCUS,
   [JOB_FOCUS_AI]: AI_ROLE_FOCUS,
   [JOB_FOCUS_FORWARD_DEPLOYED]: FORWARD_DEPLOYED_ROLE_FOCUS,
