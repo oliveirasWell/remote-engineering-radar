@@ -1,11 +1,13 @@
 import type { Metadata } from "next"
 import { cache, Suspense } from "react"
+import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 import { ReportLoading } from "@/components/report/ReportLoading/ReportLoading"
 import {
   getJobsPageData,
   searchJobsPageData,
   type JobFilters,
 } from "@/lib/report/get-jobs-page-data"
+import { newsletterEnabled } from "@/lib/newsletter/newsletter-enabled/newsletter-enabled"
 import { getHubStats } from "@/lib/report/get-hub-stats"
 import { reportDatabaseConfigured } from "@/lib/report/report-database-configured"
 import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
@@ -54,10 +56,19 @@ const JobsResults = async ({ searchParams }: JobsPageProps) => {
     ? singleIndexableFilter({ ...filters, limit: undefined })
     : undefined
   const stats = hub && (await getHubStats(hub))
+  const shown = hub && stats?.total ? { hub, stats } : undefined
   return (
     <>
-      {hub && stats?.total ? <HubBanner filter={hub} stats={stats} /> : null}
+      {shown ? <HubBanner filter={shown.hub} stats={shown.stats} /> : null}
       <JobsReport data={data} filters={filters} />
+      {shown ? (
+        <NewsletterSignup
+          context="hub"
+          enabled={newsletterEnabled()}
+          focus={shown.hub.focus}
+          country={shown.hub.country}
+        />
+      ) : null}
     </>
   )
 }

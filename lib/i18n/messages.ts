@@ -40,6 +40,24 @@ export const EN_MESSAGES = {
     sent: "Check your inbox for the confirmation link.",
     error: "Could not subscribe right now. Please try again later.",
     emailInArea: "Get these jobs by email",
+    countryScope: (country: string) => `Jobs filtered to ${country}.`,
+    contexts: {
+      company: {
+        title: "More remote engineering roles by email",
+        description:
+          "Pick a focus and get new jobs from all companies each morning. Confirm your address first; unsubscribe in any email.",
+      },
+      hub: {
+        title: "Get new remote jobs by email",
+        description:
+          "A morning email with new jobs for one focus area. Confirm your address first; unsubscribe in any email.",
+      },
+      report: {
+        title: "Don't wait for the next report",
+        description:
+          "Pick a focus and get new remote jobs each morning. Confirm your address first; unsubscribe in any email.",
+      },
+    },
     digest: {
       subject: "Today's remote jobs",
       preview: "New remote jobs for your saved lane.",
@@ -429,6 +447,24 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
     sent: "Confira o link de confirmação no seu e-mail.",
     error: "Não foi possível assinar agora. Tente novamente mais tarde.",
     emailInArea: "Receber essas vagas por email",
+    countryScope: (country: string) => `Vagas filtradas para ${country}.`,
+    contexts: {
+      company: {
+        title: "Mais vagas remotas de engenharia por e-mail",
+        description:
+          "Escolha uma área e receba pela manhã as vagas novas de todas as empresas. Confirme seu e-mail antes; descadastre-se por qualquer mensagem.",
+      },
+      hub: {
+        title: "Receba vagas remotas novas por e-mail",
+        description:
+          "Um e-mail pela manhã com as vagas novas de uma área. Confirme seu e-mail antes; descadastre-se por qualquer mensagem.",
+      },
+      report: {
+        title: "Não espere o próximo relatório",
+        description:
+          "Escolha uma área e receba pela manhã as vagas remotas novas. Confirme seu e-mail antes; descadastre-se por qualquer mensagem.",
+      },
+    },
     digest: {
       subject: "Vagas remotas de hoje",
       preview: "Vagas remotas novas da sua lane.",

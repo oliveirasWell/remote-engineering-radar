@@ -14,6 +14,10 @@ vi.mock("@/lib/report/report-database-configured", () => ({
   reportDatabaseConfigured: () => true,
 }))
 
+vi.mock("@/lib/newsletter/newsletter-enabled/newsletter-enabled", () => ({
+  newsletterEnabled: () => true,
+}))
+
 const { week } = TEST_WEEKLY_REPORT
 const PATH = `/reports/${week}`
 
@@ -27,7 +31,7 @@ const renderPage = async (lang: Locale, slug: string) => {
 
 describe.each(LOCALES)("WeeklyReportPage in %s", (lang) => {
   const params = Promise.resolve({ lang, week })
-  const { reports, countries, focus, seniority } = messagesFor(lang)
+  const { reports, countries, focus, seniority, newsletter } = messagesFor(lang)
 
   beforeEach(() => {
     vi.mocked(getWeeklyReports).mockResolvedValue([TEST_WEEKLY_REPORT])
@@ -54,6 +58,9 @@ describe.each(LOCALES)("WeeklyReportPage in %s", (lang) => {
       "href",
       localizedPath(lang, "/jobs?seniority=senior"),
     )
+    expect(
+      screen.getByRole("region", { name: newsletter.contexts.report.title }),
+    ).toBeInTheDocument()
     expect(screen.getByText("React")).toBeInTheDocument()
     expect(container.innerHTML).toContain('"@type":"Article"')
     expect(container.innerHTML).toContain('"@type":"BreadcrumbList"')

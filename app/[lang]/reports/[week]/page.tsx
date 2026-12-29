@@ -3,12 +3,14 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache, Suspense } from "react"
 import { EditorialPage, EDITORIAL_LINK } from "@/components/editorial/EditorialPage/EditorialPage"
+import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 import { ReportLoading } from "@/components/report/ReportLoading/ReportLoading"
 import { JsonLd } from "@/components/seo/JsonLd/JsonLd"
 import { companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { messagesFor, type Locale } from "@/lib/i18n/messages"
 import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
+import { newsletterEnabled } from "@/lib/newsletter/newsletter-enabled/newsletter-enabled"
 import { getWeeklyReports } from "@/lib/report/get-weekly-reports"
 import { formatWeekRange } from "@/lib/report/iso-week"
 import { reportDatabaseConfigured } from "@/lib/report/report-database-configured"
@@ -117,6 +119,7 @@ const WeeklyReportBody = async ({ params }: WeeklyReportPageProps) => {
           </section>
         ))}
       <p className="text-sm text-muted-foreground">{reports.method}</p>
+      <NewsletterSignup context="report" enabled={newsletterEnabled()} />
       <p>
         <Link href={localizedPath(locale, REPORTS_PATH)} className={EDITORIAL_LINK}>
           {reports.back}

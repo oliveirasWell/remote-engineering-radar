@@ -11,6 +11,10 @@ import CompanyPage, { generateMetadata } from "./page"
 
 vi.mock("@/lib/report/get-company-profile-data", () => ({ getCompanyProfileData: vi.fn() }))
 
+vi.mock("@/lib/newsletter/newsletter-enabled/newsletter-enabled", () => ({
+  newsletterEnabled: () => true,
+}))
+
 const NOT_FOUND = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" }
 const PATH = `/companies/${TEST_REPORT_COMPANY.slug}`
 const PARAMS = Promise.resolve({ lang: "pt-BR", slug: TEST_REPORT_COMPANY.slug })
@@ -51,6 +55,9 @@ describe("CompanyPage", () => {
       "href",
       TEST_REPORT_COMPANY.websiteUrl,
     )
+    expect(
+      screen.getByRole("region", { name: messagesFor("pt-BR").newsletter.contexts.company.title }),
+    ).toBeInTheDocument()
     expect(screen.getByText(countries.brazil)).toBeInTheDocument()
     expect(screen.getByText(TEST_REPORT_COMPANY.signalDescriptions[0])).toBeInTheDocument()
     expect(screen.getByRole("link", { name: TEST_REPORT_JOB.title })).toHaveAttribute(

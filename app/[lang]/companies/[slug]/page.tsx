@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache, Suspense } from "react"
 import { PageTitle } from "@oliveiraswell/ds"
+import { NewsletterSignup } from "@/components/newsletter/NewsletterSignup/NewsletterSignup"
 import { JobCard } from "@/components/report/JobCard/JobCard"
 import { ReportLoading } from "@/components/report/ReportLoading/ReportLoading"
 import { JsonLd } from "@/components/seo/JsonLd/JsonLd"
@@ -10,6 +11,7 @@ import { COMPANIES_PATH, companyPath } from "@/lib/companies/company-path"
 import { localizedPath } from "@/lib/i18n/localized-path/localized-path"
 import { messagesFor } from "@/lib/i18n/messages"
 import { routeLocale } from "@/lib/i18n/route-locale/route-locale"
+import { newsletterEnabled } from "@/lib/newsletter/newsletter-enabled/newsletter-enabled"
 import { getCompanyProfileData } from "@/lib/report/get-company-profile-data"
 import { canonicalMetadata } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import { companyBreadcrumbData, companyData } from "@/lib/seo/structured-data/structured-data"
@@ -90,6 +92,7 @@ const Company = async ({ params }: CompanyPageProps) => {
           <JobCard key={job.id} job={job} />
         ))}
       </section>
+      <NewsletterSignup context="company" enabled={newsletterEnabled()} />
     </>
   )
 }
