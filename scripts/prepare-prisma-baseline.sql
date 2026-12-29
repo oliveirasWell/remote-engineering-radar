@@ -23,16 +23,12 @@ CREATE TABLE IF NOT EXISTS public.ats_boards (
 CREATE INDEX IF NOT EXISTS ats_boards_company_id_idx ON public.ats_boards(company_id);
 ALTER TABLE public.ats_boards ENABLE ROW LEVEL SECURITY;
 
--- Created here, and revoked below with the application tables: a legacy
--- database may still carry permissive default privileges for new tables.
 CREATE TABLE IF NOT EXISTS public.data_migrations (
     name text NOT NULL,
     applied_at timestamptz(6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT data_migrations_pkey PRIMARY KEY (name)
 );
 
--- A legacy database is brought up to the current Prisma schema before its
--- historical baseline can be resolved. The matching migration is idempotent.
 CREATE TABLE IF NOT EXISTS public.newsletter_subscriptions (
     email text NOT NULL PRIMARY KEY,
     focus text,

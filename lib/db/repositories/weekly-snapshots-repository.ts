@@ -24,7 +24,6 @@ export const createWeeklySnapshotsRepository = (db: Db) => ({
     })
   },
 
-  /** Newest week first. A stored week reads as finished. */
   list: async (): Promise<WeeklyReport[]> =>
     (await db.weeklyMarketSnapshot.findMany({ orderBy: { week: "desc" } })).map(
       ({ week, start, total, companyCount, breakdowns }) => ({
