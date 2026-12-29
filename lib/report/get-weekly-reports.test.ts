@@ -2,9 +2,11 @@ import { getDb } from "@/lib/db/client"
 import { createCompaniesRepository } from "@/lib/db/repositories/companies-repository"
 import { createJobsRepository } from "@/lib/db/repositories/jobs-repository"
 import { TEST_COMPANY, TEST_JOB } from "@/lib/db/repositories/test-fixtures"
+import { createWeeklySnapshotsRepository } from "@/lib/db/repositories/weekly-snapshots-repository"
 import { createTestDb } from "@/lib/db/test/create-test-db"
 import type { NewJob } from "@/lib/jobs/types"
 import { getWeeklyReports } from "./get-weekly-reports"
+import { TEST_WEEKLY_REPORT } from "./test-fixtures"
 
 vi.mock("@/lib/db/client", () => ({ getDb: vi.fn() }))
 
@@ -34,7 +36,7 @@ const seed = async () => {
       postedAt: THIS_WEEK,
       ...overrides,
     })
-  return { job, quiet }
+  return { db, job, quiet }
 }
 
 describe("getWeeklyReports", () => {
@@ -102,5 +104,33 @@ describe("getWeeklyReports", () => {
     await job("only-copy", { source: "himalayas", title: "Staff Engineer", isActive: false })
 
     await expect(getWeeklyReports()).resolves.toMatchObject([{ total: 2 }])
+  })
+
+  it("prefers a past week's snapshot and keeps the current week live", async () => {
+    const { db, job } = await seed()
+    await job("now")
+    await job("last-week", { postedAt: LAST_WEEK })
+    const snapshots = createWeeklySnapshotsRepository(db)
+    const snapshot = (week: string, start: string) =>
+      snapshots.upsert({ ...TEST_WEEKLY_REPORT, week, start: new Date(start), total: 40 })
+    await snapshot("2026-W37", "2026-09-07T00:00:00Z")
+    await snapshot("2026-W36", "2026-08-31T00:00:00Z")
+    await snapshot("2026-W01", "2025-12-29T00:00:00Z")
+
+    await expect(getWeeklyReports()).resolves.toMatchObject([
+      { week: "2026-W37", total: 1, inProgress: true },
+      { week: "2026-W36", total: 40, inProgress: false },
+      { week: "2026-W01", total: 40, inProgress: false },
+    ])
+  })
+
+  it("falls back to the live weeks when snapshots cannot be read", async () => {
+    const { db, job } = await seed()
+    await job("now")
+    await db.$executeRaw`DROP TABLE weekly_market_snapshots`
+    const log = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    await expect(getWeeklyReports()).resolves.toMatchObject([{ week: "2026-W37", total: 1 }])
+    expect(log).toHaveBeenCalledOnce()
   })
 })

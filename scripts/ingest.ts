@@ -12,6 +12,7 @@ import {
 import { INGESTION_TRANSACTION_TIMEOUT_MS } from "../lib/ingestion/constants"
 import { readKeepRawPages, readRawRetentionDays } from "../lib/ingestion/raw-pages/constants"
 import { runIngestion, type IngestionResult } from "../lib/ingestion/run-ingestion"
+import { saveWeeklySnapshots } from "../lib/report/save-weekly-snapshots"
 import { createAshbyAdapter } from "../lib/sources/ashby/ashby-adapter"
 import { ASHBY_BOARD_NAMES, ASHBY_SEED_COMPANY_NAMES } from "../lib/sources/ashby/constants"
 import { buildFetchSet, type FetchBoard } from "../lib/sources/board-discovery/build-fetch-set"
@@ -83,7 +84,6 @@ export const reportIngestionSourceFailures = (
       ),
       {
         tags: { job: "ingest", source: source.name },
-        // A rate limit hits many boards at once and is one problem.
         fingerprint:
           source.error === RATE_LIMITED_ERROR
             ? ["ingest-rate-limited", source.name]
@@ -93,7 +93,6 @@ export const reportIngestionSourceFailures = (
   })
 }
 
-// GitHub Actions ends an annotation at the first raw line break.
 const escapeAnnotation = (message: string): string =>
   message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A")
 
@@ -135,9 +134,6 @@ export const finishIngest = (result: IngestionResult): void => {
   }
 }
 
-// pg aborts each statement at query_timeout. Request traffic keeps the 30s
-// default. This job's transaction runs for up to ten minutes, and each
-// statement uses that same budget.
 export const createIngestionDb = () =>
   createDb(undefined, {
     queryTimeoutMs: INGESTION_TRANSACTION_TIMEOUT_MS,
@@ -207,12 +203,9 @@ const main = async () => {
       createFrontendBrAdapter({ token: process.env.GITHUB_TOKEN }),
       createQuaveAdapter({ token: process.env.GITHUB_TOKEN }),
       createYCombinatorAdapter(),
-      // Brazilian recruiting roles; only with a Brazil partner key.
       ...(process.env.JOOBLE_API_KEY
         ? [createJoobleAdapter({ apiKey: process.env.JOOBLE_API_KEY })]
         : []),
-      // Last on purpose: in-run dedupe keeps the first copy it sees, so every
-      // other source wins over Himalayas, which only fills the gaps.
       createHimalayasAdapter(),
     ]
     const result = await runIngestion({
@@ -225,6 +218,7 @@ const main = async () => {
         INGEST_SOURCE_CONCURRENCY,
       ),
     })
+    await saveWeeklySnapshots(db)
     console.log(JSON.stringify(result, null, 2))
     finishIngest(result)
   } finally {

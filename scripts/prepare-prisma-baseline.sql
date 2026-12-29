@@ -23,16 +23,12 @@ CREATE TABLE IF NOT EXISTS public.ats_boards (
 CREATE INDEX IF NOT EXISTS ats_boards_company_id_idx ON public.ats_boards(company_id);
 ALTER TABLE public.ats_boards ENABLE ROW LEVEL SECURITY;
 
--- Created here, and revoked below with the application tables: a legacy
--- database may still carry permissive default privileges for new tables.
 CREATE TABLE IF NOT EXISTS public.data_migrations (
     name text NOT NULL,
     applied_at timestamptz(6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT data_migrations_pkey PRIMARY KEY (name)
 );
 
--- A legacy database is brought up to the current Prisma schema before its
--- historical baseline can be resolved. The matching migration is idempotent.
 CREATE TABLE IF NOT EXISTS public.newsletter_subscriptions (
     email text NOT NULL PRIMARY KEY,
     focus text,
@@ -102,18 +98,28 @@ CREATE TABLE IF NOT EXISTS public.job_daily_clicks (
 CREATE INDEX IF NOT EXISTS job_daily_clicks_day_click_count_idx ON public.job_daily_clicks(day, click_count DESC);
 CREATE INDEX IF NOT EXISTS jobs_active_remote_policy_first_seen_at_idx ON public.jobs(is_active, remote_policy, first_seen_at);
 ALTER TABLE public.job_daily_clicks ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS public.weekly_market_snapshots (
+    week text NOT NULL,
+    start date NOT NULL,
+    total integer NOT NULL,
+    company_count integer NOT NULL,
+    breakdowns jsonb NOT NULL,
+    updated_at timestamptz(6) DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT weekly_market_snapshots_pkey PRIMARY KEY (week)
+);
+ALTER TABLE public.weekly_market_snapshots ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-        REVOKE ALL PRIVILEGES ON TABLE public.companies, public.jobs, public.data_migrations, public.ats_boards, public.newsletter_subscriptions, public.newsletter_dispatches, public.ingestion_source_runs, public.ingest_raw_pages, public.job_daily_clicks FROM anon;
+        REVOKE ALL PRIVILEGES ON TABLE public.companies, public.jobs, public.data_migrations, public.ats_boards, public.newsletter_subscriptions, public.newsletter_dispatches, public.ingestion_source_runs, public.ingest_raw_pages, public.job_daily_clicks, public.weekly_market_snapshots FROM anon;
         IF current_user = 'postgres' OR pg_has_role(current_user, 'postgres', 'MEMBER') THEN
             ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON TABLES FROM anon;
             ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
         END IF;
     END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-        REVOKE ALL PRIVILEGES ON TABLE public.companies, public.jobs, public.data_migrations, public.ats_boards, public.newsletter_subscriptions, public.newsletter_dispatches, public.ingestion_source_runs, public.ingest_raw_pages, public.job_daily_clicks FROM authenticated;
+        REVOKE ALL PRIVILEGES ON TABLE public.companies, public.jobs, public.data_migrations, public.ats_boards, public.newsletter_subscriptions, public.newsletter_dispatches, public.ingestion_source_runs, public.ingest_raw_pages, public.job_daily_clicks, public.weekly_market_snapshots FROM authenticated;
         IF current_user = 'postgres' OR pg_has_role(current_user, 'postgres', 'MEMBER') THEN
             ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON TABLES FROM authenticated;
             ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM authenticated;
