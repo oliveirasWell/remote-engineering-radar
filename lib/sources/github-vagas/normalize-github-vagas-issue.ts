@@ -1,8 +1,8 @@
 import type { NormalizedJob } from "../types"
 import { RELEVANT_TECHNOLOGY_NAMES } from "../../classification/constants"
-import { FRONTENDBR_SOURCE_NAME } from "./constants"
+import { FRONTENDBR_SOURCE_NAME, type GithubVagasSourceName } from "./constants"
 
-export type FrontendBrIssue = {
+export type GithubVagasIssue = {
   number?: unknown
   title?: unknown
   html_url?: unknown
@@ -23,22 +23,22 @@ type ClassificationRule = {
 }
 
 const SENIORITY_RULES = [
-  { value: "junior", labels: ["estágio", "júnior"] },
+  { value: "junior", labels: ["estagio", "junior"] },
   { value: "mid", labels: ["pleno"] },
-  { value: "senior", labels: ["sênior"] },
+  { value: "senior", labels: ["senior"] },
   { value: "staff", labels: ["especialista"] },
 ] as const satisfies readonly ClassificationRule[]
 
 const REMOTE_POLICY_RULES = [
   {
     value: "onsite",
-    labels: ["alocado"],
+    labels: ["alocado", "presencial"],
     locationPattern: /\b(alocado|onsite|on-site|presencial)\b/,
     locationPriority: 2,
   },
   {
     value: "hybrid",
-    labels: ["híbrido"],
+    labels: ["hibrido"],
     locationPattern: /\b(hibrido|hybrid)\b/,
     locationPriority: 0,
   },
@@ -81,6 +81,14 @@ const asString = (value: unknown): string | undefined => {
   return trimmed.length > 0 ? trimmed : undefined
 }
 
+/** Lowercase without accents or a leading emoji: `👴 Sênior` reads as `senior`. */
+const fold = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replaceAll(/\p{Diacritic}/gu, "")
+    .replace(/^\P{L}+/u, "")
+    .toLowerCase()
+
 const readLabelNames = (value: unknown): string[] =>
   Array.isArray(value)
     ? value
@@ -88,7 +96,7 @@ const readLabelNames = (value: unknown): string[] =>
           typeof label === "string" ? label : asString((label as { name?: unknown })?.name),
         )
         .filter((name): name is string => Boolean(name))
-        .map((name) => name.toLowerCase())
+        .map(fold)
     : []
 
 const highestRanked = (
@@ -100,10 +108,7 @@ const highestRanked = (
 }
 
 const readRemotePolicyFromLocation = (location: string | undefined): string | undefined => {
-  const normalized = location
-    ?.normalize("NFD")
-    .replaceAll(/\p{Diacritic}/gu, "")
-    .toLowerCase()
+  const normalized = location && fold(location)
 
   return normalized
     ? REMOTE_POLICY_LOCATION_RULES.find((rule) => rule.locationPattern.test(normalized))?.value
@@ -125,7 +130,7 @@ const splitOnSeparator = (
 }
 
 /**
- * frontendbr/vagas titles follow `[Local] Cargo na EMPRESA`, but posts drift to
+ * `vagas` board titles follow `[Local] Cargo na EMPRESA`, but posts drift to
  * `Cargo - EMPRESA` and `Cargo (EMPRESA)`. Titles naming no company at all are
  * skipped rather than guessed, so deduplication never invents a company.
  */
@@ -173,7 +178,10 @@ const readPostedAt = (value: unknown): Date | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date
 }
 
-export const normalizeFrontendBrIssue = (issue: FrontendBrIssue): NormalizedJob | null => {
+export const normalizeGithubVagasIssue = (
+  issue: GithubVagasIssue,
+  source: GithubVagasSourceName = FRONTENDBR_SOURCE_NAME,
+): NormalizedJob | null => {
   if (issue.pull_request) {
     return null
   }
@@ -196,7 +204,7 @@ export const normalizeFrontendBrIssue = (issue: FrontendBrIssue): NormalizedJob 
   const labelNames = readLabelNames(issue.labels)
 
   return {
-    source: FRONTENDBR_SOURCE_NAME,
+    source,
     sourceJobId,
     company: {
       name: parts.company,

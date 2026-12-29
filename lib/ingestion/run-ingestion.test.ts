@@ -799,6 +799,24 @@ describe("runIngestion", () => {
     )
   })
 
+  it("stores a post shared by two vagas repositories once, with its original link", async () => {
+    const db = await createTestDb()
+    const sources = ["frontendbr", "react-brasil"].map((name): JobSource => {
+      const job = makeJob({
+        source: name,
+        sourceJobId: "1",
+        title: "Senior React Engineer",
+        url: `https://github.com/${name}/vagas/issues/1`,
+      })
+      return { name, fetchJobs: async () => ({ jobs: [job], complete: true }) }
+    })
+
+    await runIngestion({ db, sources })
+
+    const jobs = await createJobsRepository(db).listActiveByScore()
+    expect(jobs.map((job) => job.url)).toEqual(["https://github.com/frontendbr/vagas/issues/1"])
+  })
+
   it("persists a Cloud & Ops role with its platform focus", async () => {
     const db = await createTestDb()
     const job = makeJob({

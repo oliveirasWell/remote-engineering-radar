@@ -384,6 +384,14 @@ export const EN_MESSAGES = {
         description: "Open issues from the frontendbr/vagas GitHub repository.",
       },
       {
+        name: "backend-br",
+        description: "Open issues from the backend-br/vagas GitHub repository.",
+      },
+      {
+        name: "react-brasil",
+        description: "Open issues from the react-brasil/vagas GitHub repository.",
+      },
+      {
         name: "quave",
         description: "Open issues from the quavedev/join GitHub repository.",
       },
@@ -805,6 +813,14 @@ export const PT_BR_MESSAGES: typeof EN_MESSAGES = {
       {
         name: "frontendbr",
         description: "Issues abertas do repositório frontendbr/vagas no GitHub.",
+      },
+      {
+        name: "backend-br",
+        description: "Issues abertas do repositório backend-br/vagas no GitHub.",
+      },
+      {
+        name: "react-brasil",
+        description: "Issues abertas do repositório react-brasil/vagas no GitHub.",
       },
       {
         name: "quave",

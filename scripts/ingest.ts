@@ -17,7 +17,8 @@ import { saveWeeklySnapshots } from "../lib/report/save-weekly-snapshots"
 import { createAshbyAdapter } from "../lib/sources/ashby/ashby-adapter"
 import { ASHBY_BOARD_NAMES, ASHBY_SEED_COMPANY_NAMES } from "../lib/sources/ashby/constants"
 import { buildFetchSet, type FetchBoard } from "../lib/sources/board-discovery/build-fetch-set"
-import { createFrontendBrAdapter } from "../lib/sources/frontendbr/frontendbr-adapter"
+import { GITHUB_VAGAS_SOURCE_NAMES } from "../lib/sources/github-vagas/constants"
+import { createGithubVagasAdapter } from "../lib/sources/github-vagas/github-vagas-adapter"
 import { createGetOnBrdAdapter } from "../lib/sources/getonbrd/getonbrd-adapter"
 import { createGreenhouseAdapter } from "../lib/sources/greenhouse/greenhouse-adapter"
 import {
@@ -207,7 +208,10 @@ const main = async () => {
       createGetOnBrdAdapter(),
       createHackerNewsAdapter(),
       createJobicyAdapter(),
-      createFrontendBrAdapter({ token: process.env.GITHUB_TOKEN }),
+      // In list order: the first board keeps a cross-posted job.
+      ...GITHUB_VAGAS_SOURCE_NAMES.map((source) =>
+        createGithubVagasAdapter({ source, token: process.env.GITHUB_TOKEN }),
+      ),
       createQuaveAdapter({ token: process.env.GITHUB_TOKEN }),
       createYCombinatorAdapter(),
       createWeWorkRemotelyAdapter(),

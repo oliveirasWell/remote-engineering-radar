@@ -10,6 +10,7 @@ import { createIngestionRunsRepository } from "@/lib/db/repositories/ingestion-r
 import { createJobsRepository } from "@/lib/db/repositories/jobs-repository"
 import { normalizeCompanyName } from "@/lib/deduplication/normalize"
 import { deduplicateJobs } from "@/lib/deduplication/deduplicate-jobs"
+import { dropCrossPosts } from "@/lib/deduplication/drop-cross-posts"
 import { mergeCountryCopies } from "@/lib/deduplication/merge-country-copies"
 import { detectHiringSignals } from "@/lib/hiring-signals/detect-hiring-signals"
 import { INGEST_SOURCE_CONCURRENCY } from "@/lib/concurrency/constants"
@@ -231,7 +232,9 @@ export const runIngestion = async (options: {
   const persistable = enriched.filter((job) => job.shouldPersist)
   // `persistable` still counts unlisted jobs: it is the quality gate's
   // `eligible`, which has to stay comparable with earlier runs.
-  const { jobs: uniqueJobs } = deduplicateJobs(mergeCountryCopies(persistable.filter(isListed)))
+  const { jobs: uniqueJobs } = deduplicateJobs(
+    mergeCountryCopies(dropCrossPosts(persistable.filter(isListed))),
+  )
 
   // Match sequential upserts: last name/source wins, but only safe URLs
   // replace websites, so each entry reads the one it replaces.

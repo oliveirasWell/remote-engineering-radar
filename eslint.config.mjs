@@ -79,7 +79,7 @@ const eslintConfig = defineConfig([
     // each one still needs rewriting with its normalizer's tests.
     files: [
       "lib/jobs/countries.ts",
-      "lib/sources/frontendbr/normalize-frontendbr-issue.ts",
+      "lib/sources/github-vagas/normalize-github-vagas-issue.ts",
       "lib/sources/hackernews/normalize-hackernews-comment.ts",
     ],
     rules: { "sonarjs/super-linear-regex": "off" },

@@ -8,6 +8,8 @@ const JOB_SOURCE_LABELS: Record<string, string> = {
   jobicy: "Jobicy",
   jooble: "Jooble",
   frontendbr: "frontendbr",
+  "backend-br": "backend-br",
+  "react-brasil": "react-brasil",
   quave: "quave",
   ycombinator: "Y Combinator",
   weworkremotely: "We Work Remotely",

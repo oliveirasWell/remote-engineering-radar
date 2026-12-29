@@ -2,11 +2,11 @@ import type { NormalizedJob } from "@/lib/sources/types"
 import { uniqueBySourceJobId } from "@/lib/sources/unique-by-source-job-id"
 import { ASHBY_SOURCE_NAME } from "@/lib/sources/ashby/constants"
 import { normalizeAshbyJob, type AshbyJobRecord } from "@/lib/sources/ashby/normalize-ashby-job"
-import { FRONTENDBR_SOURCE_NAME } from "@/lib/sources/frontendbr/constants"
+import { GITHUB_VAGAS_SOURCE_NAMES } from "@/lib/sources/github-vagas/constants"
 import {
-  normalizeFrontendBrIssue,
-  type FrontendBrIssue,
-} from "@/lib/sources/frontendbr/normalize-frontendbr-issue"
+  normalizeGithubVagasIssue,
+  type GithubVagasIssue,
+} from "@/lib/sources/github-vagas/normalize-github-vagas-issue"
 import { GETONBRD_SOURCE_NAME } from "@/lib/sources/getonbrd/constants"
 import {
   normalizeGetOnBrdJob,
@@ -137,8 +137,15 @@ const replayers: Record<string, PageReplay> = {
     jobsFrom(recordsAt(page.body, "hits"), (record: HackerNewsComment) =>
       normalizeHackerNewsComment(record),
     ),
-  [FRONTENDBR_SOURCE_NAME]: (page) =>
-    jobsFrom(arrayBody(page.body), (record: FrontendBrIssue) => normalizeFrontendBrIssue(record)),
+  ...Object.fromEntries(
+    GITHUB_VAGAS_SOURCE_NAMES.map((source): [string, PageReplay] => [
+      source,
+      (page) =>
+        jobsFrom(arrayBody(page.body), (record: GithubVagasIssue) =>
+          normalizeGithubVagasIssue(record, source),
+        ),
+    ]),
+  ),
   [QUAVE_SOURCE_NAME]: (page) =>
     jobsFrom(arrayBody(page.body), (record: QuaveIssue) => normalizeQuaveIssue(record)),
   [WEWORKREMOTELY_SOURCE_NAME]: (page) => parseWeWorkRemotelyFeed(textBody(page.body)),

@@ -1,5 +1,5 @@
 import { ASHBY_SOURCE_NAME } from "@/lib/sources/ashby/constants"
-import { FRONTENDBR_SOURCE_NAME } from "@/lib/sources/frontendbr/constants"
+import { GITHUB_VAGAS_SOURCE_NAMES } from "@/lib/sources/github-vagas/constants"
 import { GETONBRD_SOURCE_NAME } from "@/lib/sources/getonbrd/constants"
 import { GREENHOUSE_SOURCE_NAME } from "@/lib/sources/greenhouse/constants"
 import { HACKER_NEWS_SOURCE_NAME } from "@/lib/sources/hackernews/constants"
@@ -21,7 +21,7 @@ const SOURCE_NAMES = [
   HIMALAYAS_SOURCE_NAME,
   JOBICY_SOURCE_NAME,
   JOOBLE_SOURCE_NAME,
-  FRONTENDBR_SOURCE_NAME,
+  ...GITHUB_VAGAS_SOURCE_NAMES,
   QUAVE_SOURCE_NAME,
   YCOMBINATOR_SOURCE_NAME,
   WEWORKREMOTELY_SOURCE_NAME,
