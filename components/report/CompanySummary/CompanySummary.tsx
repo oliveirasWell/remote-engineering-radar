@@ -7,14 +7,9 @@ import type { ReportCompanyCard } from "@/lib/report/types"
 
 type CompanySummaryProps = {
   company: Pick<ReportCompanyCard, "name" | "kind" | "openEngineeringJobs">
-  /** Links the name; omit it inside another interactive element. */
   href?: string
 }
 
-/**
- * The closed state of a company row. One line per company, so the list stays
- * scannable when a single company has dozens of open roles.
- */
 export const CompanySummary = ({ company, href }: CompanySummaryProps) => {
   const { messages } = useI18n()
   const kindLabel =

@@ -21,8 +21,6 @@ type JobsPageProps = {
   searchParams: Promise<JobsSearchParams>
 }
 
-// Request memoization keys on one primitive, outside the persistent reader.
-// Spreading over an empty parse restores the unset keys that JSON drops.
 const readJobs = cache((key: string) => {
   const filters: JobFilters = { ...parseJobFilters({}), ...JSON.parse(key) }
   return (filters.q ? searchJobsPageData : getJobsPageData)(filters)
@@ -54,8 +52,10 @@ export const generateMetadata = async ({
 
 const JobsResults = async ({ searchParams }: JobsPageProps) => {
   const { filters, data } = await readResults(await searchParams)
-  const hub = singleIndexableFilter({ ...filters, limit: undefined })
-  const stats = hub && reportDatabaseConfigured() ? await getHubStats(hub) : undefined
+  const hub = reportDatabaseConfigured()
+    ? singleIndexableFilter({ ...filters, limit: undefined })
+    : undefined
+  const stats = hub && (await getHubStats(hub))
   const shownHub = stats?.total ? hub : undefined
   return (
     <>
