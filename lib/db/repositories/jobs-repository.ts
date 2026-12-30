@@ -545,15 +545,18 @@ export const createJobsRepository = (db: Db) => ({
     const copies = Prisma.sql`
       copies AS (
         SELECT id, location, countries, geographies,
+          count(*) OVER opening AS copy_count,
           first_value(id) OVER (
-            PARTITION BY company_id,
-              btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')),
-              (posted_at AT TIME ZONE 'UTC')::date
-            ORDER BY is_active DESC, first_seen_at, posted_at, source_job_id COLLATE "C"
+            opening ORDER BY is_active DESC, first_seen_at, posted_at, source_job_id COLLATE "C"
           ) AS kept_id
         FROM jobs
         WHERE source = ${HIMALAYAS_SOURCE} AND posted_at IS NOT NULL
           AND btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')) <> ''
+        WINDOW opening AS (
+          PARTITION BY company_id,
+            btrim(regexp_replace(lower(title), '[^a-z0-9+#.]+', ' ', 'g')),
+            (posted_at AT TIME ZONE 'UTC')::date
+        )
       )`
     const extraCopy = Prisma.sql`jobs.id = copies.id AND copies.id <> copies.kept_id`
     const returned = Prisma.sql`jobs.company_id AS "companyId", jobs.source_job_id AS "sourceJobId"`
@@ -568,15 +571,22 @@ export const createJobsRepository = (db: Db) => ({
       WITH ${copies},
       merged AS (
         SELECT kept_id,
-          string_agg(DISTINCT part, ', ' ORDER BY part) AS location,
-          jsonb_agg(DISTINCT country) FILTER (WHERE country IS NOT NULL) AS countries,
-          jsonb_agg(DISTINCT geography) FILTER (WHERE geography IS NOT NULL) AS geographies
+          string_agg(DISTINCT value #>> '{}', ', ' ORDER BY value #>> '{}')
+            FILTER (WHERE list = 'location') AS location,
+          jsonb_agg(DISTINCT value) FILTER (WHERE list = 'country') AS countries,
+          jsonb_agg(DISTINCT value) FILTER (WHERE list = 'geography') AS geographies
         FROM copies
-        LEFT JOIN LATERAL unnest(string_to_array(copies.location, ', ')) part ON true
-        LEFT JOIN LATERAL jsonb_array_elements(copies.countries) country ON true
-        LEFT JOIN LATERAL jsonb_array_elements(copies.geographies) geography ON true
+        -- Stacked, not joined side by side: joining the lists multiplies their lengths
+        -- and fills the temp disk.
+        CROSS JOIN LATERAL (
+          SELECT 'location', to_jsonb(part) FROM unnest(string_to_array(copies.location, ', ')) part
+          UNION ALL
+          SELECT 'country', country FROM jsonb_array_elements(copies.countries) country
+          UNION ALL
+          SELECT 'geography', geography FROM jsonb_array_elements(copies.geographies) geography
+        ) item(list, value)
+        WHERE copy_count > 1
         GROUP BY kept_id
-        HAVING count(DISTINCT id) > 1
       ),
       kept AS (
         UPDATE jobs SET
