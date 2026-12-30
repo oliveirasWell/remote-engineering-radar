@@ -15,7 +15,7 @@ allowBuilds:
 
 overrides:
   # GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249 (minimatch) and GHSA-238p-pmpm-9mq7 (katex).
-  "minimatch@>=7.0.0 <11.0.10": 11.0.13
+  "minimatch@>=7.0.0 <11.0.25": 11.0.25
   "katex@>=0.11.0 <0.18.2": 0.18.2
   deepmerge-ts: 8.0.0
   "@opentelemetry/api": 1.9.1
@@ -39,7 +39,6 @@ overrides:
   "semver@>=7.0.0 <7.8.6": 7.8.6
   "zod@<4.6.6": 4.6.6
   "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
-  "minimatch@>=11.0.0 <11.0.10": 11.0.10
   "terser@>=5.0.0 <5.51.3": 5.51.3
   # GHSA-wp8c-jm64-5g84 (DoS) via eslint-plugin-unicorn and jsdom.
   "parse5@>=7.0.0 <8.1.1": 8.1.1

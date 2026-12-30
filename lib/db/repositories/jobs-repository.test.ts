@@ -32,6 +32,33 @@ import { TEST_COMPANY, TEST_JOB } from "./test-fixtures"
 const MISSING_JOB_ID = "00000000-0000-4000-8000-000000000000"
 
 describe("createJobsRepository", () => {
+  it("merges wide Himalayas country lists without spilling a cartesian product", async () => {
+    const db = await createTestDb()
+    const jobsRepository = createJobsRepository(db)
+    const company = await createCompaniesRepository(db).create(TEST_COMPANY)
+    const countries = Array.from({ length: 200 }, (_, index) => `country-${index + 100}`)
+    for (const sourceJobId of ["first", "second"]) {
+      await jobsRepository.create({
+        ...TEST_JOB,
+        companyId: company.id,
+        source: "himalayas",
+        sourceJobId,
+        location: countries.join(", "),
+        countries,
+        geographies: [],
+        technologies: [],
+        postedAt: new Date("2026-09-08T10:00:00.000Z"),
+      })
+    }
+    await db.$executeRawUnsafe("SET temp_file_limit = '1MB'")
+    await db.$executeRawUnsafe("SET work_mem = '1MB'")
+
+    await expect(jobsRepository.mergeHimalayasCountryCopies()).resolves.toHaveLength(1)
+    await expect(db.job.findMany()).resolves.toMatchObject([
+      { location: countries.join(", "), countries, geographies: [] },
+    ])
+  })
+
   it("supports create, read, update, deactivate, and delete", async () => {
     const db = await createTestDb()
     const companiesRepository = createCompaniesRepository(db)
