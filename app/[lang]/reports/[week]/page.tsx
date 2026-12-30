@@ -19,8 +19,13 @@ import { REPORTS_PATH, reportPath } from "@/lib/report/report-path"
 import type { WeeklyReport } from "@/lib/report/types"
 import { canonicalMetadata } from "@/lib/seo/canonical-metadata/canonical-metadata"
 import { reportArticleData, reportBreadcrumbData } from "@/lib/seo/structured-data/structured-data"
+import { PRERENDER_PLACEHOLDER } from "../../constants"
 
 type WeeklyReportPageProps = { params: Promise<{ lang: string; week: string }> }
+
+export const ensureStatic = "navigation"
+
+export const generateStaticParams = () => [{ week: PRERENDER_PLACEHOLDER }]
 
 const readReport = cache(async (week: string): Promise<WeeklyReport> => {
   const reports = reportDatabaseConfigured() ? await getWeeklyReports() : []

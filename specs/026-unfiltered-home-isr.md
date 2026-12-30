@@ -35,6 +35,13 @@ its static prerender runs against an empty schema instead of silently shipping
 an empty or failed report. This isolated CI service uses local trust
 authentication without adding a repository secret that forked PRs cannot read.
 
+## Superseded: blocking metadata for every user agent
+
+`htmlLimitedBots: /.*/` was removed. On Vercel it bypassed the ISR cache of
+every app page for every visitor. The default bot list applies now. Job,
+company, and weekly report pages export `ensureStatic = "navigation"`, so they
+are generated on demand, cached, and still answer HTTP 404 when missing.
+
 ## Plan
 
 1. Route requests with `country` or `focus` query keys to a dedicated dynamic
